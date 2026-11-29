@@ -404,6 +404,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "«Exportar CSV» y «Exportar JSON»: datos del informe para Excel o auditoría.",
           "«Vista Tabla» o «Vista Fichas Móvil» según tu pantalla.",
           "Analista con IA (Google Gemini): preguntas sobre ventas y stock en lenguaje natural (necesita clave de Gemini e internet).",
+          "Con la respuesta del analista: «🔊 Escuchar» la lee en voz alta (pulsa «⏹ Detener» para parar), «📄 Guardar PDF» o «📤 Compartir PDF» crea un informe con la pregunta y la respuesta, y «💬 Enviar texto» o «📋 Copiar» la pasan a WhatsApp, Telegram u otra app.",
           "El panel interno de capital inmovilizado y riesgos no se incluye en el PDF oficial.",
         ],
       },

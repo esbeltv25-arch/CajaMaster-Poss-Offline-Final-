@@ -19,7 +19,7 @@ const SYMBOLS: Record<string, string> = {
   "≥": ">=",
   "≤": "<=",
 };
-function pdfText(s: string): string {
+export function pdfText(s: string): string {
   let out = "";
   for (const ch of s) {
     if (SYMBOLS[ch] !== undefined) out += SYMBOLS[ch];
