@@ -38,12 +38,7 @@ import { CategoryManagerModal } from "../components/CategoryManagerModal";
 import { SyncSettingsModal } from "../components/SyncSettingsModal";
 import { BusinessCustomizationModal } from "../components/BusinessCustomizationModal";
 import { syncService } from "../services/multiDeviceSync";
-import {
-  getStoredApiKey,
-  setStoredApiKey,
-  testGeminiApiKey,
-  hasGeminiApiKey,
-} from "../services/geminiService";
+import { AiSettingsCard } from "../components/AiSettingsCard";
 import {
   IconUsers,
   IconServer,
@@ -212,20 +207,6 @@ export function AjustesScreen({
   const [pushStatus, setPushStatus] = useState<NotificationPermission | "unsupported">(() => getPushPermissionStatus());
   const [testSentToast, setTestSentToast] = useState(false);
 
-  // Gemini AI Key Configuration State
-  const [geminiKeyInput, setGeminiKeyInput] = useState(() => getStoredApiKey());
-  const [showGeminiKey, setShowGeminiKey] = useState(false);
-  const [isTestingGeminiKey, setIsTestingGeminiKey] = useState(false);
-  const [geminiTestFeedback, setGeminiTestFeedback] = useState<{ success: boolean; message: string } | null>(null);
-  const [geminiSavedToast, setGeminiSavedToast] = useState(false);
-
-  const handleSaveGeminiKey = () => {
-    setStoredApiKey(geminiKeyInput);
-    setGeminiSavedToast(true);
-    setGeminiTestFeedback(null);
-    setTimeout(() => setGeminiSavedToast(false), 2500);
-  };
-
   const [isGeneratingManualPdf, setIsGeneratingManualPdf] = useState(false);
   const [manualPdfToast, setManualPdfToast] = useState<string | null>(null);
 
@@ -243,32 +224,6 @@ export function AjustesScreen({
     } finally {
       setIsGeneratingManualPdf(false);
     }
-  };
-
-  const handleTestGeminiKey = async () => {
-    if (!geminiKeyInput.trim()) {
-      setGeminiTestFeedback({ success: false, message: "Introduce una clave API para probar." });
-      return;
-    }
-    setIsTestingGeminiKey(true);
-    setGeminiTestFeedback(null);
-    try {
-      const result = await testGeminiApiKey(geminiKeyInput);
-      setGeminiTestFeedback(result);
-      if (result.success) {
-        setStoredApiKey(geminiKeyInput);
-      }
-    } finally {
-      setIsTestingGeminiKey(false);
-    }
-  };
-
-  const handleClearGeminiKey = () => {
-    setGeminiKeyInput("");
-    setStoredApiKey("");
-    setGeminiTestFeedback(null);
-    setGeminiSavedToast(true);
-    setTimeout(() => setGeminiSavedToast(false), 2000);
   };
 
   useEffect(() => {
@@ -808,127 +763,8 @@ export function AjustesScreen({
           </div>
         </div>
 
-        {/* Google Gemini AI Configuration Card (Optional & Decentralized) */}
-        <div className="card p-4 rounded-3xl border border-slate-200 bg-slate-50 space-y-3 shadow-xs">
-          <div className={`flex justify-between gap-2.5 ${isPhone ? "flex-col items-stretch" : "flex-col sm:flex-row sm:items-center"}`}>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0">
-                <IconSparkles size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-sm text-slate-900 leading-tight">
-                    Inteligencia Artificial (Google Gemini)
-                  </h3>
-                  <span
-                    className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                      hasGeminiApiKey()
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {hasGeminiApiKey() ? "✅ Activa" : "⚪ Opcional"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 leading-snug break-words">
-                  Autocompletado de productos, analista de stock y redactor de ofertas
-                </p>
-              </div>
-            </div>
-
-            {geminiSavedToast && (
-              <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-xl animate-pop shrink-0">
-                ✓ Guardado
-              </span>
-            )}
-          </div>
-
-          <div className="space-y-2.5 pt-1">
-            <div className="p-3 bg-white rounded-2xl border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[10.5px] font-extrabold text-slate-600 uppercase tracking-wider block">
-                  CLAVE API DE GOOGLE GEMINI (GRATUITA O PROPIA)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowGeminiKey(!showGeminiKey)}
-                  className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
-                >
-                  {showGeminiKey ? "Ocultar" : "Mostrar"}
-                </button>
-              </div>
-
-              <div className="neu-inset rounded-xl px-3 h-10 flex items-center gap-2 bg-slate-50">
-                <span className="text-slate-400 font-bold text-xs">🔑</span>
-                <input
-                  type={showGeminiKey ? "text" : "password"}
-                  value={geminiKeyInput}
-                  onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  placeholder="Pega tu AI Studio API Key (AIzaSy...)"
-                  className="flex-1 bg-transparent outline-none text-xs font-mono text-slate-900"
-                />
-                {geminiKeyInput && (
-                  <button
-                    type="button"
-                    onClick={handleClearGeminiKey}
-                    className="text-xs text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
-                    title="Borrar clave"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-
-              <div className={`flex justify-between gap-2 pt-1 ${isPhone ? "flex-col items-stretch" : "flex-col sm:flex-row sm:items-center"}`}>
-                <span className="text-[10.5px] text-slate-400">
-                  Almacenada exclusivamente de forma local en tu dispositivo.
-                </span>
-
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={handleTestGeminiKey}
-                    disabled={isTestingGeminiKey || !geminiKeyInput.trim()}
-                    className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 disabled:opacity-50 text-purple-900 font-extrabold text-xs flex items-center gap-1 cursor-pointer transition border border-purple-200 active:scale-95"
-                  >
-                    {isTestingGeminiKey ? (
-                      <>
-                        <div className="w-3 h-3 border-2 border-purple-900 border-t-transparent rounded-full animate-spin" />
-                        <span>Probando...</span>
-                      </>
-                    ) : (
-                      <>
-                        <IconSparkles size={12} />
-                        <span>Probar Conexión</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSaveGeminiKey}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs cursor-pointer transition shadow-xs active:scale-95"
-                  >
-                    Guardar
-                  </button>
-                </div>
-              </div>
-
-              {geminiTestFeedback && (
-                <div
-                  className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 animate-pop ${
-                    geminiTestFeedback.success
-                      ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
-                      : "bg-rose-50 text-rose-900 border border-rose-200"
-                  }`}
-                >
-                  <span className="text-sm">{geminiTestFeedback.success ? "✅" : "⚠️"}</span>
-                  <span className="flex-1">{geminiTestFeedback.message}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* AI provider (Gemini, Z.ai, DeepSeek or another compatible one) */}
+        <AiSettingsCard isPhone={isPhone} />
 
         {/* Users & shifts (who is selling) */}
         <UsersCard />

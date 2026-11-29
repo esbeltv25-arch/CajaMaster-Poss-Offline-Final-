@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { deliverPdfFile } from "./pdfExport";
 import { pdfText } from "./detailedManualPdf";
+import { providerLabel } from "../services/aiProvider";
 
 export interface AiReportPdfOptions {
   businessName?: string;
@@ -95,7 +96,7 @@ export async function generateAiReportPdf(o: AiReportPdfOptions): Promise<boolea
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(120, 120, 120);
-    doc.text(pdfText(`CajaMaster POS · Analista IA (Google Gemini) · ${business}`), M, H - 6.5);
+    doc.text(pdfText(`CajaMaster POS · Analista IA (${providerLabel()}) · ${business}`), M, H - 6.5);
     doc.text(pdfText(`Página ${p} de ${total}`), W - M, H - 6.5, { align: "right" });
     doc.setFontSize(7);
     if (p === total) {

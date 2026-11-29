@@ -8,6 +8,7 @@
  *   npm run license -- sign <DEVICE_ID> --until 2027-12-31
  *   npm run license -- verify <DEVICE_ID> <LICENCIA>
  *   npm run license -- list                        Licenses issued from this computer
+ *   npm run license -- ia <DEVICE_ID> --days 31 --consultas 300   «CajaMaster IA» subscription code
  *
  * The PRIVATE key lives in .license/private-key.json (never committed: see .gitignore).
  * Whoever has that file can issue licenses — keep it safe and keep a backup.
@@ -23,6 +24,8 @@ import {
   verifyLicenseWithKey,
   normalizeDeviceId,
   formatLicenseExpiry,
+  createAiCode,
+  verifyAiCodeWithKey,
 } from "../src/utils/licenseFormat";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -123,6 +126,44 @@ if (cmd === "keygen") {
       console.log("📋 Copiada al portapapeles.\n");
     } catch {}
   }
+} else if (cmd === "ia") {
+  const deviceId = normalizeDeviceId(args[0] || "");
+  if (!deviceId || deviceId.startsWith("--")) fail("Indica el ID del dispositivo. Ej: npm run license -- ia CM-AB12-CD34-EF56 --days 31 --consultas 300");
+  const priv = loadPrivateKey();
+  let expiresAt: Date | null = new Date(Date.now() + 31 * 86400000);
+  if (flag("--days")) {
+    const days = Number(flag("--days"));
+    if (!(days > 0)) fail("--days debe ser un número mayor que 0");
+    expiresAt = new Date(Date.now() + days * 86400000);
+  } else if (flag("--until")) {
+    expiresAt = new Date(flag("--until") + "T12:00:00Z");
+    if (isNaN(expiresAt.getTime())) fail("--until debe tener formato AAAA-MM-DD");
+  } else if (args.includes("--permanente")) expiresAt = null;
+  const quota = flag("--consultas") ? Number(flag("--consultas")) : 300;
+  if (!(quota >= 0 && quota <= 65535)) fail("--consultas debe ser un número entre 0 (sin límite) y 65535");
+  const code = createAiCode(priv, deviceId, expiresAt, quota);
+  const check = verifyAiCodeWithKey(readAppPublicKey() || publicKeyFromPrivate(priv), deviceId, code);
+  if (!check.valid) fail("El código generado no verifica (" + check.reason + "). Revisa src/utils/licensePublicKey.ts");
+  const note = flag("--cliente") || "";
+  fs.appendFileSync(
+    registryFile,
+    (fs.existsSync(registryFile) ? "" : "fecha,dispositivo,caduca,cliente,licencia\n") +
+      `${new Date().toISOString()},${deviceId},${formatLicenseExpiry(check.expiresAt)},"IA ${quota}/mes ${note.replace(/"/g, "'")}",${code}\n`
+  );
+  console.log("\n=======================================================");
+  console.log("  ✨ CAJAMASTER IA — CÓDIGO DE SUSCRIPCIÓN");
+  console.log("=======================================================");
+  console.log("  Dispositivo : " + deviceId);
+  console.log("  Válido hasta: " + (check.expiresAt ? formatLicenseExpiry(check.expiresAt) + " (inclusive)" : "Permanente"));
+  console.log("  Consultas   : " + (quota ? quota + " al mes" : "sin límite"));
+  console.log("\n" + code + "\n");
+  console.log("=======================================================\n");
+  if (process.platform === "darwin") {
+    try {
+      execSync("pbcopy", { input: code });
+      console.log("📋 Copiado al portapapeles.\n");
+    } catch {}
+  }
 } else if (cmd === "verify") {
   const [deviceId, ...rest] = args;
   const license = rest.join("");
@@ -140,5 +181,6 @@ CajaMaster — herramienta de licencias
   npm run license -- sign <ID> [--days N | --until AAAA-MM-DD] [--cliente "Nombre"]
   npm run license -- verify <ID> <LICENCIA>
   npm run license -- list
+  npm run license -- ia <ID> [--days 31 | --until AAAA-MM-DD | --permanente] [--consultas 300] [--cliente "Nombre"]
 `);
 }

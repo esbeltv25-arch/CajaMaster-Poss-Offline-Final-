@@ -39,6 +39,7 @@ import { StorageDestinationModal } from "../components/StorageDestinationModal";
 import type { FileExportPayload } from "../utils/fileStorage";
 import { analyzeStockAndSales, hasGeminiApiKey } from "../services/geminiService";
 import { speakText, stopSpeaking } from "../services/speech";
+import { providerLabel } from "../services/aiProvider";
 import { generateAiReportPdf } from "../utils/aiReportPdf";
 import { universalShare } from "../utils/universalShare";
 import { ConfirmationModal } from "../components/ConfirmationModal";
@@ -333,7 +334,7 @@ export function ReportesScreen() {
   };
 
   const aiReportText = () =>
-    `Informe del Analista IA — ${state.business?.name || "CajaMaster POS"}\nPeriodo: ${periodLabel}\n\nPregunta: ${aiAskedQuestion}\n\n${aiAnalysisResult || ""}`;
+    `Informe del Analista IA (${providerLabel()}) — ${state.business?.name || "CajaMaster POS"}\nPeriodo: ${periodLabel}\n\nPregunta: ${aiAskedQuestion}\n\n${aiAnalysisResult || ""}`;
 
   const handleToggleSpeakAi = async () => {
     if (aiSpeaking) {
@@ -389,7 +390,7 @@ export function ReportesScreen() {
     if (!questionToAsk) return;
 
     if (!hasAiKey) {
-      setAiAnalystError("Configura tu clave de Google Gemini en Ajustes para activar el analista.");
+      setAiAnalystError("Configura la Inteligencia Artificial (Gemini, Z.ai…) en Ajustes para activar el analista.");
       return;
     }
 
@@ -433,7 +434,7 @@ export function ReportesScreen() {
       setAiAskedQuestion(questionToAsk);
       setAiAnalysisResult(answer);
     } catch (err: any) {
-      setAiAnalystError(err.message || "Error al procesar la consulta con Gemini.");
+      setAiAnalystError(err.message || "Error al procesar la consulta con la IA.");
     } finally {
       setIsAnalyzingAI(false);
     }
@@ -969,7 +970,7 @@ export function ReportesScreen() {
                 <h3 className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
                   <span>Analista de Ventas & Stock con IA</span>
                   <span className="text-[9px] bg-purple-200 text-purple-950 font-black px-2 py-0.2 rounded-full uppercase">
-                    Google Gemini
+                    {providerLabel()}
                   </span>
                 </h3>
                 <p className="text-[10.5px] text-slate-500">

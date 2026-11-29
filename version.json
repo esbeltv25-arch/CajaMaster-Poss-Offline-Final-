@@ -3,7 +3,7 @@
   "versionCode": 1180,
   "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.8.zip",
   "mandatory": false,
-  "changelog": "Analista de ventas con IA arreglado: ya no se queda «Analizando…», elige solo el modelo de Gemini disponible, recibe todos los productos (ganancia, margen y los que no se venden) y «Probar Conexión» comprueba la clave de verdad.",
+  "changelog": "Inteligencia Artificial con varios proveedores: CajaMaster IA (suscripción, sin claves), Google Gemini, Z.ai, Qwen, SiliconFlow, OpenRouter, Groq y DeepSeek. Analista IA: escuchar en voz alta y guardar o compartir el informe en PDF. Gemini elige un modelo rápido y prueba otro si uno no responde.",
   "releaseDate": "2026-11-25",
   "minNativeVersionCode": 1000
 }

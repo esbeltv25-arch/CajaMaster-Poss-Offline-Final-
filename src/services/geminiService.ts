@@ -1,3 +1,4 @@
+import { compatibleChat, getAiSettings, hasCompatibleKey } from "./aiProvider";
 export const GEMINI_API_KEY_STORAGE = "cajamaster_gemini_api_key_v1";
 
 export interface ProductAISuggestion {
@@ -37,10 +38,18 @@ export function setStoredApiKey(key: string): void {
   }
 }
 
-export function hasGeminiApiKey(): boolean {
+/** True when Google Gemini has a key. */
+export function hasGeminiKeyOnly(): boolean {
   const key = getStoredApiKey();
   return Boolean(key && key.trim().length > 10);
 }
+
+/** True when the AI provider chosen in Ajustes (Gemini, Z.ai, DeepSeek…) is configured. */
+export function hasGeminiApiKey(): boolean {
+  const s = getAiSettings();
+  return s.provider === "gemini" ? hasGeminiKeyOnly() : hasCompatibleKey(s);
+}
+export const hasAiConfigured = hasGeminiApiKey;
 
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta";
 const MODEL_CACHE_KEY = "cajamaster_gemini_model_v2"; // v2: new ranking (the v1 choice could be a slow model)
@@ -179,6 +188,10 @@ async function callGemini(
   jsonSchema?: any,
   timeoutMs = 60000
 ): Promise<{ text: string; data?: any }> {
+  if (getAiSettings().provider !== "gemini") {
+    const r = await compatibleChat(clientPrompt, systemInstruction, Boolean(jsonSchema), timeoutMs);
+    return { text: r.text, data: r.data };
+  }
   const userKey = getStoredApiKey();
   if (!userKey) {
     throw new Error("No hay una clave API de Google Gemini configurada en Ajustes.");
