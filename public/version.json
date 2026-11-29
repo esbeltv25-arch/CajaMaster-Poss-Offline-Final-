@@ -3,7 +3,7 @@
   "versionCode": 1170,
   "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.7.zip",
   "mandatory": false,
-  "changelog": "Informe Z, inventario y Kardex en PDF sin textos superpuestos ni cortados (también con importes grandes). Revisión ortográfica completa: tildes en la guía rápida y en los tickets impresos.",
+  "changelog": "El botón «Descargar manual (PDF)» descarga ahora el manual completo con imágenes. Informe Z, inventario y Kardex en PDF sin textos superpuestos ni cortados. Revisión ortográfica completa: tildes en la guía rápida y en los tickets impresos.",
   "releaseDate": "2026-11-25",
   "minNativeVersionCode": 1000
 }

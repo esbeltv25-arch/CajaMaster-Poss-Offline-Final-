@@ -75,6 +75,7 @@ import { ScreenCalibrationModal } from "../components/ScreenCalibrationModal";
 import { getOtaConfig, downloadLatestZipDirectly, getRunningVersion } from "../services/otaUpdateService";
 import { getLicenseStatus, revokeLicense, validateLicenseKey, formatLicenseExpiry } from "../utils/licenseSecurity";
 import { generateUserManualPdf } from "../utils/userManualPdf";
+import { generateDetailedManualPdf } from "../utils/detailedManualPdf";
 import { PrinterSelectionModal } from "../components/PrinterSelectionModal";
 import { PWAInstallCard } from "../components/PWAInstallBanner";
 import {
@@ -226,14 +227,17 @@ export function AjustesScreen({
   };
 
   const [isGeneratingManualPdf, setIsGeneratingManualPdf] = useState(false);
-  const [manualPdfToast, setManualPdfToast] = useState(false);
+  const [manualPdfToast, setManualPdfToast] = useState<string | null>(null);
 
-  const handleGenerateManualPdf = async (preferShare = false) => {
+  /** "full": complete step-by-step manual (with screenshots); "quick": 7-page quick guide. */
+  const handleGenerateManualPdf = async (kind: "full" | "quick" = "full", preferShare = false) => {
     try {
       setIsGeneratingManualPdf(true);
-      await generateUserManualPdf(state.business?.name || "CajaMaster POS", preferShare);
-      setManualPdfToast(true);
-      setTimeout(() => setManualPdfToast(false), 3000);
+      const name = state.business?.name || "CajaMaster POS";
+      if (kind === "full") await generateDetailedManualPdf(name, preferShare);
+      else await generateUserManualPdf(name, preferShare);
+      setManualPdfToast(kind === "full" ? "✓ Manual completo descargado (PDF con imágenes)." : "✓ Guía rápida descargada (PDF).");
+      setTimeout(() => setManualPdfToast(null), 3500);
     } catch (err) {
       console.error("Error generating manual PDF", err);
     } finally {
@@ -1165,29 +1169,30 @@ export function AjustesScreen({
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-600 truncate">
-                    Guía rápida y manual completo paso a paso: caja, monedas, usuarios, cierre Z, envíos y más
+                    Manual completo paso a paso con imágenes: caja, monedas, usuarios, cierre Z, envíos y más
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
-                  onClick={() => handleGenerateManualPdf(false)}
+                  id="btn-download-full-manual"
+                  onClick={() => handleGenerateManualPdf("full")}
                   disabled={isGeneratingManualPdf}
                   className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95 disabled:opacity-50"
-                  title="Descargar la guía rápida en PDF"
+                  title="Descargar el manual completo paso a paso, con imágenes (PDF)"
                 >
                   <IconDownload size={14} />
-                  <span>{isGeneratingManualPdf ? "Generando..." : "Guía rápida PDF"}</span>
+                  <span>{isGeneratingManualPdf ? "Generando..." : "Descargar manual (PDF)"}</span>
                 </button>
 
                 <button
                   id="btn-open-full-manual"
                   onClick={() => onOpenQuickGuide("manual")}
                   className="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
-                  title="Manual completo paso a paso (con buscador y descarga en PDF)"
+                  title="Leer el manual completo en la app, con buscador"
                 >
-                  <span>📘 Manual completo</span>
+                  <span>📘 Leer manual</span>
                 </button>
 
                 <button
@@ -1199,10 +1204,20 @@ export function AjustesScreen({
               </div>
             </div>
 
+            <button
+              type="button"
+              id="btn-download-quick-guide"
+              onClick={() => handleGenerateManualPdf("quick")}
+              disabled={isGeneratingManualPdf}
+              className="text-[11px] font-bold text-slate-600 underline underline-offset-2 hover:text-slate-900 cursor-pointer disabled:opacity-50"
+            >
+              O descarga la guía rápida de introducción (7 páginas, sin imágenes)
+            </button>
+
             {manualPdfToast && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-2xl text-xs font-bold flex items-center gap-2 animate-pop">
                 <IconCheck size={15} className="text-emerald-600" />
-                ¡Manual de Usuario en PDF generado y descargado exitosamente para consulta offline!
+                {manualPdfToast}
               </div>
             )}
 

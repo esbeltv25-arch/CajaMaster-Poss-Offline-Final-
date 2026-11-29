@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { AppLogo } from "./AppLogo";
-import { generateUserManualPdf } from "../utils/userManualPdf";
+import { generateDetailedManualPdf } from "../utils/detailedManualPdf";
 import { FullManualView } from "./FullManualView";
 import { useStore } from "../store";
 import {
@@ -121,7 +121,7 @@ export function QuickStartGuideModal({
   const handleDownloadPdf = async (preferShare = false) => {
     try {
       setIsDownloadingPdf(true);
-      await generateUserManualPdf(state.business?.name || "CajaMaster POS", preferShare);
+      await generateDetailedManualPdf(state.business?.name || "CajaMaster POS", preferShare);
     } catch (err) {
       console.error("Error generating manual PDF", err);
     } finally {
