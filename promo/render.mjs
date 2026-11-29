@@ -11,7 +11,7 @@ const only = process.argv[2];
 const browserExecutable = process.env.CHROME_PATH || null;
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 fs.mkdirSync("out", { recursive: true });
-for (const id of only ? [only] : ["PromoVertical"]) {
+for (const id of only ? [only] : ["AnuncioA", "AnuncioB", "PromoVertical"]) {
   const composition = await selectComposition({ serveUrl, id, browserExecutable });
   const outputLocation = `out/CajaMaster-${id}.mp4`;
   console.log(`Renderizando ${id} (${composition.durationInFrames} fotogramas)…`);

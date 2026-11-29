@@ -14,7 +14,7 @@ import {
 // ---------------------------------------------------------------------------
 // Brand
 // ---------------------------------------------------------------------------
-const C = {
+export const C = {
   bg1: "#06231B",
   bg2: "#0B3B2D",
   emerald: "#10B981",
@@ -27,7 +27,7 @@ const C = {
   wa: "#25D366",
   tg: "#2AABEE",
 };
-const FONT = "'Plus Jakarta Sans', system-ui, sans-serif";
+export const FONT = "'Plus Jakarta Sans', system-ui, sans-serif";
 export const CONTACT_NUMBER = "+32 488 24 90 02";
 
 // Screenshots are 1170 x 2532 (iPhone-size viewport at 3x)
@@ -37,7 +37,7 @@ const SHOT_H = 2532;
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-const useSpring = (delay = 0, config = { damping: 14, stiffness: 120, mass: 0.8 }) => {
+export const useSpring = (delay = 0, config = { damping: 14, stiffness: 120, mass: 0.8 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return spring({ frame: frame - delay, fps, config });
@@ -86,7 +86,7 @@ const Background: React.FC<{ light?: boolean }> = ({ light }) => {
 };
 
 /** Text with *gold* highlighted words. */
-const Rich: React.FC<{ text: string; highlight?: string }> = ({ text, highlight = C.gold }) => (
+export const Rich: React.FC<{ text: string; highlight?: string }> = ({ text, highlight = C.gold }) => (
   <>
     {text.split(/(\*[^*]+\*)/g).map((part, i) =>
       part.startsWith("*") ? (
@@ -145,7 +145,7 @@ const Caption: React.FC<{ title: string; sub?: string; top?: number; dark?: bool
 };
 
 /** Phone mockup showing a real screenshot. */
-const Phone: React.FC<{
+export const Phone: React.FC<{
   src: string;
   width?: number;
   x?: number;
@@ -197,7 +197,7 @@ const Phone: React.FC<{
 };
 
 /** Finger tap ripple at a point of the screenshot (in screenshot pixels). */
-const Tap: React.FC<{ at: number; px: number; py: number; scale?: number }> = ({ at, px, py, scale = 0.5 }) => {
+export const Tap: React.FC<{ at: number; px: number; py: number; scale?: number }> = ({ at, px, py, scale = 0.5 }) => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [at, at + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) });
   if (frame < at || frame > at + 18) return null;
@@ -219,7 +219,7 @@ const Tap: React.FC<{ at: number; px: number; py: number; scale?: number }> = ({
   );
 };
 
-const Chip: React.FC<{ label: string; delay: number; color?: string; textColor?: string; size?: number }> = ({
+export const Chip: React.FC<{ label: string; delay: number; color?: string; textColor?: string; size?: number }> = ({
   label,
   delay,
   color = "rgba(255,255,255,0.12)",
@@ -267,7 +267,7 @@ const PlaneIcon: React.FC<{ size?: number; color?: string }> = ({ size = 64, col
     <path d="m7.4 14 10-7.4-7.8 8.6" stroke={C.tg} strokeWidth={1.4} strokeLinejoin="round" />
   </svg>
 );
-const WifiOff: React.FC<{ size?: number }> = ({ size = 200 }) => (
+export const WifiOff: React.FC<{ size?: number }> = ({ size = 200 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth={2} strokeLinecap="round">
     <path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.6 5.1A15 15 0 0 1 22 8.8" />
     <path d="M5 12.9a10 10 0 0 1 3.6-2.2M14 10.6a10 10 0 0 1 5 2.3" />
@@ -511,7 +511,7 @@ const SceneMore: React.FC = () => {
   );
 };
 
-const ContactPill: React.FC<{ kind: "wa" | "tg"; delay: number }> = ({ kind, delay }) => {
+export const ContactPill: React.FC<{ kind: "wa" | "tg"; delay: number }> = ({ kind, delay }) => {
   const s = useSpring(delay, { damping: 11, stiffness: 140, mass: 0.7 });
   const frame = useCurrentFrame();
   const pulse = kind === "wa" ? 1 + Math.max(0, Math.sin(frame / 6)) * 0.03 : 1;
