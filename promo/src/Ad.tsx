@@ -9,7 +9,7 @@ import { C, FONT, Rich, Phone, Tap, Chip, WifiOff, ContactPill } from "./Promo";
  * Timing comes from ad-timeline.json (scene lengths follow the voice-over).
  */
 const FPS = 30;
-type SceneKey = "hook" | "brand" | "sell" | "offline" | "control" | "close" | "cta";
+type SceneKey = "hook" | "brand" | "sell" | "modes" | "offline" | "control" | "close" | "cta";
 const S = Object.fromEntries(timeline.scenes.map((s) => [s.key, { from: Math.round(s.start * FPS), dur: Math.round(s.dur * FPS) }])) as Record<
   SceneKey,
   { from: number; dur: number }
@@ -201,6 +201,31 @@ const Sell: React.FC = () => {
   );
 };
 
+/** Tablet and desktop modes: the real app in the wide layout on the Nano Banana tablet and laptop. */
+const Modes: React.FC = () => {
+  const half = Math.round(S.modes.dur * 0.5);
+  return (
+    <AbsoluteFill>
+      <Sequence durationInFrames={half}>
+        <Cut dur={half}>
+          <KenBurns src="ad/c-tablet.jpg" dur={half} from={1.12} to={1.32} ox="42%" oy="62%" />
+          <TopShade h={900} strength={0.8} />
+          <Kinetic text="En la *tableta*…" top={170} size={104} delay={2} />
+          <Badge text="📱 Modo tableta" top={420} delay={10} />
+        </Cut>
+      </Sequence>
+      <Sequence from={half}>
+        <Cut dur={S.modes.dur - half} last>
+          <KenBurns src="ad/c-laptop.jpg" dur={S.modes.dur - half} from={1.15} to={1.35} ox="64%" oy="60%" />
+          <TopShade h={900} strength={0.8} />
+          <Kinetic text="…o en el *ordenador*" top={170} size={104} delay={0} />
+          <Badge text="💻 Modo escritorio" top={420} delay={8} />
+        </Cut>
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
 const Offline: React.FC = () => {
   const f = useCurrentFrame();
   return (
@@ -290,6 +315,7 @@ const SCENES: [SceneKey, React.FC][] = [
   ["hook", Hook],
   ["brand", Brand],
   ["sell", Sell],
+  ["modes", Modes],
   ["offline", Offline],
   ["control", Control],
   ["close", Close],

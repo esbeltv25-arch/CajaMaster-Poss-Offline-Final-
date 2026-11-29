@@ -7,6 +7,7 @@ LINES = [
   ("hook", "¿Tienes un negocio en Cuba y todavía cuadras la caja con libreta y calculadora?"),
   ("brand", "Llegó Caja Máster: el punto de venta en tu teléfono."),
   ("sell", "Vende en segundos y cobra en efectivo, Transfermóvil o EnZona, en pesos, dólares o euros."),
+  ("modes", "Úsala en el teléfono, en la tableta o en el ordenador."),
   ("offline", "Y funciona sin internet. Incluso en un apagón."),
   ("control", "Controla tu inventario y tus gastos, y pregúntale a la inteligencia artificial cómo vender más."),
   ("close", "Al final del día, tu cierre de caja listo. Sin libreta y sin errores."),

@@ -9,7 +9,7 @@ def load_voice(path):
     # gentle presence: high-pass 90 Hz
     b, a = butter(2, 90 / (SR / 2), btype="high"); v = lfilter(b, a, v)
     return v / (np.max(np.abs(v)) + 1e-9) * 0.9
-for name, voice, music in [("A", "ef_dora", "son"), ("B", "em_alex", "moderno")]:
+for name, voice, music in [("A", "ef_dora", "son_clasico"), ("B", "em_alex", "guaracha")]:
     m, _ = sf.read(f"music_{music}.wav")
     n = len(m)
     vo = np.zeros(n)

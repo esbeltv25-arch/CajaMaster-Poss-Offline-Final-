@@ -43,15 +43,31 @@ def corners(img):
     out = np.array([inter(lines[(i - 1) % 4], lines[i]) for i in range(4)], np.float32)
     return out, a
 
-def comp(src, shot, out, darken=1.0, grow=1.025, despill_outside=True, reflection=False):
+def lines_corners(sides):
+    """sides: [top, right, bottom, left], each a list of (x, y) points on that edge."""
+    L = []
+    for P in sides:
+        vx, vy, x0, y0 = cv2.fitLine(np.float32(P), cv2.DIST_L2, 0, 0.01, 0.01).ravel()
+        L.append((np.array([x0, y0]), np.array([vx, vy])))
+    def inter(l1, l2):
+        (p, r), (q2, s2) = l1, l2
+        t = np.linalg.solve(np.array([[r[0], -s2[0]], [r[1], -s2[1]]]), q2 - p)[0]
+        return p + t * r
+    # tl = left∩top, tr = top∩right, br = right∩bottom, bl = bottom∩left
+    return np.array([inter(L[3], L[0]), inter(L[0], L[1]), inter(L[1], L[2]), inter(L[2], L[3])], np.float32)
+
+def comp(src, shot, out, darken=1.0, grow=1.025, despill_outside=True, reflection=False, full=False, sides=None):
     img = cv2.imread(src)
     q, a = corners(img)
+    if sides is not None:
+        q = lines_corners(sides)
     w = (np.linalg.norm(q[1] - q[0]) + np.linalg.norm(q[2] - q[3])) / 2
     h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2
     s = cv2.imread(SH + shot)
     sh, sw = s.shape[:2]
-    th = int(round(sw * h / w))
-    s = s[:th] if th <= sh else cv2.copyMakeBorder(s, 0, th - sh, 0, 0, cv2.BORDER_REPLICATE)
+    if not full:  # crop to the screen's apparent aspect (phones seen almost from the front)
+        th = int(round(sw * h / w))
+        s = s[:th] if th <= sh else cv2.copyMakeBorder(s, 0, th - sh, 0, 0, cv2.BORDER_REPLICATE)
     sh, sw = s.shape[:2]
     # map the screenshot to the exact quad, then grow the destination a little so it covers
     # every green pixel (the rounded corners are clipped by the green alpha anyway)
@@ -110,3 +126,11 @@ if __name__ == "__main__":
     comp("heroe.jpg", "02-caja-carrito.png", "c2-heroe-caja.jpg", despill_outside=False)
     comp("vela.jpg", "01-caja-vacia.png", "c2-vela.jpg", 0.85, reflection=True, despill_outside=False)
     comp("cierre.jpg", "07-ipve.png", "c2-cierre.jpg", reflection=True, despill_outside=False)
+    comp("laptop.jpg", "desk-caja.png", "c2-laptop.jpg", full=True, reflection=True, despill_outside=False)
+    TAB = [
+        [(280, 1124), (320, 1111), (360, 1099), (400, 1086), (440, 1074), (480, 1061), (520, 1048)],  # top
+        [(567, 1080), (586, 1110), (604, 1140), (623, 1170), (642, 1200), (660, 1230)],  # right
+        [(600, 1376), (640, 1353), (680, 1331)],  # bottom (between the thumb and the finger)
+        [(253, 1170), (269, 1200), (287, 1230), (304, 1260), (321, 1290), (338, 1320), (355, 1350)],  # left
+    ]
+    comp("tablet.jpg", "tab-caja.png", "c2-tablet.jpg", full=True, reflection=False, despill_outside=False, sides=TAB)
