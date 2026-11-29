@@ -50,7 +50,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
     doc.text(` |  ${chapterTitle.toUpperCase()}`, margin + doc.getTextWidth("CAJAMASTER POS") + 1, 6);
 
     doc.setTextColor(148, 163, 184);
-    doc.text("GUIA OFICIAL DE OPERACION  •  100% OFFLINE", pageWidth - margin, 6, { align: "right" });
+    doc.text("GUÍA OFICIAL DE OPERACIÓN  •  100% OFFLINE", pageWidth - margin, 6, { align: "right" });
     doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
   };
 
@@ -60,7 +60,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
     doc.setTextColor(C_TEXT_LIGHT[0], C_TEXT_LIGHT[1], C_TEXT_LIGHT[2]);
     doc.line(margin, pageHeight - 11, pageWidth - margin, pageHeight - 11);
     doc.text(`CajaMaster POS  •  Manual de Usuario  •  ${businessName}`, margin, pageHeight - 6.5);
-    doc.text(`Pagina ${currentPage} de ${totalPages}`, pageWidth - margin, pageHeight - 6.5, { align: "right" });
+    doc.text(`Página ${currentPage} de ${totalPages}`, pageWidth - margin, pageHeight - 6.5, { align: "right" });
   };
 
   const checkPageBreak = (neededHeight: number, chapterTitle: string) => {
@@ -118,7 +118,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
     });
 
     const totalHeight = titleHeight + (processedLines.length * lineHeight) + 6;
-    checkPageBreak(totalHeight + 3, title || "INFORMACION");
+    checkPageBreak(totalHeight + 3, title || "INFORMACIÓN");
 
     // Clean container box (no misaligned outer drop-shadows)
     doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
@@ -201,19 +201,19 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
 
   doc.setFontSize(12);
   doc.setTextColor(251, 191, 36); // amber-400
-  doc.text("Manual de Usuario, Guia de Operacion y Documentacion Oficial", margin, 31);
+  doc.text("Manual de Usuario, Guía de Operación y Documentación Oficial", margin, 31);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(203, 213, 225);
-  doc.text(`Negocio / Terminal: ${businessName}   |   Edicion Comercial 2026`, margin, 40);
+  doc.text(`Negocio / Terminal: ${businessName}   |   Edición Comercial 2026`, margin, 40);
   doc.text("Sistema Integral de Punto de Venta Offline, Arqueo Z con Billetes 10k/20k, IPVE e Inteligencia Artificial", margin, 46);
 
   // Status Badges on Cover
   const coverBadges = [
     { label: "100% OFFLINE FIRST", bg: [16, 185, 129] },
     { label: "BILLETES 10.000 Y 20.000 CUP", bg: [245, 158, 11] },
-    { label: "IMPRESION ESC/POS", bg: [37, 99, 235] },
+    { label: "IMPRESIÓN ESC/POS", bg: [37, 99, 235] },
     { label: "IA GEMINI OPCIONAL", bg: [147, 51, 234] },
   ];
   let badgeX = margin;
@@ -232,10 +232,10 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
 
   // Box: Resumen del Sistema (Properly styled and wrapped inside container)
   renderCardBox(
-    "PROPOSITO Y ARQUITECTURA DEL SISTEMA",
+    "PROPÓSITO Y ARQUITECTURA DEL SISTEMA",
     [
-      "CajaMaster POS es una aplicacion profesional de punto de venta (TPV), control de inventario y auditoria de caja especialmente disenada para operar sin conexion a Internet en comercios, restaurantes, bares, panaderias, tiendas de ropa y almacenes.",
-      "Todas las transacciones, existencias y cierres se guardan en el almacenamiento seguro local del dispositivo. Cuenta ademas con sincronizacion Wi-Fi en red local entre varios telefonos, conexion directa a impresoras termicas Bluetooth/USB/Wi-Fi y un motor opcional de Inteligencia Artificial alimentado por la clave Gemini propia del usuario con costo cero."
+      "CajaMaster POS es una aplicación profesional de punto de venta (TPV), control de inventario y auditoría de caja especialmente diseñada para operar sin conexión a Internet en comercios, restaurantes, bares, panaderías, tiendas de ropa y almacenes.",
+      "Todas las transacciones, existencias y cierres se guardan en el almacenamiento seguro local del dispositivo. Cuenta además con sincronización Wi-Fi en red local entre varios teléfonos, conexión directa a impresoras térmicas Bluetooth/USB/Wi-Fi y un motor opcional de Inteligencia Artificial alimentado por la clave Gemini propia del usuario con costo cero."
     ],
     "[OBJETIVO]",
     [248, 250, 252],
@@ -246,16 +246,16 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("TABLA DE CONTENIDOS Y MODULOS DEL MANUAL", margin, y + 2);
+  doc.text("TABLA DE CONTENIDOS Y MÓDULOS DEL MANUAL", margin, y + 2);
   y += 6;
 
   const tocItems = [
-    { page: "Pag. 2", title: "Modulo de Caja & TPV (Ventas, Billetes de 10k/20k, Divisas y Tickets)", tag: "Operacion Diaria" },
-    { page: "Pag. 3", title: "Modulo de Inventario, Codigos de Barra, Fotos y Asistente con IA", tag: "Almacen & Stock" },
-    { page: "Pag. 4", title: "Modulo de Cierre de Caja & Arqueo Z (Desglose de Billetes y Auditoria)", tag: "Control & Efectivo" },
-    { page: "Pag. 5", title: "Modulo de Reportes IPV / IPVE, Conciliacion y Analitica Inteligente", tag: "Contabilidad" },
-    { page: "Pag. 6", title: "Ajustes, Impresoras Termicas ESC/POS, Red Local Wi-Fi y Modo Oscuro", tag: "Configuracion" },
-    { page: "Pag. 7", title: "Glosario Integral de Botones, Iconos, Solucion de Problemas (FAQ) y Atajos", tag: "Soporte" },
+    { page: "Pág. 2", title: "Módulo de Caja & TPV (Ventas, Billetes de 10k/20k, Divisas y Tickets)", tag: "Operación Diaria" },
+    { page: "Pág. 3", title: "Módulo de Inventario, Códigos de Barra, Fotos y Asistente con IA", tag: "Almacén & Stock" },
+    { page: "Pág. 4", title: "Módulo de Cierre de Caja & Arqueo Z (Desglose de Billetes y Auditoría)", tag: "Control & Efectivo" },
+    { page: "Pág. 5", title: "Módulo de Reportes IPV / IPVE, Conciliación y Analítica Inteligente", tag: "Contabilidad" },
+    { page: "Pág. 6", title: "Ajustes, Impresoras Térmicas ESC/POS, Red Local Wi-Fi y Modo Oscuro", tag: "Configuración" },
+    { page: "Pág. 7", title: "Glosario Integral de Botones, Iconos, Solución de Problemas (FAQ) y Atajos", tag: "Soporte" },
   ];
 
   tocItems.forEach((item, idx) => {
@@ -282,11 +282,11 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // Requisitos y Licencia Offline
   y += 2;
   renderCardBox(
-    "GARANTIA DE AUTONOMIA OFFLINE Y SEGURIDAD",
+    "GARANTÍA DE AUTONOMÍA OFFLINE Y SEGURIDAD",
     [
-      "• Autonomia Total: No requiere conexion a internet para cobrar, emitir tickets, calcular arqueos ni consultar el IPVE.",
-      "• Persistencia Criptografica: La licencia offline permanece ligada al ID de hardware de su terminal de forma inalterable.",
-      "• Cero Claves Hardcodeadas: Su privacidad comercial es absoluta; las copias de seguridad residen unicamente en su poder."
+      "• Autonomía Total: No requiere conexión a internet para cobrar, emitir tickets, calcular arqueos ni consultar el IPVE.",
+      "• Persistencia Criptográfica: La licencia offline permanece ligada al ID de hardware de su terminal de forma inalterable.",
+      "• Sin claves incrustadas en el código: su privacidad comercial es absoluta; las copias de seguridad residen únicamente en su poder."
     ],
     "[SEGURIDAD]",
     [236, 253, 245],
@@ -300,9 +300,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 1: Caja & TPV");
+  addHeader("Módulo 1: Caja & TPV");
 
-  renderSectionHeader("1", "Modulo de Caja & Punto de Venta (TPV)", "Operacion Diaria", C_AMBER);
+  renderSectionHeader("1", "Módulo de Caja & Punto de Venta (TPV)", "Operación Diaria", C_AMBER);
 
   // MOCKUP VECTORIAL DE LA PANTALLA DE CAJA
   doc.setFillColor(241, 245, 249);
@@ -315,7 +315,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(255, 255, 255);
-  doc.text("[VISTA INTERFAZ] CAJA TPV  •  BUSCADOR Y CATEGORIAS", margin + 5, y + 6.5);
+  doc.text("[VISTA INTERFAZ] CAJA TPV  •  BUSCADOR Y CATEGORÍAS", margin + 5, y + 6.5);
   doc.setTextColor(251, 191, 36);
   doc.text("TOTAL: 2.850,00 CUP", pageWidth - margin - 6, y + 6.5, { align: "right" });
 
@@ -323,8 +323,8 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   const pCols = [
     { name: "Cerveza Cristal", price: "280 CUP", stock: "Stk: 48", color: [219, 234, 254] },
     { name: "Refresco Lata", price: "190 CUP", stock: "Stk: 12", color: [254, 243, 199] },
-    { name: "Sandwich Jamon", price: "450 CUP", stock: "Stk: 24", color: [220, 252, 231] },
-    { name: "Cafe Espresso", price: "120 CUP", stock: "Stk: 80", color: [243, 232, 255] },
+    { name: "Sándwich Jamón", price: "450 CUP", stock: "Stk: 24", color: [220, 252, 231] },
+    { name: "Café Espresso", price: "120 CUP", stock: "Stk: 80", color: [243, 232, 255] },
   ];
   let px = margin + 3;
   pCols.forEach((p) => {
@@ -347,7 +347,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(6.5);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("BOTONES DE BILLETES RAPIDOS:", margin + 4, y + 28);
+  doc.text("BOTONES DE BILLETES RÁPIDOS:", margin + 4, y + 28);
 
   const mockBills = [
     { label: "+500", bg: [241, 245, 249] },
@@ -386,17 +386,17 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.text("PROCEDIMIENTO PASO A PASO PARA COBRAR UNA VENTA:", margin, y);
   y += 4;
 
-  renderStep("1", "Seleccionar Articulos del Catalogo", "Toque las tarjetas de los productos o utilice la barra de busqueda superior o el filtro de categorias para agregar articulos al carrito.");
-  renderStep("2", "Ajustar Cantidades y Descuentos", "En la vista del carrito, use los botones '+' y '-' para modificar unidades. Puede presionar el boton de descuento (%) para aplicar una rebaja fija o porcentual sobre el total.");
-  renderStep("3", "Elegir Moneda de Cobro (CUP, USD, EUR, MLC)", "El sistema opera por defecto en Pesos Cubanos (CUP). Si el cliente paga en dolares o euros, seleccione la pestana de divisa; la app calculara el cambio exacto en CUP automaticamente segun la tasa configurada.");
-  renderStep("4", "Uso de Billetes Rapidos (Nuevos Billetes de 10k y 20k)", "Pulse directamente los botones dorados de '+10.000' y '+20.000' para registrar el dinero entregado por el cliente sin necesidad de teclear cifras largas.");
-  renderStep("5", "Finalizar e Imprimir / Compartir Ticket", "Presione 'Confirmar Cobro'. Podra imprimir inmediatamente el ticket en su impresora termica Bluetooth/Wi-Fi de 58mm u 80mm, abrir el dialogo del sistema o enviar el recibo por WhatsApp.");
+  renderStep("1", "Seleccionar Artículos del Catálogo", "Toque las tarjetas de los productos o utilice la barra de búsqueda superior o el filtro de categorías para agregar artículos al carrito.");
+  renderStep("2", "Ajustar Cantidades y Descuentos", "En la vista del carrito, use los botones '+' y '-' para modificar unidades. Puede presionar el botón de descuento (%) para aplicar una rebaja fija o porcentual sobre el total.");
+  renderStep("3", "Elegir Moneda de Cobro (CUP, USD, EUR, MLC)", "El sistema opera por defecto en Pesos Cubanos (CUP). Si el cliente paga en dólares o euros, seleccione la pestana de divisa; la app calculará el cambio exacto en CUP automáticamente según la tasa configurada.");
+  renderStep("4", "Uso de Billetes Rápidos (Nuevos Billetes de 10k y 20k)", "Pulse directamente los botones dorados de '+10.000' y '+20.000' para registrar el dinero entregado por el cliente sin necesidad de teclear cifras largas.");
+  renderStep("5", "Finalizar e Imprimir / Compartir Ticket", "Presione 'Confirmar Cobro'. Podrá imprimir inmediatamente el ticket en su impresora térmica Bluetooth/Wi-Fi de 58mm u 80mm, abrir el diálogo del sistema o enviar el recibo por WhatsApp.");
 
   renderCardBox(
     "CONSEJO DE VELOCIDAD PARA EL CAJERO",
     [
-      "• Modo Codigo de Barras: Conecte un lector de codigos USB OTG o Bluetooth para pistolerear articulos continuamente sin tocar la pantalla.",
-      "• Venta a Credito / Deuda: Si tiene clientes fijos, puede marcar la venta como 'Pendiente' para cobrarla posteriormente en el modulo de entregas."
+      "• Modo Código de Barras: Conecte un lector de códigos USB OTG o Bluetooth para escanear artículos continuamente sin tocar la pantalla.",
+      "• Venta a Crédito / Deuda: Si tiene clientes fijos, puede marcar la venta como 'Pendiente' para cobrarla posteriormente en el módulo de entregas."
     ],
     "[TIP]",
     [254, 243, 199],
@@ -410,9 +410,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 2: Inventario & IA");
+  addHeader("Módulo 2: Inventario & IA");
 
-  renderSectionHeader("2", "Modulo de Inventario, Catalogo y Asistente con IA", "Almacen & Stock", C_BLUE);
+  renderSectionHeader("2", "Módulo de Inventario, Catálogo y Asistente con IA", "Almacén & Stock", C_BLUE);
 
   // MOCKUP VECTORIAL DE EDICION DE PRODUCTO
   doc.setFillColor(241, 245, 249);
@@ -425,7 +425,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(255, 255, 255);
-  doc.text("[FORMULARIO] ALTA Y EDICION DE ARTICULOS  •  CONTROL DE COSTO Y MARGEN", margin + 5, y + 6.2);
+  doc.text("[FORMULARIO] ALTA Y EDICIÓN DE ARTÍCULOS  •  CONTROL DE COSTO Y MARGEN", margin + 5, y + 6.2);
 
   // Form Fields Mock
   const fields = [
@@ -472,23 +472,23 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("GESTION DETALLADA DE PRODUCTOS Y STOCK:", margin, y);
+  doc.text("GESTIÓN DETALLADA DE PRODUCTOS Y STOCK:", margin, y);
   y += 4;
 
-  renderStep("1", "Creacion y Costeo de Productos", "Ingrese el nombre del articulo, el costo real de adquisicion y el precio de venta final al publico. La aplicacion calcula en tiempo real el porcentaje de margen de utilidad.");
-  renderStep("2", "Asistente Inteligente con IA ('Sugerir con IA')", "Al escribir el nombre de un articulo nuevo, presione el boton violeta 'Sugerir con IA'. El modelo Gemini analizara el producto y autocompletara la categoria optima, emoji representativo y precio sugerido.");
-  renderStep("3", "Codigos de Barra y Fotografias", "Toque el boton de camara para tomar una foto del articulo o escanear el codigo de barras EAN-13/UPC con la camara del telefono. Tambien puede asociar imagenes de la galeria.");
-  renderStep("4", "Alertas de Stock Minimo", "Defina el umbral minimo de existencias (ej. 5 unidades). Cuando las ventas reduzcan el stock a ese numero o menos, el sistema emitira alertas sonoras, vibracion y avisos visuales en color rojo.");
+  renderStep("1", "Creación y Costeo de Productos", "Ingrese el nombre del artículo, el costo real de adquisición y el precio de venta final al público. La aplicación calcula en tiempo real el porcentaje de margen de utilidad.");
+  renderStep("2", "Asistente Inteligente con IA ('Sugerir con IA')", "Al escribir el nombre de un artículo nuevo, presione el botón violeta 'Sugerir con IA'. El modelo Gemini analizará el producto y autocompletará la categoría óptima, emoji representativo y precio sugerido.");
+  renderStep("3", "Códigos de Barra y Fotografías", "Toque el botón de cámara para tomar una foto del artículo o escanear el código de barras EAN-13/UPC con la cámara del teléfono. También puede asociar imágenes de la galería.");
+  renderStep("4", "Alertas de Stock Mínimo", "Defina el umbral mínimo de existencias (ej. 5 unidades). Cuando las ventas reduzcan el stock a ese número o menos, el sistema emitirá alertas sonoras, vibración y avisos visuales en color rojo.");
 
   renderCardBox(
-    "CONFIGURACION DE LA CLAVE IA DE GEMINI (GRATIS Y PRIVADA)",
+    "CONFIGURACIÓN DE LA CLAVE IA DE GEMINI (GRATIS Y PRIVADA)",
     [
-      "1. Vaya a la pantalla de Ajustes -> 'Configuracion de Inteligencia Artificial'.",
+      "1. Vaya a la pantalla de Ajustes -> 'Configuración de Inteligencia Artificial'.",
       "2. Obtenga su clave API gratuita en Google AI Studio (aistudio.google.com/apikey).",
-      "3. Peguela en el campo correspondiente y presione 'Probar y Guardar Clave'.",
-      "• Privacidad: La clave se almacena exclusivamente en su telefono y nunca se comparte con terceros."
+      "3. Péguela en el campo correspondiente y presione 'Probar y Guardar Clave'.",
+      "• Privacidad: La clave se almacena exclusivamente en su teléfono y nunca se comparte con terceros."
     ],
-    "[GUIA IA]",
+    "[GUÍA IA]",
     [250, 245, 255],
     [216, 180, 254]
   );
@@ -500,9 +500,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 3: Cierre Z & Arqueo");
+  addHeader("Módulo 3: Cierre Z & Arqueo");
 
-  renderSectionHeader("3", "Modulo de Cierre de Caja & Arqueo Z", "Auditoria & Efectivo", C_PURPLE);
+  renderSectionHeader("3", "Módulo de Cierre de Caja & Arqueo Z", "Auditoría & Efectivo", C_PURPLE);
 
   // MOCKUP VECTORIAL DE LA CALCULADORA DE BILLETES CUBANOS
   doc.setFillColor(241, 245, 249);
@@ -515,7 +515,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(255, 255, 255);
-  doc.text("[ARQUEO FISICO] CALCULADORA Y DESGLOSE DE BILLETES (CUP)", margin + 5, y + 6.2);
+  doc.text("[ARQUEO FÍSICO] CALCULADORA Y DESGLOSE DE BILLETES (CUP)", margin + 5, y + 6.2);
   doc.setTextColor(251, 191, 36);
   doc.text("INCLUYE NUEVAS DENOMINACIONES 10K Y 20K", pageWidth - margin - 6, y + 6.2, { align: "right" });
 
@@ -551,8 +551,8 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(15, 23, 42);
-  doc.text("Efectivo Esperado (Teorico): 215.000,00 CUP", margin + 6, y + 32);
-  doc.text("Efectivo Contado (Fisico): 215.000,00 CUP", margin + 6, y + 37);
+  doc.text("Efectivo Esperado (Teórico): 215.000,00 CUP", margin + 6, y + 32);
+  doc.text("Efectivo Contado (Físico): 215.000,00 CUP", margin + 6, y + 37);
 
   doc.setFillColor(C_EMERALD_BG[0], C_EMERALD_BG[1], C_EMERALD_BG[2]);
   doc.roundedRect(margin + 110, y + 29, 65, 9, 1.5, 1.5, "F");
@@ -569,19 +569,19 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.text("PASOS PARA REALIZAR EL CIERRE DE CAJA OFICIAL (TICKET Z):", margin, y);
   y += 4;
 
-  renderStep("1", "Abrir la Calculadora de Billetes", "En la pantalla 'Cierre', presione 'Desglose Billetes (Nuevos 10k y 20k)'. El sistema desplegara las denominaciones completas de Cuba (desde 1 CUP hasta 20.000 CUP).");
-  renderStep("2", "Contar Fisicamente las Piezas de Dinero", "Introduzca la cantidad exacta de billetes de cada valor que tiene en el cajon de dinero. La aplicacion sumara el subtotal por denominacion y el gran total fisico.");
-  renderStep("3", "Aplicar y Verificar el Descuadre de Caja", "Presione 'Aplicar al Efectivo Contado'. La aplicacion ejecutara la formula oficial: [Descuadre] = [Efectivo Fisico Contado] - [Efectivo Esperado]. Si el resultado es 0.00, la caja esta perfectamente cuadrada.");
-  renderStep("4", "Balance de Inventario Fisico al Cierre", "El sistema muestra las unidades fisicas restantes y el valor total del almacen tanto a costo como a precio de venta.");
-  renderStep("5", "Guardar e Imprimir / Compartir Reporte Z", "Presione 'REGISTRAR CIERRE Z Y BLOQUEAR TURNO'. Podra imprimir el ticket Z termico o enviar el resumen auditado por WhatsApp.");
+  renderStep("1", "Abrir la Calculadora de Billetes", "En la pantalla 'Cierre', presione 'Desglose Billetes (Nuevos 10k y 20k)'. El sistema desplegará las denominaciones completas de Cuba (desde 1 CUP hasta 20.000 CUP).");
+  renderStep("2", "Contar Físicamente las Piezas de Dinero", "Introduzca la cantidad exacta de billetes de cada valor que tiene en el cajón de dinero. La aplicación sumará el subtotal por denominación y el gran total físico.");
+  renderStep("3", "Aplicar y Verificar el Descuadre de Caja", "Presione 'Aplicar al Efectivo Contado'. La aplicación ejecutará la fórmula oficial: [Descuadre] = [Efectivo Físico Contado] - [Efectivo Esperado]. Si el resultado es 0.00, la caja esta perfectamente cuadrada.");
+  renderStep("4", "Balance de Inventario Físico al Cierre", "El sistema muestra las unidades físicas restantes y el valor total del almacén tanto a costo como a precio de venta.");
+  renderStep("5", "Guardar e Imprimir / Compartir Reporte Z", "Presione 'REGISTRAR CIERRE Z Y BLOQUEAR TURNO'. Podrá imprimir el ticket Z térmico o enviar el resumen auditado por WhatsApp.");
 
   renderCardBox(
-    "FORMULA OFICIAL DE DESCUADRE DE AUDITORIA",
+    "FÓRMULA OFICIAL DE DESCUADRE DE AUDITORÍA",
     [
-      "• [Descuadre / Diferencia] = [Efectivo Contado (Fisico)] - [Efectivo Esperado (Teorico)]",
+      "• [Descuadre / Diferencia] = [Efectivo Contado (Físico)] - [Efectivo Esperado (Teórico)]",
       "• Valor Positivo (+): Sobrante de dinero en caja.",
       "• Valor Cero (0.00): Caja exactamente cuadrada con el registro de ventas.",
-      "• Valor Negativo (-): Faltante de dinero en caja que requiere justificacion del cajero."
+      "• Valor Negativo (-): Faltante de dinero en caja que requiere justificación del cajero."
     ],
     "[FORMULA]",
     [248, 250, 252],
@@ -595,9 +595,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 4: Reportes IPVE & IA");
+  addHeader("Módulo 4: Reportes IPVE & IA");
 
-  renderSectionHeader("4", "Modulo de Reportes IPV / IPVE & Analitica", "Contabilidad", C_EMERALD);
+  renderSectionHeader("4", "Módulo de Reportes IPV / IPVE & Analítica", "Contabilidad", C_EMERALD);
 
   // MOCKUP VECTORIAL DE TABLA IPVE
   doc.setFillColor(241, 245, 249);
@@ -610,7 +610,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(255, 255, 255);
-  doc.text("[INFORME IPVE] BALANCE DE MERCANCIA: INICIAL + ENTRADAS - FINAL = VENDIDO", margin + 5, y + 6.2);
+  doc.text("[INFORME IPVE] BALANCE DE MERCANCÍA: INICIAL + ENTRADAS - FINAL = VENDIDO", margin + 5, y + 6.2);
 
   // Table rows mock
   const ipveRows = [
@@ -644,7 +644,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(6.5);
   doc.setTextColor(251, 191, 36);
-  doc.text("TOTALES DEL PERIODO:", margin + 6, ry + 5.5);
+  doc.text("TOTALES DEL PERÍODO:", margin + 6, ry + 5.5);
   doc.setTextColor(255, 255, 255);
   doc.text("Importe Vendido: 28.320,00 CUP  |  Costo: 18.200,00 CUP  |  Ganancia: +10.120,00 CUP", margin + 45, ry + 5.5);
 
@@ -654,20 +654,20 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("CONCEPTOS Y AUDITORIA DEL INFORME IPVE:", margin, y);
+  doc.text("CONCEPTOS Y AUDITORÍA DEL INFORME IPVE:", margin, y);
   y += 4;
 
-  renderStep("1", "Calculo del Consumo / Venta de Mercancia", "El informe IPVE aplica la ecuacion contable estandar: [Consumo / Venta] = [Existencia Inicial] + [Entradas / Compras] - [Existencia Final].");
-  renderStep("2", "Conciliacion de Mercancia vs. Cierres Z", "El panel de conciliacion cruza las ventas teoricas del inventario con el dinero fisico efectivamente contado en los cierres de caja del periodo para detectar mermas o fugas.");
-  renderStep("3", "Consultas en Lenguaje Natural con IA", "En la seccion 'Analista de Negocio con IA', puede preguntar: 'Cual fue el producto mas rentable?', 'A que hora vendemos mas?' o 'Que productos tienen bajo stock?' para recibir informes instantaneos.");
-  renderStep("4", "Exportacion Oficial a PDF y CSV", "Descargue el documento PDF legal con membrete, lineas de firma de auditoria, desglose fiscal y formato tabular para control contable del negocio.");
+  renderStep("1", "Cálculo del Consumo / Venta de Mercancía", "El informe IPVE aplica la ecuación contable estándar: [Consumo / Venta] = [Existencia Inicial] + [Entradas / Compras] - [Existencia Final].");
+  renderStep("2", "Conciliación de Mercancía vs. Cierres Z", "El panel de conciliación cruza las ventas teóricas del inventario con el dinero físico efectivamente contado en los cierres de caja del período para detectar mermas o fugas.");
+  renderStep("3", "Consultas en Lenguaje Natural con IA", "En la sección 'Analista de Negocio con IA', puede preguntar: '¿Cuál fue el producto más rentable?', '¿A qué hora vendemos más?' o '¿Qué productos tienen bajo stock?' para recibir informes instantáneos.");
+  renderStep("4", "Exportación Oficial a PDF y CSV", "Descargue el documento PDF legal con membrete, líneas de firma de auditoría, desglose fiscal y formato tabular para control contable del negocio.");
 
   renderCardBox(
     "FIRMAS Y VALIDEZ LEGAL DEL INFORME",
     [
-      "El PDF generado desde la pantalla de Reportes incluye tres casillas de validacion:",
+      "El PDF generado desde la pantalla de Reportes incluye tres casillas de validación:",
       "1. Elaborado por (Cajero / Administrador)   2. Revisado por (Contabilidad)   3. Aprobado por (Titular del Negocio).",
-      "Permite adjuntar notas personalizadas y observaciones para cumplir con auditorias comerciales."
+      "Permite adjuntar notas personalizadas y observaciones para cumplir con auditorías comerciales."
     ],
     "[DOCUMENTO LEGAL]",
     [236, 253, 245],
@@ -681,9 +681,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 5: Ajustes & Hardware");
+  addHeader("Módulo 5: Ajustes & Hardware");
 
-  renderSectionHeader("5", "Ajustes, Impresoras, Red Local y Modo Oscuro", "Configuracion", C_DARK_CARD);
+  renderSectionHeader("5", "Ajustes, Impresoras, Red Local y Modo Oscuro", "Configuración", C_DARK_CARD);
 
   // MOCKUP DE AJUSTES & HARDWARE
   doc.setFillColor(241, 245, 249);
@@ -696,14 +696,14 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(255, 255, 255);
-  doc.text("[PANEL DE CONTROL] CONFIGURACION DE DISPOSITIVOS Y PREFERENCIAS", margin + 5, y + 6.2);
+  doc.text("[PANEL DE CONTROL] CONFIGURACIÓN DE DISPOSITIVOS Y PREFERENCIAS", margin + 5, y + 6.2);
 
   // Mockup cards
   const settingCards = [
-    { title: "Impresoras Termicas", desc: "Bluetooth LE, Wi-Fi IP, USB OTG (ESC/POS)", icon: "[PRINTER]" },
-    { title: "Red Multi-Terminal", desc: "Sincronizacion Wi-Fi local sin Internet", icon: "[WIFI]" },
-    { title: "Modo Oscuro / Temas", desc: "Midnight OLED, Carbon, Claro y Ambar", icon: "[THEME]" },
-    { title: "Copias JSON", desc: "Exportacion y restauracion de base de datos", icon: "[BACKUP]" },
+    { title: "Impresoras Térmicas", desc: "Bluetooth LE, Wi-Fi IP, USB OTG (ESC/POS)", icon: "[PRINTER]" },
+    { title: "Red Multi-Terminal", desc: "Sincronización Wi-Fi local sin Internet", icon: "[WIFI]" },
+    { title: "Modo Oscuro / Temas", desc: "Midnight OLED, Carbon, Claro y Ámbar", icon: "[THEME]" },
+    { title: "Copias JSON", desc: "Exportación y restauración de base de datos", icon: "[BACKUP]" },
   ];
   let scx = margin + 4;
   let scy = y + 10.5;
@@ -734,20 +734,20 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("CONFIGURACION DE HARDWARE Y SERVICIOS:", margin, y);
+  doc.text("CONFIGURACIÓN DE HARDWARE Y SERVICIOS:", margin, y);
   y += 4;
 
-  renderStep("1", "Impresoras Termicas de Tickets (ESC/POS)", "Conecte impresoras termicas de 58mm u 80mm mediante Bluetooth inalambrico, cable USB OTG o por IP en red local Wi-Fi. Puede emitir un ticket de prueba para calibrar cortes y margenes.");
-  renderStep("2", "Red Local Multi-Dispositivo (Wi-Fi)", "Permite conectar los telefonos de los camareros a la caja principal mediante la red Wi-Fi del negocio sin requerir conexion a Internet ni pagar servidores externos.");
-  renderStep("3", "Seleccion de Tema Visual y Modo Oscuro", "Personalice la apariencia visual eligiendo entre 'Modo Oscuro OLED' (para ahorrar bateria y operar de noche) o 'Modo Claro de Alto Contraste' (para atencion bajo luz solar).");
-  renderStep("4", "Tasas de Cambio de Divisas (USD, EUR, MLC)", "Actualice diariamente los valores de conversion respecto al Peso Cubano (CUP). Todas las operaciones de caja y redondeos se ajustaran automaticamente.");
-  renderStep("5", "Copias de Seguridad en Archivo JSON", "Presione 'Exportar Base de Datos (JSON)' para descargar una copia integra de sus productos, ventas, historico y arqueos. Guardela en una memoria USB o tarjeta SD.");
+  renderStep("1", "Impresoras Térmicas de Tickets (ESC/POS)", "Conecte impresoras térmicas de 58mm u 80mm mediante Bluetooth inalámbrico, cable USB OTG o por IP en red local Wi-Fi. Puede emitir un ticket de prueba para calibrar cortes y márgenes.");
+  renderStep("2", "Red Local Multi-Dispositivo (Wi-Fi)", "Permite conectar los teléfonos de los camareros a la caja principal mediante la red Wi-Fi del negocio sin requerir conexión a Internet ni pagar servidores externos.");
+  renderStep("3", "Selección de Tema Visual y Modo Oscuro", "Personalice la apariencia visual eligiendo entre 'Modo Oscuro OLED' (para ahorrar batería y operar de noche) o 'Modo Claro de Alto Contraste' (para atención bajo luz solar).");
+  renderStep("4", "Tasas de Cambio de Divisas (USD, EUR, MLC)", "Actualice diariamente los valores de conversión respecto al Peso Cubano (CUP). Todas las operaciones de caja y redondeos se ajustarán automáticamente.");
+  renderStep("5", "Copias de Seguridad en Archivo JSON", "Presione 'Exportar Base de Datos (JSON)' para descargar una copia integra de sus productos, ventas, histórico y arqueos. Guárdela en una memoria USB o tarjeta SD.");
 
   renderCardBox(
-    "PROTOCOLO ANTE APAGONES O FALLAS DEL TELEFONO",
+    "PROTOCOLO ANTE APAGONES O FALLAS DEL TELÉFONO",
     [
-      "• Realice una 'Exportacion JSON' al finalizar cada semana y enviesela por correo o guardela en una memoria USB.",
-      "• Si cambia de telefono, instale CajaMaster POS, presione 'Restaurar Copia de Seguridad', elija el archivo JSON y recuperara el 100% de sus datos en 2 segundos."
+      "• Realice una 'Exportación JSON' al finalizar cada semana y envíesela por correo o guárdela en una memoria USB.",
+      "• Si cambia de teléfono, instale CajaMaster POS, presione 'Restaurar Copia de Seguridad', elija el archivo JSON y recuperará el 100% de sus datos en 2 segundos."
     ],
     "[EMERGENCIA]",
     [254, 243, 199],
@@ -761,9 +761,9 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   // =========================================================================
   doc.addPage();
   y = margin + 4;
-  addHeader("Modulo 6: Glosario & FAQ");
+  addHeader("Módulo 6: Glosario & FAQ");
 
-  renderSectionHeader("6", "Glosario de Botones, Iconos y Solucion de Dudas", "Soporte Tecnico", C_AMBER);
+  renderSectionHeader("6", "Glosario de Botones, Iconos y Solución de Dudas", "Soporte Técnico", C_AMBER);
 
   // Tabla de Iconos y Botones
   doc.setFont("helvetica", "bold");
@@ -773,10 +773,10 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   y += 4.5;
 
   const glossaryItems = [
-    { tag: "[ +10k / +20k ]", name: "Billetes Rapidos", desc: "Suma billetes de 10.000 o 20.000 CUP al efectivo recibido con un solo toque." },
-    { tag: "[ SUGERIR IA ]", name: "Asistente Gemini", desc: "Autocompleta categorias, emojis y margenes recomendados con IA." },
-    { tag: "[ ARQUEO Z ]", name: "Calculadora de Billetes", desc: "Despliega el conteo fisico por denominaciones desde 1 CUP hasta 20.000 CUP." },
-    { tag: "[ IMPRESORA ]", name: "Impresion Termica", desc: "Envia tickets ESC/POS por Bluetooth, USB OTG o red Wi-Fi/IP." },
+    { tag: "[ +10k / +20k ]", name: "Billetes Rápidos", desc: "Suma billetes de 10.000 o 20.000 CUP al efectivo recibido con un solo toque." },
+    { tag: "[ SUGERIR IA ]", name: "Asistente Gemini", desc: "Autocompleta categorías, emojis y márgenes recomendados con IA." },
+    { tag: "[ ARQUEO Z ]", name: "Calculadora de Billetes", desc: "Despliega el conteo físico por denominaciones desde 1 CUP hasta 20.000 CUP." },
+    { tag: "[ IMPRESORA ]", name: "Impresión Térmica", desc: "Envía tickets ESC/POS por Bluetooth, USB OTG o red Wi-Fi/IP." },
     { tag: "[ WHATSAPP ]", name: "Compartir Ticket", desc: "Genera el texto formateado del ticket o arqueo Z para enviarlo por WhatsApp." },
     { tag: "[ JSON ]", name: "Respaldo Total", desc: "Descarga o restaura la base de datos completa sin depender de servidores." },
   ];
@@ -808,24 +808,24 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(C_TEXT_MAIN[0], C_TEXT_MAIN[1], C_TEXT_MAIN[2]);
-  doc.text("PREGUNTAS FRECUENTES Y SOLUCION DE PROBLEMAS (FAQ):", margin, y);
+  doc.text("PREGUNTAS FRECUENTES Y SOLUCIÓN DE PROBLEMAS (FAQ):", margin, y);
   y += 4;
 
   const faqs = [
     {
-      q: "1. Que hago si no tengo conexion a Internet en el local?",
-      a: "No tiene que hacer nada. CajaMaster POS funciona al 100% de manera autonoma y local. Todas las ventas, inventarios y arqueos continuan funcionando normalmente sin datos moviles ni Wi-Fi con Internet."
+      q: "1. ¿Qué hago si no tengo conexión a Internet en el local?",
+      a: "No tiene que hacer nada. CajaMaster POS funciona al 100% de manera autónoma y local. Todas las ventas, inventarios y arqueos continúan funcionando normalmente sin datos móviles ni Wi-Fi con Internet."
     },
     {
-      q: "2. Como conecto mi impresora termica Bluetooth?",
-      a: "Encienda la impresora y el Bluetooth del telefono. Vaya a Ajustes -> Impresoras y presione 'Escanear Bluetooth'. Seleccione su modelo (ej. MPT-II, POS-58, POS-80) y pulse 'Imprimir Prueba'."
+      q: "2. ¿Cómo conecto mi impresora térmica Bluetooth?",
+      a: "Encienda la impresora y el Bluetooth del teléfono. Vaya a Ajustes -> Impresoras y presione 'Escanear Bluetooth'. Seleccione su modelo (ej. MPT-II, POS-58, POS-80) y pulse 'Imprimir Prueba'."
     },
     {
-      q: "3. Que pasa si el dinero en caja no coincide con las ventas?",
-      a: "En la pantalla de Cierre, la calculadora le indicara el 'Descuadre'. Si es negativo (-), verifique si hubo pagos no registrados en transferencias o gastos de caja sacados durante el turno."
+      q: "3. ¿Qué pasa si el dinero en caja no coincide con las ventas?",
+      a: "En la pantalla de Cierre, la calculadora le indicará el 'Descuadre'. Si es negativo (-), verifique si hubo pagos no registrados en transferencias o gastos de caja sacados durante el turno."
     },
     {
-      q: "4. Las funciones de Inteligencia Artificial tienen algun costo mensual?",
+      q: "4. ¿Las funciones de Inteligencia Artificial tienen algún costo mensual?",
       a: "Cero costo. El sistema utiliza el plan gratuito de Google Gemini API donde cada comercio introduce su propia clave personal obtenida sin costo en Google AI Studio."
     }
   ];
@@ -871,6 +871,6 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   addFooter(7);
 
   // Deliver PDF file
-  const filename = `Manual_Usuario_${businessName.replace(/\s+/g, "_")}_Guia_Completa.pdf`;
+  const filename = `Manual_Usuario_${businessName.replace(/\s+/g, "_")}_Guía_Completa.pdf`;
   return (await deliverPdfFile(doc, filename, "Manual de Usuario Oficial CajaMaster POS", preferShare)).success;
 }

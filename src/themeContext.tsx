@@ -107,7 +107,7 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     isDark: true,
     previewColors: ["#0F172A", "#06B6D4", "#1E293B"],
     bannerGradient: "linear-gradient(135deg, #1E1B4B 0%, #0F172A 50%, #064E3B 100%)",
-    description: "Estilo futurista de alto contraste con tarjetas oscuras de bordes cian luminescente. Diseñado para trabajar sin fatiga visual.",
+    description: "Estilo futurista de alto contraste con tarjetas oscuras de bordes cian luminiscentes. Diseñado para trabajar sin fatiga visual.",
   },
   nordic: {
     id: "nordic",

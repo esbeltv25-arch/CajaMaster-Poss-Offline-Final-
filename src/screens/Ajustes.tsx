@@ -1407,14 +1407,14 @@ export function AjustesScreen({
               <div className="flex items-center gap-1.5">
                 <span className="text-base">📦</span>
                 <span className="font-black text-xs text-amber-400">
-                  Paquete ZIP Oficial v1.3.5 para Móvil (1.1 MB)
+                  Paquete ZIP de la versión v{runningVersion}
                 </span>
                 <span className="text-[9px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.2 rounded-full border border-emerald-500/30">
-                  Fix Cámara y Layout
+                  Sin internet
                 </span>
               </div>
               <p className="text-[11px] text-slate-300">
-                Descarga el archivo ZIP completo desde este simulador para actualizar tu teléfono manualmente.
+                Descarga el archivo ZIP de esta versión para actualizar otros teléfonos sin internet (envíalo por WhatsApp, Telegram o USB e instálalo con «Instalar Archivo ZIP»).
               </p>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
@@ -1422,7 +1422,7 @@ export function AjustesScreen({
                 onClick={() => downloadLatestZipDirectly()}
                 className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
               >
-                <span>Descargar ZIP v1.3.5</span>
+                <span>Descargar ZIP v{runningVersion}</span>
               </button>
               <button
                 onClick={() => {

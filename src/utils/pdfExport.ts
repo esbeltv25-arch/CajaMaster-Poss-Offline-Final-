@@ -24,6 +24,35 @@ export interface IPUESettings {
   customNotes: string;
 }
 
+/**
+ * Draws text so that it never exceeds maxWidth: the font is reduced down to minSize and,
+ * if it still does not fit, the text is shortened with «…». Restores the base font size.
+ */
+function drawTextFit(
+  doc: jsPDF,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  baseSize: number,
+  opts: { align?: "left" | "right" | "center"; minSize?: number } = {}
+) {
+  const minSize = opts.minSize ?? Math.max(5.5, baseSize - 2);
+  let size = baseSize;
+  doc.setFontSize(size);
+  while (size > minSize && doc.getTextWidth(text) > maxWidth) {
+    size -= 0.25;
+    doc.setFontSize(size);
+  }
+  let out = text;
+  if (doc.getTextWidth(out) > maxWidth) {
+    while (out.length > 1 && doc.getTextWidth(out + "…") > maxWidth) out = out.slice(0, -1);
+    out = out.trimEnd() + "…";
+  }
+  doc.text(out, x, y, opts.align ? { align: opts.align } : undefined);
+  doc.setFontSize(baseSize);
+}
+
 export function createPdfPayload(doc: jsPDF, filename: string, title: string, description?: string): { payload: FileExportPayload; blob: Blob; doc: jsPDF } {
   const blob = doc.output("blob");
   return {
@@ -351,47 +380,43 @@ export function buildZReportPdfPayload(
   doc.setFont("helvetica", "normal");
   doc.setTextColor(71, 85, 105);
 
-  doc.text("Fondo de Caja Inicial:", 48, y + 38);
-  doc.text(formatCurrency(closing.openingCash, "CUP", rates), 200, y + 38, { align: "right" });
+  // Label on the left, amount right-aligned at the column edge; the amount shrinks if it would
+  // touch the label (long labels in bold, large amounts)
+  const col1Right = pageWidth / 2 - 14;
+  const col2Left = pageWidth / 2 + 6;
+  const col2Right = pageWidth - 48;
+  const row = (label: string, value: string, xLabel: number, xRight: number, yy: number, bold = false, valueColor?: [number, number, number]) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...((bold ? [15, 23, 42] : [71, 85, 105]) as [number, number, number]));
+    doc.text(label, xLabel, yy);
+    const labelEnd = xLabel + doc.getTextWidth(label) + 8;
+    let size = 9;
+    doc.setFontSize(size);
+    while (size > 6.5 && xRight - doc.getTextWidth(value) < labelEnd) {
+      size -= 0.5;
+      doc.setFontSize(size);
+    }
+    if (valueColor) doc.setTextColor(...valueColor);
+    doc.text(value, xRight, yy, { align: "right" });
+    doc.setFontSize(9);
+  };
 
-  doc.text("Ventas en Efectivo:", 48, y + 54);
-  doc.text(formatCurrency(closing.cashSales, "CUP", rates), 200, y + 54, { align: "right" });
-
-  doc.text("Ventas por Transferencia:", 48, y + 70);
-  doc.text(formatCurrency(closing.transferSales, "CUP", rates), 200, y + 70, { align: "right" });
-
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(15, 23, 42);
-  doc.text("Total Ventas de la Jornada:", 48, y + 90);
-  doc.text(formatCurrency(closing.totalSales, "CUP", rates), 200, y + 90, { align: "right" });
+  row("Fondo de Caja Inicial:", formatCurrency(closing.openingCash, "CUP", rates), 48, col1Right, y + 38);
+  row("Ventas en Efectivo:", formatCurrency(closing.cashSales, "CUP", rates), 48, col1Right, y + 54);
+  row("Ventas por Transferencia:", formatCurrency(closing.transferSales, "CUP", rates), 48, col1Right, y + 70);
+  row("Total Ventas de la Jornada:", formatCurrency(closing.totalSales, "CUP", rates), 48, col1Right, y + 90, true);
 
   // Column 2
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(71, 85, 105);
-  doc.text("Tickets Emitidos:", 310, y + 38);
-  doc.text(String(closing.totalTickets), 480, y + 38, { align: "right" });
-
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(15, 23, 42);
-  doc.text("Efectivo Esperado (Teórico):", 310, y + 54);
-  doc.text(formatCurrency(expectedCash, "CUP", rates), 480, y + 54, { align: "right" });
-
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(71, 85, 105);
-  doc.text("Efectivo Físico Contado:", 310, y + 70);
-  doc.text(formatCurrency(closing.countedCash, "CUP", rates), 480, y + 70, { align: "right" });
-
-  doc.setFont("helvetica", "bold");
-  doc.text("Descuadre / Diferencia:", 310, y + 90);
+  row("Tickets Emitidos:", String(closing.totalTickets), col2Left, col2Right, y + 38);
+  row("Efectivo Esperado (Teórico):", formatCurrency(expectedCash, "CUP", rates), col2Left, col2Right, y + 54, true);
+  row("Efectivo Físico Contado:", formatCurrency(closing.countedCash, "CUP", rates), col2Left, col2Right, y + 70);
   if (closing.cashDiscrepancy === 0) {
-    doc.setTextColor(16, 185, 129);
-    doc.text("0.00 CUP (Cuadrada)", 480, y + 90, { align: "right" });
+    row("Descuadre / Diferencia:", "CUP 0.00 (Cuadrada)", col2Left, col2Right, y + 90, true, [16, 185, 129]);
   } else if (closing.cashDiscrepancy > 0) {
-    doc.setTextColor(37, 99, 235);
-    doc.text(`+${formatAccounting(closing.cashDiscrepancy)} CUP (Sobrante)`, 480, y + 90, { align: "right" });
+    row("Descuadre / Diferencia:", `+${formatCurrency(closing.cashDiscrepancy, "CUP", rates)} (Sobrante)`, col2Left, col2Right, y + 90, true, [37, 99, 235]);
   } else {
-    doc.setTextColor(225, 29, 72);
-    doc.text(`${formatAccounting(closing.cashDiscrepancy)} CUP (Faltante)`, 480, y + 90, { align: "right" });
+    row("Descuadre / Diferencia:", `${formatCurrency(closing.cashDiscrepancy, "CUP", rates)} (Faltante)`, col2Left, col2Right, y + 90, true, [225, 29, 72]);
   }
 
   y += 128;
@@ -421,11 +446,15 @@ export function buildZReportPdfPayload(
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(71, 85, 105);
-  doc.text(`Total Unidades Contadas: ${closing.inventoryUnitsCounted} u`, 48, y + 42);
-  doc.text(`Valoración al Costo: ${formatCurrency(closing.inventoryTotalCost, "CUP", rates)}`, 220, y + 42);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Valoración a Venta: ${formatCurrency(closing.inventoryTotalValue, "CUP", rates)}`, 400, y + 42);
+  {
+    const innerW = pageWidth - 96;
+    const c = [innerW * 0.26, innerW * 0.37, innerW * 0.37];
+    drawTextFit(doc, `Total Unidades Contadas: ${closing.inventoryUnitsCounted} u`, 48, y + 42, c[0] - 8, 9);
+    drawTextFit(doc, `Valoración al Costo: ${formatCurrency(closing.inventoryTotalCost, "CUP", rates)}`, 48 + c[0], y + 42, c[1] - 8, 9);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    drawTextFit(doc, `Valoración a Venta: ${formatCurrency(closing.inventoryTotalValue, "CUP", rates)}`, pageWidth - 48, y + 42, c[2] - 4, 9, { align: "right" });
+  }
 
   y += 74;
 
@@ -1222,9 +1251,13 @@ export function buildInventoryPdfPayload(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Unidades en Stock: ${formatQuantity(catalogAudit.totalUnits)}`, 50, y + 18);
-  doc.text(`Inversión: CUP ${formatAccounting(catalogAudit.totalCostVal)}`, 220, y + 18);
-  doc.text(`Valoración Venta: CUP ${formatAccounting(catalogAudit.totalSaleVal)}`, 400, y + 18);
+  {
+    const innerW = pageWidth - 100;
+    const c = [innerW * 0.26, innerW * 0.37, innerW * 0.37];
+    drawTextFit(doc, `Unidades en Stock: ${formatQuantity(catalogAudit.totalUnits)}`, 50, y + 18, c[0] - 8, 8.5);
+    drawTextFit(doc, `Inversión: CUP ${formatAccounting(catalogAudit.totalCostVal)}`, 50 + c[0], y + 18, c[1] - 8, 8.5);
+    drawTextFit(doc, `Valoración Venta: CUP ${formatAccounting(catalogAudit.totalSaleVal)}`, pageWidth - 50, y + 18, c[2] - 4, 8.5, { align: "right" });
+  }
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
@@ -1251,7 +1284,7 @@ export function buildInventoryPdfPayload(
     let curX = 36;
     cols.forEach((col) => {
       const tx = col.align === "left" ? curX + 6 : curX + col.width - 6;
-      doc.text(col.title, tx, y + 11, { align: col.align as any });
+      drawTextFit(doc, col.title, tx, y + 11, col.width - 6, 6.5, { align: col.align as any, minSize: 5 });
       curX += col.width;
     });
     y += 16;
@@ -1460,14 +1493,20 @@ export function buildKardexPdfPayload(
 
   // Table Columns Definition
   const cols = [
-    { title: "FECHA / HORA", width: 72, align: "left" },
-    { title: "PRODUCTO / DETALLE", width: 140, align: "left" },
-    { title: "TIPO MOV.", width: 85, align: "left" },
-    { title: "CANT.", width: 44, align: "right" },
-    { title: "STOCK ANTES -> DESPUÉS", width: 95, align: "center" },
-    { title: "COSTO UNIT.", width: 48, align: "right" },
-    { title: "MOTIVO / REF.", width: 110, align: "left" },
+    { title: "FECHA / HORA", width: 58, align: "left" },
+    { title: "PRODUCTO / DETALLE", width: 118, align: "left" },
+    { title: "TIPO MOV.", width: 72, align: "left" },
+    { title: "CANT.", width: 36, align: "right" },
+    { title: "STOCK ANTES -> DESPUÉS", width: 84, align: "center" },
+    { title: "COSTO UNIT.", width: 64, align: "right" },
+    { title: "MOTIVO / REF.", width: 91, align: "left" },
   ];
+  // Never wider than the page: scale the columns to the printable width
+  {
+    const avail = pageWidth - 72;
+    const total = cols.reduce((a, c) => a + c.width, 0);
+    if (total !== avail) cols.forEach((c) => (c.width = (c.width * avail) / total));
+  }
 
   const renderTableHeader = () => {
     doc.setFillColor(30, 41, 59); // slate-800
@@ -1518,8 +1557,7 @@ export function buildKardexPdfPayload(
     doc.setFontSize(7);
     doc.setTextColor(15, 23, 42);
     const cleanPName = cleanCorruptCharacters(m.productName || "Producto");
-    const pName = cleanPName.length > 24 ? cleanPName.substring(0, 22) + "..." : cleanPName;
-    doc.text(pName, curX + 4, y + 11);
+    drawTextFit(doc, cleanPName, curX + 4, y + 11, cols[1].width - 8, 7, { minSize: 6 });
     curX += cols[1].width;
 
     // Type Badge
@@ -1547,12 +1585,12 @@ export function buildKardexPdfPayload(
     }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(6.5);
-    doc.text(typeLabel, curX + 4, y + 11);
+    drawTextFit(doc, typeLabel, curX + 4, y + 11, cols[2].width - 8, 6.5, { minSize: 5.5 });
     curX += cols[2].width;
 
     // Qty with sign
     const sign = m.type === "ENTRY" || m.type === "INITIAL" || m.type === "RETURN" ? "+" : (m.type === "SALE" || m.type === "LOSS" ? "-" : "");
-    doc.text(`${sign}${m.qty} ${m.productUnit || "u"}`, curX + cols[3].width - 4, y + 11, { align: "right" });
+    drawTextFit(doc, `${sign}${m.qty} ${m.productUnit || "u"}`, curX + cols[3].width - 4, y + 11, cols[3].width - 6, 6.5, { align: "right" });
     curX += cols[3].width;
 
     // Stock Before -> After
@@ -1562,19 +1600,18 @@ export function buildKardexPdfPayload(
     const stockTransition = (m.previousStock !== undefined && m.resultingStock !== undefined)
       ? `${m.previousStock} -> ${m.resultingStock} ${m.productUnit || "u"}`
       : "-";
-    doc.text(stockTransition, curX + cols[4].width / 2, y + 11, { align: "center" });
+    drawTextFit(doc, stockTransition, curX + cols[4].width / 2, y + 11, cols[4].width - 6, 6.5, { align: "center" });
     curX += cols[4].width;
 
     // Unit Cost
     doc.setTextColor(71, 85, 105);
-    doc.text(formatCurrency(m.unitCost || 0, "CUP", rates), curX + cols[5].width - 4, y + 11, { align: "right" });
+    drawTextFit(doc, formatCurrency(m.unitCost || 0, "CUP", rates), curX + cols[5].width - 4, y + 11, cols[5].width - 6, 6.5, { align: "right", minSize: 5 });
     curX += cols[5].width;
 
     // Motive / Reason
     const reasonText = (m.reason || m.notes || m.user || "-");
-    const safeReason = reasonText.length > 24 ? reasonText.substring(0, 22) + "..." : reasonText;
     doc.setTextColor(100, 116, 139);
-    doc.text(safeReason, curX + 4, y + 11);
+    drawTextFit(doc, reasonText, curX + 4, y + 11, cols[6].width - 6, 6.5, { minSize: 6 });
 
     y += 16;
   });
@@ -1587,7 +1624,16 @@ export function buildKardexPdfPayload(
   doc.setFontSize(6.5);
   doc.setTextColor(148, 163, 184);
   doc.text(`Documento generado por CajaMaster Pro POS • Sistema de Auditoría Kardex y Control de Existencias`, 36, y + 12);
-  doc.text(`Página 1 de 1`, pageWidth - 36, y + 12, { align: "right" });
+  {
+    const total = doc.getNumberOfPages();
+    for (let p = 1; p <= total; p++) {
+      doc.setPage(p);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`Página ${p} de ${total}`, pageWidth - 36, p === total ? y + 12 : pageHeight - 14, { align: "right" });
+    }
+  }
 
   const filename = `Kardex_Movimientos_${new Date().toISOString().slice(0, 10)}.pdf`;
   const { blob, payload } = createPdfPayload(

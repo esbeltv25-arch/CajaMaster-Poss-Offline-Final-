@@ -1,9 +1,9 @@
 {
-  "version": "1.4.6",
-  "versionCode": 1160,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.6.zip",
+  "version": "1.4.7",
+  "versionCode": 1170,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.7.zip",
   "mandatory": false,
-  "changelog": "Sincronización entre dispositivos cifrada y claves de sala más seguras (CM-XXXX-XXXX). Manual: capítulo completo de sincronización con imágenes. Actualiza todos los dispositivos de la sala.",
+  "changelog": "Informe Z, inventario y Kardex en PDF sin textos superpuestos ni cortados (también con importes grandes). Revisión ortográfica completa: tildes en la guía rápida y en los tickets impresos.",
   "releaseDate": "2026-11-25",
   "minNativeVersionCode": 1000
 }
