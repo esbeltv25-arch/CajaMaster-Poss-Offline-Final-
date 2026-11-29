@@ -85,6 +85,11 @@ const html = `<!doctype html>
 
   <section class="card" id="gen-card" hidden>
     <h2>2. Generar licencia</h2>
+    <label for="kind">¿Qué quieres generar?</label>
+    <select id="kind">
+      <option value="lic">Licencia de la app</option>
+      <option value="ia">Suscripción «CajaMaster IA» (extra de inteligencia artificial)</option>
+    </select>
     <label for="device">ID del dispositivo del cliente</label>
     <input id="device" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" />
     <div class="grid">
@@ -94,6 +99,7 @@ const html = `<!doctype html>
           <option value="180">6 meses</option><option value="365">1 año</option><option value="date">Hasta una fecha…</option>
         </select></div>
       <div id="until-wrap" hidden><label for="until">Fecha de caducidad</label><input type="date" id="until" /></div>
+      <div id="quota-wrap" hidden><label for="quota">Consultas de IA al mes (0 = sin límite)</label><input type="number" id="quota" min="0" max="65535" value="300" /></div>
     </div>
     <label for="client">Cliente (opcional, solo para tu registro)</label><input id="client" placeholder="Nombre del negocio" />
     <div class="row"><button class="primary" id="gen">Generar licencia</button></div>

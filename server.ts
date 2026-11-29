@@ -6,6 +6,7 @@ import fs from "fs";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
+import { handleAiRelay, RELAY_CORS_HEADERS } from "./src/relay/aiRelayCore";
 
 interface ServerSaleRecord {
   id: string;
@@ -306,6 +307,15 @@ async function startServer() {
   // ----------------------------------------------------
 
   // Health check
+  // «CajaMaster IA» subscription relay (same handler as api/ai/chat.ts on Vercel)
+  app.options("/api/ai/chat", (_req: Request, res: Response) => {
+    res.set(RELAY_CORS_HEADERS).status(204).end();
+  });
+  app.post("/api/ai/chat", async (req: Request, res: Response) => {
+    const r = await handleAiRelay(req.body || {}, process.env);
+    res.set(RELAY_CORS_HEADERS).status(r.status).json(r.body);
+  });
+
   app.get("/api/health", (_req: Request, res: Response) => {
     res.json({
       status: "ok",

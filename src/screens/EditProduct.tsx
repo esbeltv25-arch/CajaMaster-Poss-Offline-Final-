@@ -138,7 +138,7 @@ export function EditProductScreen({
       return;
     }
     if (!hasAiKey) {
-      setAiSuggestionToast("Configura tu clave de Gemini en Ajustes para usar la IA.");
+      setAiSuggestionToast("Configura la Inteligencia Artificial en Ajustes para usar la IA.");
       setTimeout(() => setAiSuggestionToast(null), 3500);
       return;
     }
@@ -159,7 +159,7 @@ export function EditProductScreen({
 
       setAiSuggestionToast(`✨ ¡Completado con IA! (${suggestion.emoji} ${suggestion.category})`);
     } catch (err: any) {
-      setAiSuggestionToast(err.message || "Error al consultar a Gemini.");
+      setAiSuggestionToast(err.message || "Error al consultar a la IA.");
     } finally {
       setIsSuggestingAI(false);
       setTimeout(() => setAiSuggestionToast(null), 3000);
@@ -338,8 +338,8 @@ export function EditProductScreen({
               }`}
               title={
                 hasAiKey
-                  ? "Completar categoría, icono, unidad y margen automáticamente con Google Gemini"
-                  : "Configura tu clave Gemini en Ajustes para habilitar la IA"
+                  ? "Completar categoría, icono, unidad y margen automáticamente con IA"
+                  : "Configura la IA en Ajustes para habilitarla"
               }
             >
               {isSuggestingAI ? (

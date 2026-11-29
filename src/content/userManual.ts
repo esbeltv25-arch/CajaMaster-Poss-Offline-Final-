@@ -236,7 +236,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         steps: [
           "Abre la pestaña «STOCK» y toca «+ AÑADIR PRODUCTO».",
           "Foto: «Tomar Foto» con la cámara o elige una imagen; también puedes usar un icono.",
-          "Escribe el nombre (obligatorio). Con una clave de Gemini configurada, «Sugerir con IA» propone categoría y datos.",
+          "Escribe el nombre (obligatorio). Con la Inteligencia Artificial configurada en Ajustes, «Sugerir con IA» propone categoría y datos.",
           "Elige la categoría.",
           "Escribe el precio de venta y el costo: la app calcula el margen y la ganancia por unidad.",
           "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5).",
@@ -403,7 +403,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "«Exportar CSV» y «Exportar JSON»: datos del informe para Excel o auditoría.",
           "«Vista Tabla» o «Vista Fichas Móvil» según tu pantalla.",
-          "Analista con IA (Google Gemini): preguntas sobre ventas y stock en lenguaje natural (necesita clave de Gemini e internet).",
+          "Analista con IA: preguntas sobre ventas y stock en lenguaje natural (necesita la IA configurada en Ajustes e internet).",
+          "Con la respuesta del analista: «🔊 Escuchar» la lee en voz alta (pulsa «⏹ Detener» para parar), «📄 Guardar PDF» o «📤 Compartir PDF» crea un informe con la pregunta y la respuesta, y «💬 Enviar texto» o «📋 Copiar» la pasan a WhatsApp, Telegram u otra app.",
           "El panel interno de capital inmovilizado y riesgos no se incluye en el PDF oficial.",
         ],
       },
@@ -691,7 +692,9 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Opciones",
         bullets: [
           "Modo de conectividad: Offline (todo funciona sin internet) u Online (pasarelas de pago, sincronización por internet, tasas de elTOQUE).",
-          "Inteligencia Artificial (Google Gemini): pega tu clave gratuita y toca «Probar Conexión». Se usa para sugerir productos, redactar ofertas y analizar ventas.",
+          "Inteligencia Artificial: elige el proveedor y toca «Probar Conexión». Se usa para sugerir productos, redactar ofertas y analizar ventas.",
+          "«✨ CajaMaster IA» es la opción más sencilla: es un extra de la suscripción, sin cuentas ni claves. Envía a tu proveedor el ID que aparece ahí, pega el código «CMIA-…» que te devuelve y verás cuántas consultas te quedan este mes.",
+          "También puedes usar tu propia clave gratuita: Google Gemini, Z.ai (GLM), Qwen (Alibaba), SiliconFlow, OpenRouter, Groq, DeepSeek u otro servicio compatible. Cada uno trae «¿Cómo consigo la clave?» con los pasos. Desde Cuba Google Gemini no funciona: usa CajaMaster IA o un proveedor chino.",
           "Licencia: estado, ID del dispositivo y «Revocar / Reinstalar» (pide confirmación).",
           "«Bloquear Terminal (Cerrar Sesión)»: vuelve a la pantalla de activación.",
           "«Purgar Datos / Restablecer Catálogo»: borra datos para empezar de cero. Haz antes una copia de seguridad.",

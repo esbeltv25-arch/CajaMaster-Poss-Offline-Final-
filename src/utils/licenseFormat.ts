@@ -157,3 +157,57 @@ export function verifyLicenseWithKey(
   if (expiresAt && now > expiresAt.getTime()) return { valid: false, reason: "expired", expiresAt };
   return { valid: true, expiresAt };
 }
+
+// ---------------------------------------------------------------------------
+// «CajaMaster IA» subscription codes (AI add-on, sold apart from the license)
+//
+// Text: "CMIA-" + Crockford Base32 of [version(1) | expiryDay(2) | monthlyQuota(2) | signature(64)]
+// Signed message: "CAJAMASTER-AI-v1|<DEVICE_ID>|<expiryDay>|<monthlyQuota>"
+// monthlyQuota = AI questions per calendar month (0 = no limit). Same key pair as licenses.
+// ---------------------------------------------------------------------------
+export const AI_CODE_PREFIX = "CMIA-";
+const AI_CODE_VERSION = 1;
+
+export function aiCodeMessage(deviceId: string, expiryDay: number, quota: number): Uint8Array {
+  return new TextEncoder().encode(`CAJAMASTER-AI-v1|${normalizeDeviceId(deviceId)}|${expiryDay}|${quota}`);
+}
+
+export function createAiCode(privateKeyHex: string, deviceId: string, expiresAt: Date | null, monthlyQuota: number): string {
+  const expiryDay = expiryDayFromDate(expiresAt);
+  const quota = Math.max(0, Math.min(65535, Math.round(monthlyQuota)));
+  const sig = ed25519.sign(aiCodeMessage(deviceId, expiryDay, quota), hexToBytes(privateKeyHex));
+  const payload = new Uint8Array(69);
+  payload[0] = AI_CODE_VERSION;
+  payload[1] = (expiryDay >> 8) & 255;
+  payload[2] = expiryDay & 255;
+  payload[3] = (quota >> 8) & 255;
+  payload[4] = quota & 255;
+  payload.set(sig, 5);
+  return AI_CODE_PREFIX + (base32Encode(payload).match(/.{1,6}/g) || []).join("-");
+}
+
+export interface AiCodeCheck extends LicenseCheck {
+  monthlyQuota?: number;
+}
+
+export function verifyAiCodeWithKey(publicKeyHex: string, deviceId: string, codeText: string, now = Date.now()): AiCodeCheck {
+  if (!codeText || !codeText.trim()) return { valid: false, reason: "empty" };
+  if (!/^[0-9a-fA-F]{64}$/.test(publicKeyHex || "")) return { valid: false, reason: "no_public_key" };
+  let body = codeText.toUpperCase().replace(/[\s-]+/g, "");
+  if (!body.startsWith("CMIA")) return { valid: false, reason: "format" };
+  body = body.slice(4);
+  const bytes = base32Decode(body);
+  if (!bytes || bytes.length < 69 || bytes[0] !== AI_CODE_VERSION) return { valid: false, reason: "format" };
+  const expiryDay = (bytes[1] << 8) | bytes[2];
+  const quota = (bytes[3] << 8) | bytes[4];
+  let ok = false;
+  try {
+    ok = ed25519.verify(bytes.slice(5, 69), aiCodeMessage(deviceId, expiryDay, quota), hexToBytes(publicKeyHex));
+  } catch {
+    ok = false;
+  }
+  if (!ok) return { valid: false, reason: "signature" };
+  const expiresAt = dateFromExpiryDay(expiryDay);
+  if (expiresAt && now > expiresAt.getTime()) return { valid: false, reason: "expired", expiresAt, monthlyQuota: quota };
+  return { valid: true, expiresAt, monthlyQuota: quota };
+}

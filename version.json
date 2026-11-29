@@ -1,9 +1,9 @@
 {
-  "version": "1.4.7",
-  "versionCode": 1170,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.7.zip",
+  "version": "1.4.8",
+  "versionCode": 1180,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.8.zip",
   "mandatory": false,
-  "changelog": "El botón «Descargar manual (PDF)» descarga ahora el manual completo con imágenes. Informe Z, inventario y Kardex en PDF sin textos superpuestos ni cortados. Revisión ortográfica completa: tildes en la guía rápida y en los tickets impresos.",
+  "changelog": "Inteligencia Artificial con varios proveedores: CajaMaster IA (suscripción, sin claves), Google Gemini, Z.ai, Qwen, SiliconFlow, OpenRouter, Groq y DeepSeek. Analista IA: escuchar en voz alta y guardar o compartir el informe en PDF. Gemini elige un modelo rápido y prueba otro si uno no responde.",
   "releaseDate": "2026-11-25",
   "minNativeVersionCode": 1000
 }

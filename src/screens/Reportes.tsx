@@ -38,6 +38,10 @@ import { AuditReportModal } from "../components/AuditReportModal";
 import { StorageDestinationModal } from "../components/StorageDestinationModal";
 import type { FileExportPayload } from "../utils/fileStorage";
 import { analyzeStockAndSales, hasGeminiApiKey } from "../services/geminiService";
+import { speakText, stopSpeaking } from "../services/speech";
+import { providerLabel } from "../services/aiProvider";
+import { generateAiReportPdf } from "../utils/aiReportPdf";
+import { universalShare } from "../utils/universalShare";
 import { ConfirmationModal } from "../components/ConfirmationModal";
 import jsPDF from "jspdf";
 
@@ -317,6 +321,68 @@ export function ReportesScreen() {
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false);
   const [aiAnalystError, setAiAnalystError] = useState<string | null>(null);
   const [showAiAnalystPanel, setShowAiAnalystPanel] = useState(false);
+  const [aiAskedQuestion, setAiAskedQuestion] = useState("");
+  const [aiSpeaking, setAiSpeaking] = useState(false);
+  const [aiActionMsg, setAiActionMsg] = useState<string | null>(null);
+  const [aiPdfBusy, setAiPdfBusy] = useState(false);
+
+  useEffect(() => () => void stopSpeaking(), []);
+
+  const flashAiMsg = (m: string) => {
+    setAiActionMsg(m);
+    window.setTimeout(() => setAiActionMsg((cur) => (cur === m ? null : cur)), 4000);
+  };
+
+  const aiReportText = () =>
+    `Informe del Analista IA (${providerLabel()}) — ${state.business?.name || "CajaMaster POS"}\nPeriodo: ${periodLabel}\n\nPregunta: ${aiAskedQuestion}\n\n${aiAnalysisResult || ""}`;
+
+  const handleToggleSpeakAi = async () => {
+    if (aiSpeaking) {
+      await stopSpeaking();
+      setAiSpeaking(false);
+      return;
+    }
+    if (!aiAnalysisResult) return;
+    setAiSpeaking(true);
+    try {
+      await speakText(aiAnalysisResult);
+    } catch (e: any) {
+      flashAiMsg(e?.message || "No se pudo leer en voz alta.");
+    } finally {
+      setAiSpeaking(false);
+    }
+  };
+
+  const handleAiPdf = async (preferShare: boolean) => {
+    if (!aiAnalysisResult) return;
+    setAiPdfBusy(true);
+    try {
+      const ok = await generateAiReportPdf({
+        businessName: state.business?.name,
+        periodLabel,
+        question: aiAskedQuestion,
+        answer: aiAnalysisResult,
+        preferShare,
+      });
+      flashAiMsg(ok ? (preferShare ? "Informe listo para compartir." : "PDF del informe guardado.") : "No se pudo crear el PDF.");
+    } finally {
+      setAiPdfBusy(false);
+    }
+  };
+
+  const handleCopyAi = async () => {
+    try {
+      await navigator.clipboard.writeText(aiReportText());
+      flashAiMsg("Texto copiado. Pégalo donde quieras.");
+    } catch {
+      flashAiMsg("No se pudo copiar en este equipo.");
+    }
+  };
+
+  const handleShareAiText = async () => {
+    const res = await universalShare({ title: "Informe del Analista IA", text: aiReportText() });
+    if (!res.success) flashAiMsg("No se pudo abrir el menú de compartir.");
+  };
   const hasAiKey = hasGeminiApiKey();
 
   const handleRunAIAnalysis = async (customQuestion?: string) => {
@@ -324,7 +390,7 @@ export function ReportesScreen() {
     if (!questionToAsk) return;
 
     if (!hasAiKey) {
-      setAiAnalystError("Configura tu clave de Google Gemini en Ajustes para activar el analista.");
+      setAiAnalystError("Configura la Inteligencia Artificial (Gemini, Z.ai…) en Ajustes para activar el analista.");
       return;
     }
 
@@ -348,12 +414,27 @@ export function ReportesScreen() {
         marginPercent: overallMargin,
         topProducts,
         lowStockProducts,
+        products: [...ipvRows]
+          .sort((a, b) => b.gananciaBruta - a.gananciaBruta)
+          .map((r) => ({
+            name: r.name,
+            unit: r.unit,
+            sold: r.vendidoCant,
+            revenue: r.importeVendido,
+            profit: r.gananciaBruta,
+            marginPct: r.margenPct,
+            stock: r.invFinalCant,
+            price: r.precioVenta,
+          })),
         businessName: state.business?.name,
       });
 
+      void stopSpeaking();
+      setAiSpeaking(false);
+      setAiAskedQuestion(questionToAsk);
       setAiAnalysisResult(answer);
     } catch (err: any) {
-      setAiAnalystError(err.message || "Error al procesar la consulta con Gemini.");
+      setAiAnalystError(err.message || "Error al procesar la consulta con la IA.");
     } finally {
       setIsAnalyzingAI(false);
     }
@@ -889,7 +970,7 @@ export function ReportesScreen() {
                 <h3 className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
                   <span>Analista de Ventas & Stock con IA</span>
                   <span className="text-[9px] bg-purple-200 text-purple-950 font-black px-2 py-0.2 rounded-full uppercase">
-                    Google Gemini
+                    {providerLabel()}
                   </span>
                 </h3>
                 <p className="text-[10.5px] text-slate-500">
@@ -982,14 +1063,84 @@ export function ReportesScreen() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setAiAnalysisResult(null)}
+                      onClick={() => {
+                        void stopSpeaking();
+                        setAiSpeaking(false);
+                        setAiAnalysisResult(null);
+                      }}
                       className="text-[10.5px] font-bold text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
                       Limpiar
                     </button>
                   </div>
-                  <div className="whitespace-pre-line text-slate-800 text-[11.5px] font-medium">
-                    {aiAnalysisResult}
+                  <div className="flex flex-wrap gap-1.5" id="ai-report-actions">
+                    <button
+                      type="button"
+                      id="btn-ai-speak"
+                      onClick={handleToggleSpeakAi}
+                      aria-pressed={aiSpeaking}
+                      className={`px-3 py-2 rounded-xl text-[11.5px] font-extrabold border-2 cursor-pointer transition-colors ${
+                        aiSpeaking
+                          ? "bg-rose-600 border-rose-600 text-white"
+                          : "bg-purple-600 border-purple-600 text-white hover:bg-purple-700"
+                      }`}
+                    >
+                      {aiSpeaking ? "⏹ Detener" : "🔊 Escuchar"}
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-ai-pdf"
+                      disabled={aiPdfBusy}
+                      onClick={() => handleAiPdf(false)}
+                      className="px-3 py-2 rounded-xl text-[11.5px] font-extrabold border-2 border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 cursor-pointer disabled:opacity-60"
+                    >
+                      📄 {aiPdfBusy ? "Creando…" : "Guardar PDF"}
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-ai-share"
+                      disabled={aiPdfBusy}
+                      onClick={() => handleAiPdf(true)}
+                      className="px-3 py-2 rounded-xl text-[11.5px] font-extrabold border-2 border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 cursor-pointer disabled:opacity-60"
+                    >
+                      📤 Compartir PDF
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-ai-share-text"
+                      onClick={handleShareAiText}
+                      className="px-3 py-2 rounded-xl text-[11.5px] font-extrabold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      💬 Enviar texto
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-ai-copy"
+                      onClick={handleCopyAi}
+                      className="px-3 py-2 rounded-xl text-[11.5px] font-extrabold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      📋 Copiar
+                    </button>
+                  </div>
+                  {aiActionMsg && (
+                    <div id="ai-action-msg" role="status" className="text-[11px] font-bold text-purple-900 bg-purple-50 rounded-lg px-2.5 py-1.5">
+                      {aiActionMsg}
+                    </div>
+                  )}
+                  <div id="ai-answer-text" className="text-slate-800 text-[11.5px] font-medium space-y-1">
+                    {aiAnalysisResult.replace(/\r/g, "").split("\n").map((raw, i) => {
+                      const line = raw.trim();
+                      if (!line) return <div key={i} className="h-1" />;
+                      const heading = /^#{1,6}\s/.test(line) || /^\*\*[^*]+\*\*:?$/.test(line);
+                      const bullet = /^[-*•]\s+/.test(line);
+                      const text = line.replace(/^#{1,6}\s/, "").replace(/^[-*•]\s+/, "");
+                      const parts = text.split(/\*\*(.+?)\*\*/g).map((seg, j) =>
+                        j % 2 === 1 ? <strong key={j} className="font-extrabold text-slate-900">{seg}</strong> : seg.replace(/\*\*|__|`/g, "")
+                      );
+                      if (heading) return <div key={i} className="font-extrabold text-purple-950 text-[12.5px] pt-1">{parts}</div>;
+                      if (bullet) return <div key={i} className="flex gap-1.5 pl-1"><span className="text-purple-500">•</span><span>{parts}</span></div>;
+                      return <div key={i}>{parts}</div>;
+                    })}
                   </div>
                 </div>
               )}

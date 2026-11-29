@@ -6,6 +6,8 @@ import {
   publicKeyFromPrivate,
   normalizeDeviceId,
   formatLicenseExpiry,
+  createAiCode,
+  verifyAiCodeWithKey,
 } from "../../src/utils/licenseFormat";
 
 declare const __APP_PUBLIC_KEY__: string;
@@ -101,8 +103,11 @@ function generate() {
     alert("Elige la fecha de caducidad.");
     return;
   }
-  const license = createLicense(key, deviceId, expires);
-  const check = verifyLicenseWithKey(__APP_PUBLIC_KEY__ || publicKeyFromPrivate(key), deviceId, license);
+  const isAi = ($("kind") as HTMLSelectElement).value === "ia";
+  const quota = Math.max(0, Math.min(65535, Math.round(Number(($("quota") as HTMLInputElement).value) || 0)));
+  const pub = __APP_PUBLIC_KEY__ || publicKeyFromPrivate(key);
+  const license = isAi ? createAiCode(key, deviceId, expires, quota) : createLicense(key, deviceId, expires);
+  const check = isAi ? verifyAiCodeWithKey(pub, deviceId, license) : verifyLicenseWithKey(pub, deviceId, license);
   if (!check.valid) {
     alert("La licencia generada no verifica (" + check.reason + ").");
     return;
@@ -112,7 +117,7 @@ function generate() {
     date: new Date().toISOString(),
     deviceId,
     expires: formatLicenseExpiry(check.expiresAt),
-    client,
+    client: isAi ? `IA ${quota ? quota + "/mes" : "sin límite"} ${client}`.trim() : client,
     license,
   };
   try {
@@ -121,11 +126,15 @@ function generate() {
   out.hidden = false;
   $("license").textContent = license;
   $("lic-info").textContent =
+    (isAi ? `CajaMaster IA · ${quota ? quota + " consultas al mes" : "consultas sin límite"} · ` : "") +
     `Dispositivo ${deviceId} · ${check.expiresAt ? "válida hasta el " + formatLicenseExpiry(check.expiresAt) + " (inclusive)" : "permanente"}`;
-  const msg =
-    `Licencia de CajaMaster POS para el dispositivo ${deviceId}` +
-    (check.expiresAt ? ` (válida hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
-    `:\n\n${license}\n\nCópiala completa y pégala en la app con el botón «Pegar clave».`;
+  const msg = isAi
+    ? `Código de «CajaMaster IA» para el dispositivo ${deviceId}` +
+      (check.expiresAt ? ` (válido hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
+      `:\n\n${license}\n\nEn la app: Ajustes → Inteligencia Artificial → «CajaMaster IA» → pega el código y pulsa «Probar Conexión».`
+    : `Licencia de CajaMaster POS para el dispositivo ${deviceId}` +
+      (check.expiresAt ? ` (válida hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
+      `:\n\n${license}\n\nCópiala completa y pégala en la app con el botón «Pegar clave».`;
   ($("wa") as HTMLAnchorElement).href = "https://wa.me/?text=" + encodeURIComponent(msg);
   ($("tg") as HTMLAnchorElement).href = "https://t.me/share/url?url=%20&text=" + encodeURIComponent(msg);
   renderRegistry();
@@ -157,6 +166,12 @@ function downloadPrivateKey(privateKeyHex: string, publicKeyHex: string) {
 }
 
 function init() {
+  $("kind").addEventListener("change", () => {
+    const ia = ($("kind") as HTMLSelectElement).value === "ia";
+    $("quota-wrap").hidden = !ia;
+    ($("gen") as HTMLButtonElement).textContent = ia ? "Generar código de IA" : "Generar licencia";
+    if (ia && ($("duration") as HTMLSelectElement).value === "perm") ($("duration") as HTMLSelectElement).value = "30";
+  });
   $("key-create").addEventListener("click", () => {
     if (
       !confirm(

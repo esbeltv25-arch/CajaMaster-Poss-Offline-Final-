@@ -43,7 +43,7 @@ export function WhatsAppMessageModal({
   const handleGenerateWithAI = async () => {
     if (!order) return;
     if (!hasAiKey) {
-      setAiError("Configura tu clave de Gemini en Ajustes para generar ofertas con IA.");
+      setAiError("Configura la Inteligencia Artificial en Ajustes para generar ofertas con IA.");
       setTimeout(() => setAiError(null), 3500);
       return;
     }
@@ -209,8 +209,8 @@ export function WhatsAppMessageModal({
                 }`}
                 title={
                   hasAiKey
-                    ? "Redactar oferta publicitaria atractiva con Google Gemini"
-                    : "Configura tu clave Gemini en Ajustes para habilitar la IA"
+                    ? "Redactar oferta publicitaria atractiva con IA"
+                    : "Configura la IA en Ajustes para habilitarla"
                 }
               >
                 {isGeneratingAI ? (
