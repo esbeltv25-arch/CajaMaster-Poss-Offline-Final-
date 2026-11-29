@@ -25,6 +25,8 @@ import type {
   DeliveryOrderItem,
   Expense,
   RigSettings,
+  RigProfile,
+  RigTaxLine,
 } from "./types";
 import { DEFAULT_RATES, roundCurrency } from "./utils/currency";
 import { checkAndNotifyStockBreaches } from "./utils/notifications";
@@ -597,14 +599,45 @@ function broadcastAccount(id?: string, actionType: "created" | "updated" = "upda
   }
 }
 
-/** Default tax lines for the RIG estimate. The user must check them with the ONAT or an accountant. */
+/**
+ * Tax profiles for the RIG estimate (Cuba). They are only a starting point:
+ * the user can edit every percentage and must check them with the ONAT or an accountant.
+ */
+export const RIG_PROFILES: Record<Exclude<RigProfile, "personalizado">, { label: string; note: string; taxes: RigTaxLine[] }> = {
+  tcp_general: {
+    label: "TCP · Régimen General",
+    note: "10 % ventas o servicios y 5 % de pago a cuenta del impuesto sobre ingresos personales. Si tienes trabajadores contratados: 5 % fuerza de trabajo y 14 % seguridad social sobre los salarios.",
+    taxes: [
+      { id: "ventas", label: "Impuesto sobre las ventas o servicios", percent: 10, base: "ingresos", enabled: true },
+      { id: "ingresos_personales", label: "Pago a cuenta del impuesto sobre ingresos personales", percent: 5, base: "ingresos", enabled: true },
+      { id: "territorial", label: "Contribución territorial para el desarrollo local (si aplica)", percent: 1, base: "ingresos", enabled: false },
+      { id: "fuerza_trabajo", label: "Impuesto por la utilización de la fuerza de trabajo", percent: 5, base: "salarios", enabled: true },
+      { id: "seguridad_social", label: "Contribución a la seguridad social (trabajadores)", percent: 14, base: "salarios", enabled: true },
+    ],
+  },
+  tcp_simplificado: {
+    label: "TCP · Régimen Simplificado",
+    note: "Cuota consolidada del 20 % sobre los ingresos del mes, descontando el mínimo exento mensual. Para TCP sin trabajadores y con ingresos anuales pequeños autorizados por la ONAT.",
+    taxes: [
+      { id: "cuota_consolidada", label: "Cuota consolidada (régimen simplificado)", percent: 20, base: "ingresos", enabled: true, exemptMonthly: 3260 },
+    ],
+  },
+  mipyme: {
+    label: "MIPYME / CNA",
+    note: "10 % ventas o servicios y 1 % de contribución territorial (las nuevas pueden estar exentas los 2 primeros años). Con trabajadores: 5 % fuerza de trabajo y 14 % seguridad social. El impuesto sobre utilidades (35 % anual, pagos trimestrales) no se incluye aquí.",
+    taxes: [
+      { id: "ventas", label: "Impuesto sobre las ventas o servicios", percent: 10, base: "ingresos", enabled: true },
+      { id: "territorial", label: "Contribución territorial para el desarrollo local", percent: 1, base: "ingresos", enabled: true },
+      { id: "fuerza_trabajo", label: "Impuesto por la utilización de la fuerza de trabajo", percent: 5, base: "salarios", enabled: true },
+      { id: "seguridad_social", label: "Contribución a la seguridad social (trabajadores)", percent: 14, base: "salarios", enabled: true },
+    ],
+  },
+};
+
 export const DEFAULT_RIG_SETTINGS: RigSettings = {
+  profile: "tcp_general",
   includeStockPurchases: true,
-  taxes: [
-    { id: "ventas", label: "Impuesto sobre las ventas o servicios", percent: 10, base: "ingresos", enabled: true },
-    { id: "territorial", label: "Contribución territorial para el desarrollo local", percent: 1, base: "ingresos", enabled: true },
-    { id: "personales", label: "Impuesto sobre ingresos personales (según tu tramo)", percent: 15, base: "utilidad", enabled: false },
-  ],
+  taxes: RIG_PROFILES.tcp_general.taxes,
 };
 
 export function getRigSettings(): RigSettings {

@@ -413,15 +413,23 @@ export type Expense = {
 };
 
 /** Tax lines used to ESTIMATE the month's taxes in the RIG (editable by the user). */
+export type RigTaxBase = "ingresos" | "utilidad" | "salarios";
+
 export type RigTaxLine = {
   id: string;
   label: string;
   percent: number;
-  base: "ingresos" | "utilidad";
+  /** ingresos = monthly sales; utilidad = sales − expenses; salarios = wages paid (expense concept «Salarios») */
+  base: RigTaxBase;
   enabled: boolean;
+  /** Monthly amount exempt, subtracted from the base (e.g. simplified regime minimum). */
+  exemptMonthly?: number;
 };
 
+export type RigProfile = "tcp_general" | "tcp_simplificado" | "mipyme" | "personalizado";
+
 export type RigSettings = {
+  profile?: RigProfile;
   /** Count stock purchases (Stock → Entrada with cost) as «mercancía» expenses */
   includeStockPurchases: boolean;
   taxes: RigTaxLine[];

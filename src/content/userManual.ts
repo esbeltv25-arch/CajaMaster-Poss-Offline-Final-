@@ -393,8 +393,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "Muestra día a día lo que vendiste (efectivo y transferencia), lo que gastaste y el resultado.",
           "Usa ‹ y › para cambiar de mes.",
-          "«Tributos estimados»: calcula los impuestos del mes con los porcentajes que configures en «Ajustar» (por defecto 10 % sobre ventas y 1 % de contribución territorial).",
-          "Avisa de los gastos sin comprobante, que pueden no ser aceptados.",
+          "«Tributos estimados»: en «Ajustar» elige tu tipo de negocio y la app pone los porcentajes. TCP Régimen General: 10 % ventas o servicios + 5 % pago a cuenta de ingresos personales. TCP Régimen Simplificado: 20 % sobre los ingresos menos el mínimo exento mensual. MIPYME/CNA: 10 % ventas + 1 % contribución territorial.",
+          "Si anotas gastos de «Salarios», se añaden el 5 % por la fuerza de trabajo y el 14 % de seguridad social sobre esos salarios.",
+          "Puedes cambiar cualquier porcentaje o activar la contribución territorial del 1 % si te corresponde.",
+          "Te dice qué parte de tus gastos tiene comprobante: la ONAT pide respaldar al menos el 80 % para poder deducirlos.",
           "«📄 PDF» y «📤 Compartir» crean el registro del mes con totales, gastos por concepto y detalle. «📊 Excel» lo guarda en CSV.",
           "En «Ajustar» puedes poner tu nombre y NIT para que salgan en el PDF.",
         ],

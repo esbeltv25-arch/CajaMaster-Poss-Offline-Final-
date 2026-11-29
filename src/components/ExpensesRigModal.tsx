@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useStore, actions, getRigSettings } from "../store";
+import { useStore, actions, getRigSettings, RIG_PROFILES } from "../store";
 import { NumericInput } from "./NumericInput";
 import { formatCurrency, roundCurrency } from "../utils/currency";
-import { EXPENSE_CATEGORIES, buildRigMonth, expenseCategory, rigToCsv, todayKey, MONTHS_ES } from "../utils/rig";
+import { EXPENSE_CATEGORIES, buildRigMonth, expenseCategory, rigToCsv, todayKey, MONTHS_ES, baseLabel } from "../utils/rig";
 import { generateRigPdf } from "../utils/rigPdf";
 import { triggerCsvDownloadOrShare } from "../utils/csvExport";
-import type { CurrencyCode, Expense, ExpenseCategoryId, RigSettings } from "../types";
+import type { CurrencyCode, Expense, ExpenseCategoryId, RigSettings, RigProfile } from "../types";
 
 type Draft = {
   id?: string;
@@ -347,9 +347,17 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                 </div>
               </div>
 
-              {rig.withoutReceipt > 0 && (
-                <p className="text-[11.5px] font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5" id="rig-no-receipt">
-                  ⚠️ Hay {fmt(rig.withoutReceipt)} en gastos sin comprobante. Guarda facturas o vales: sin ellos puede que no te los acepten como gasto.
+              {rig.documentedPct !== null && (
+                <p
+                  className={`text-[11.5px] font-bold rounded-xl p-2.5 border ${
+                    rig.documentedPct >= 80 ? "text-emerald-900 bg-emerald-50 border-emerald-200" : "text-amber-900 bg-amber-50 border-amber-200"
+                  }`}
+                  id="rig-no-receipt"
+                >
+                  {rig.documentedPct >= 80 ? "✅" : "⚠️"} Gastos con comprobante: {rig.documentedPct} %.{" "}
+                  {rig.documentedPct >= 80
+                    ? "Cumples el mínimo del 80 % que pide la ONAT para deducirlos."
+                    : `La ONAT pide respaldar al menos el 80 % de los gastos. Te faltan comprobantes de ${fmt(rig.withoutReceipt)}.`}
                 </p>
               )}
 
@@ -367,7 +375,11 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                       {rig.taxes.map((t) => (
                         <div key={t.label} className="flex justify-between gap-2 text-[11.5px]">
                           <span className="text-slate-700">
-                            {t.label} <span className="text-slate-500">({t.percent}% de {t.base === "ingresos" ? "ingresos" : "utilidad"})</span>
+                            {t.label}{" "}
+                            <span className="text-slate-500">
+                              ({t.percent} % de {baseLabel(t.base)}
+                              {t.exempt ? `, menos ${fmt(t.exempt)} exentos` : ""})
+                            </span>
                           </span>
                           <span className="font-extrabold shrink-0">{fmt(t.amount)}</span>
                         </div>
@@ -382,6 +394,32 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                   ))}
                 {showTaxSettings && (
                   <div className="space-y-2">
+                    <div className="text-[11px] font-extrabold text-slate-600 uppercase">Tu tipo de negocio</div>
+                    <div className="grid grid-cols-1 gap-1.5" id="rig-profiles">
+                      {(Object.keys(RIG_PROFILES) as Exclude<RigProfile, "personalizado">[]).map((k) => {
+                        const p = RIG_PROFILES[k];
+                        const active = (settings.profile || "tcp_general") === k;
+                        return (
+                          <button
+                            type="button"
+                            key={k}
+                            id={`rig-profile-${k}`}
+                            onClick={() => updateSettings({ profile: k, taxes: p.taxes.map((t) => ({ ...t })) })}
+                            className={`text-left p-2.5 rounded-xl border-2 cursor-pointer ${active ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white"}`}
+                          >
+                            <div className="text-xs font-extrabold text-slate-900">
+                              {active ? "● " : ""}
+                              {p.label}
+                            </div>
+                            <div className="text-[10.5px] text-slate-600 leading-snug">{p.note}</div>
+                          </button>
+                        );
+                      })}
+                      {settings.profile === "personalizado" && (
+                        <div className="text-[11px] font-bold text-slate-600">● Personalizado (has cambiado los porcentajes)</div>
+                      )}
+                    </div>
+                    <div className="text-[11px] font-extrabold text-slate-600 uppercase pt-1">Tributos</div>
                     {settings.taxes.map((t, i) => (
                       <div key={t.id} className="flex items-center gap-2">
                         <input
@@ -389,20 +427,23 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                           checked={t.enabled}
                           onChange={(e) => {
                             const taxes = settings.taxes.map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x));
-                            updateSettings({ taxes });
+                            updateSettings({ taxes, profile: "personalizado" });
                           }}
                           className="w-4 h-4 accent-emerald-600 shrink-0"
                           aria-label={t.label}
                         />
                         <span className="flex-1 text-[11.5px] leading-tight">
                           {t.label}
-                          <span className="block text-[10.5px] text-slate-500">sobre {t.base === "ingresos" ? "los ingresos" : "la utilidad"}</span>
+                          <span className="block text-[10.5px] text-slate-500">
+                            sobre {baseLabel(t.base)}
+                            {t.exemptMonthly ? `, menos ${t.exemptMonthly} CUP exentos al mes` : ""}
+                          </span>
                         </span>
                         <NumericInput
                           value={t.percent}
                           onValueChange={(v) => {
                             const taxes = settings.taxes.map((x, j) => (j === i ? { ...x, percent: Math.max(0, Math.min(100, v)) } : x));
-                            updateSettings({ taxes });
+                            updateSettings({ taxes, profile: "personalizado" });
                           }}
                           className="w-16 h-8 rounded-lg border border-slate-300 px-2 text-right text-xs font-bold"
                           aria-label={`Porcentaje de ${t.label}`}
