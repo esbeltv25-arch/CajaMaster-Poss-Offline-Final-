@@ -674,7 +674,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       {
         title: "Instalar un APK nuevo",
         bullets: [
-          "Normalmente un APK nuevo se instala encima sin perder datos.",
+          "Normalmente, un APK nuevo se instala encima sin perder datos.",
           "Si Android dice que hay un conflicto con la app instalada, haz primero una copia de seguridad, desinstala, instala el nuevo APK y restaura la copia.",
           "Si Android bloquea la instalación, permite «Instalar apps de esta fuente» para tu navegador.",
         ],

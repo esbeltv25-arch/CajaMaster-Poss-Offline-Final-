@@ -250,7 +250,7 @@ export async function generateDetailedManualPdf(businessName = "CajaMaster POS",
     "Los recuadros verdes son consejos y los amarillos son avisos importantes. Las partes marcadas como (NUEVO) se añadieron en las últimas versiones."
   );
   paragraph(
-    "Este mismo manual está dentro de la app, con buscador: Ajustes -> Manual de Usuario -> Abrir Guía -> «Manual completo». Si tienes una duda concreta, escribe una palabra en el buscador (por ejemplo «PIN», «Telegram» o «cierre»)."
+    "Este mismo manual está dentro de la app, con buscador: Ajustes -> «Manual de Usuario y Guía de Uso» -> «Leer manual». Para descargarlo de nuevo: «Descargar manual (PDF)». Si tienes una duda concreta, escribe una palabra en el buscador (por ejemplo «PIN», «Telegram» o «cierre»)."
   );
 
   // ------------------------------------------------- table of contents (filled later)
@@ -321,6 +321,6 @@ export async function generateDetailedManualPdf(businessName = "CajaMaster POS",
     doc.text(`Página ${p} de ${total}`, W - M, H - 6.5, { align: "right" });
   }
 
-  const filename = `Manual_Detallado_CajaMaster_${businessName.replace(/[^\w-]+/g, "_")}.pdf`;
+  const filename = `Manual_Detallado_CajaMaster_${businessName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w-]+/g, "_")}.pdf`;
   return (await deliverPdfFile(doc, filename, "Manual detallado de CajaMaster POS", preferShare)).success;
 }

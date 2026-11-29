@@ -743,7 +743,7 @@ export function buildSaleReceiptText(
   }
   lines.push(divider("-", cols));
 
-  lines.push(padLine("CANT DESCRIPCION", "IMPORTE", cols));
+  lines.push(padLine("CANT DESCRIPCIÓN", "IMPORTE", cols));
   lines.push(divider("-", cols));
 
   sale.items.forEach((item) => {
@@ -779,7 +779,7 @@ export function buildSaleReceiptText(
       : sale.paymentMethod === "transfer"
       ? "TRANSFERENCIA"
       : "MIXTO";
-  lines.push(padLine("METODO DE PAGO:", methodLabel, cols));
+  lines.push(padLine("MÉTODO DE PAGO:", methodLabel, cols));
 
   if (sale.cashPaid && sale.cashPaid > 0) {
     lines.push(padLine("ENTREGADO:", formatCurrency(sale.cashPaid, saleCur, saleRates), cols));
@@ -789,7 +789,7 @@ export function buildSaleReceiptText(
   }
 
   if (sale.gatewayReference) {
-    lines.push(padLine("TRANSACCION / REF:", sale.gatewayReference, cols));
+    lines.push(padLine("TRANSACCIÓN / REF:", sale.gatewayReference, cols));
   }
 
   lines.push(divider("=", cols));
@@ -823,7 +823,7 @@ export function buildZReportText(
 
   lines.push(centerText(biz.name || "CAJAMASTER POS", cols));
   lines.push(centerText("*** CIERRE DE CAJA (INFORME Z) ***", cols));
-  lines.push(centerText("[AUDITORIA MATEMATICA OK]", cols));
+  lines.push(centerText("[AUDITORÍA MATEMÁTICA OK]", cols));
   lines.push(divider("=", cols));
   lines.push(padLine("FECHA:", closing.date, cols));
   lines.push(padLine("HORA CIERRE:", new Date(closing.closedAt).toLocaleTimeString("es-ES"), cols));
@@ -904,8 +904,8 @@ export function buildIPVEText(
   const lines: string[] = [];
 
   lines.push(centerText(biz.name || "ESTABLECIMIENTO COMERCIAL", cols));
-  lines.push(centerText("CONTROL DE MERCANCIA - IPVE", cols));
-  lines.push(centerText(`Periodo: ${periodLabel}`, cols));
+  lines.push(centerText("CONTROL DE MERCANCÍA - IPVE", cols));
+  lines.push(centerText(`Período: ${periodLabel}`, cols));
   lines.push(divider("=", cols));
 
   lines.push(padLine("PROD / U.M", "VEND / IMPORTE", cols));
@@ -1050,7 +1050,7 @@ export async function printTestTicket(
 
   lines.push(centerText("================================", cols));
   lines.push(centerText(targetBiz.name || "CAJAMASTER POS", cols));
-  lines.push(centerText("*** PRUEBA DE IMPRESION ***", cols));
+  lines.push(centerText("*** PRUEBA DE IMPRESIÓN ***", cols));
   lines.push(centerText("================================", cols));
   lines.push(padLine("ENTORNO:", getEnvironmentLabel(), cols));
   lines.push(padLine("CONEXION:", targetPrinter.connectionType.toUpperCase(), cols));
@@ -1069,7 +1069,7 @@ export async function printTestTicket(
   lines.push(divider("-", cols));
   lines.push(padLine("TOTAL DE PRUEBA:", formatCurrency(1250, "CUP", targetRates), cols));
   lines.push(divider("=", cols));
-  lines.push(centerText("¡Impresora configurada con exito!", cols));
+  lines.push(centerText("¡Impresora configurada con éxito!", cols));
   lines.push(centerText("CajaMaster Pro POS v2.5", cols));
   lines.push("");
 
