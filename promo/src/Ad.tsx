@@ -17,7 +17,7 @@ const S = Object.fromEntries(timeline.scenes.map((s) => [s.key, { from: Math.rou
 export const AD_DURATION = Math.ceil((timeline.total + 1) * FPS);
 
 /** Full-bleed photo with a slow push-in («Ken Burns»). */
-const KenBurns: React.FC<{ src: string; from?: number; to?: number; ox?: string; oy?: string; dur: number; darken?: number }> = ({
+export const KenBurns: React.FC<{ src: string; from?: number; to?: number; ox?: string; oy?: string; dur: number; darken?: number; pos?: string }> = ({
   src,
   from = 1.0,
   to = 1.12,
@@ -25,19 +25,20 @@ const KenBurns: React.FC<{ src: string; from?: number; to?: number; ox?: string;
   oy = "50%",
   dur,
   darken = 0,
+  pos = "50% 50%",
 }) => {
   const f = useCurrentFrame();
   const s = interpolate(f, [0, dur], [from, to], { extrapolateRight: "clamp", easing: Easing.inOut(Easing.quad) });
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${s})`, transformOrigin: `${ox} ${oy}` }} />
+      <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, transform: `scale(${s})`, transformOrigin: `${ox} ${oy}` }} />
       {darken > 0 && <AbsoluteFill style={{ background: `rgba(0,0,0,${darken})` }} />}
     </AbsoluteFill>
   );
 };
 
 /** Scene wrapper: quick zoom-punch + fade at the cut. */
-const Cut: React.FC<{ dur: number; children: React.ReactNode; last?: boolean }> = ({ dur, children, last }) => {
+export const Cut: React.FC<{ dur: number; children: React.ReactNode; last?: boolean }> = ({ dur, children, last }) => {
   const f = useCurrentFrame();
   const inP = interpolate(f, [0, 7], [0, 1], { extrapolateRight: "clamp" });
   const outP = last ? 1 : interpolate(f, [dur - 6, dur], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -46,7 +47,7 @@ const Cut: React.FC<{ dur: number; children: React.ReactNode; last?: boolean }> 
 };
 
 /** Words appear one by one with a spring. */
-const Kinetic: React.FC<{ text: string; top: number; size?: number; delay?: number; color?: string; shadow?: boolean }> = ({
+export const Kinetic: React.FC<{ text: string; top: number; size?: number; delay?: number; color?: string; shadow?: boolean }> = ({
   text,
   top,
   size = 104,
@@ -85,7 +86,7 @@ const Kinetic: React.FC<{ text: string; top: number; size?: number; delay?: numb
   );
 };
 
-const Badge: React.FC<{ text: string; top: number; delay: number; bg?: string; color?: string }> = ({ text, top, delay, bg = C.gold, color = C.ink }) => {
+export const Badge: React.FC<{ text: string; top: number; delay: number; bg?: string; color?: string }> = ({ text, top, delay, bg = C.gold, color = C.ink }) => {
   const f = useCurrentFrame();
   const s = spring({ frame: f - delay, fps: FPS, config: { damping: 9, stiffness: 200, mass: 0.6 } });
   return (
@@ -109,7 +110,7 @@ const Badge: React.FC<{ text: string; top: number; delay: number; bg?: string; c
   );
 };
 
-const TopShade: React.FC<{ h?: number; strength?: number }> = ({ h = 900, strength = 0.75 }) => (
+export const TopShade: React.FC<{ h?: number; strength?: number }> = ({ h = 900, strength = 0.75 }) => (
   <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, background: `linear-gradient(180deg, rgba(0,0,0,${strength}) 0%, rgba(0,0,0,0) 100%)` }} />
 );
 
@@ -270,7 +271,7 @@ const Close: React.FC = () => (
   </AbsoluteFill>
 );
 
-const Cta: React.FC = () => {
+export const Cta: React.FC = () => {
   const s = spring({ frame: useCurrentFrame(), fps: FPS, config: { damping: 12, stiffness: 120 } });
   const s2 = spring({ frame: useCurrentFrame() - 40, fps: FPS, config: { damping: 12, stiffness: 120 } });
   return (
