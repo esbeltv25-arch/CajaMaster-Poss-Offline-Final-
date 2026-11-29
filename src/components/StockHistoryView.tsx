@@ -288,10 +288,10 @@ export const StockHistoryView: React.FC<StockHistoryViewProps> = ({
               onClick={handleExportCsv}
               disabled={isExporting || filteredMovements.length === 0}
               className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50"
-              title="Exportar a CSV / Excel"
+              title="Exportar a Excel"
             >
               <IconFileSpreadsheet size={14} className="text-emerald-400" />
-              <span className="hidden sm:inline">CSV / Excel</span>
+              <span className="hidden sm:inline">Excel</span>
             </button>
 
             <button

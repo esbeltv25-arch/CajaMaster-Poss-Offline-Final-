@@ -1,9 +1,9 @@
 {
-  "version": "1.5.2",
-  "versionCode": 1220,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.2.zip",
+  "version": "1.5.3",
+  "versionCode": 1230,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.3.zip",
   "mandatory": false,
-  "changelog": "Registro de Ingresos y Gastos: perfiles de tributos para TCP Régimen General, TCP Régimen Simplificado y MIPYME/CNA, tributos sobre salarios (5 % fuerza de trabajo y 14 % seguridad social) y aviso del 80 % de gastos con comprobante que pide la ONAT.",
+  "changelog": "Las tablas se exportan ahora como archivos de Excel de verdad (.xlsx): columnas ordenadas, cabeceras, números con formato y totales en negrita, igual en Excel de Windows, Mac y Android y en Google Sheets. Nuevo botón de Excel del informe IPVE en el teléfono.",
   "releaseDate": "2026-11-29",
   "minNativeVersionCode": 1000
 }

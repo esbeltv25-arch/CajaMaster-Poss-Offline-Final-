@@ -116,6 +116,8 @@ export async function saveFileWithDestination(
           acceptObj["application/pdf"] = [".pdf"];
         } else if (extension === "csv") {
           acceptObj["text/csv"] = [".csv"];
+        } else if (extension === "xlsx") {
+          acceptObj["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"] = [".xlsx"];
         } else if (extension === "json") {
           acceptObj["application/json"] = [".json"];
         } else {

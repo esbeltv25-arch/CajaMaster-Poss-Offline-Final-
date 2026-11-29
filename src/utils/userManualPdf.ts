@@ -660,7 +660,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   renderStep("1", "Cálculo del Consumo / Venta de Mercancía", "El informe IPVE aplica la ecuación contable estándar: [Consumo / Venta] = [Existencia Inicial] + [Entradas / Compras] - [Existencia Final].");
   renderStep("2", "Conciliación de Mercancía vs. Cierres Z", "El panel de conciliación cruza las ventas teóricas del inventario con el dinero físico efectivamente contado en los cierres de caja del período para detectar mermas o fugas.");
   renderStep("3", "Consultas en Lenguaje Natural con IA", "En la sección 'Analista de Negocio con IA', puede preguntar: '¿Cuál fue el producto más rentable?', '¿A qué hora vendemos más?' o '¿Qué productos tienen bajo stock?' para recibir informes instantáneos.");
-  renderStep("4", "Exportación Oficial a PDF y CSV", "Descargue el documento PDF legal con membrete, líneas de firma de auditoría, desglose fiscal y formato tabular para control contable del negocio.");
+  renderStep("4", "Exportación Oficial a PDF y Excel", "Descargue el documento PDF legal con membrete, líneas de firma de auditoría, desglose fiscal y formato tabular para control contable del negocio.");
 
   renderCardBox(
     "FIRMAS Y VALIDEZ LEGAL DEL INFORME",

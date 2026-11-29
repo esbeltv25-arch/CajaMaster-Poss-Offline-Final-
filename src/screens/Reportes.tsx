@@ -485,7 +485,7 @@ export function ReportesScreen() {
       setStoragePayload(payload);
     } catch (err) {
       console.error("Error preparing CSV:", err);
-      setPdfToast("Error al exportar a CSV.");
+      setPdfToast("Error al exportar a Excel.");
       setTimeout(() => setPdfToast(null), 3000);
     } finally {
       setIsExportingCsv(false);
@@ -558,11 +558,11 @@ export function ReportesScreen() {
       );
 
       if (res.method === "share" && res.success) {
-        setPdfToast("¡Informe IPVE (CSV) compartido con éxito!");
+        setPdfToast("¡Informe IPVE en Excel compartido!");
       }
     } catch (err) {
       console.error("Error exporting IPVE CSV:", err);
-      setPdfToast("Error al exportar el reporte a CSV.");
+      setPdfToast("Error al exportar el reporte a Excel.");
     } finally {
       setIsExportingCsv(false);
       setTimeout(() => setPdfToast(null), 3500);
@@ -670,11 +670,11 @@ export function ReportesScreen() {
               onClick={() => handleExportCsv(false)}
               disabled={isExportingCsv}
               className="hidden sm:flex w-7 h-7 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-extrabold text-xs items-center justify-center gap-1.5 transition cursor-pointer border border-teal-200 shrink-0 whitespace-nowrap shadow-2xs"
-              title="Exportar informe IPVE en formato CSV para Excel o Google Sheets"
-              aria-label="Exportar CSV"
+              title="Exportar el informe IPVE a Excel"
+              aria-label="Exportar a Excel"
             >
               <IconFileSpreadsheet size={14} className="shrink-0 text-teal-700" />
-              <span>Exportar CSV</span>
+              <span>Exportar Excel</span>
             </button>
           </div>
         }
@@ -793,10 +793,10 @@ export function ReportesScreen() {
                 onClick={() => handleExportCsv(false)}
                 disabled={isExportingCsv}
                 className="px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/30 text-teal-300 text-xs font-bold flex items-center gap-1 transition cursor-pointer active:scale-95 disabled:opacity-50"
-                title="Descargar reporte IPVE en formato CSV para Excel o Google Sheets"
+                title="Descargar el reporte IPVE en Excel"
               >
                 <IconFileSpreadsheet size={13} />
-                <span>CSV</span>
+                <span>Excel</span>
               </button>
             </div>
           </div>
@@ -853,6 +853,18 @@ export function ReportesScreen() {
               >
                 <IconDownload size={14} />
                 <span>Descargar Documento Oficial PDF</span>
+              </button>
+            )}
+            {isPhone && (
+              <button
+                id="btn-ipve-excel-phone"
+                onClick={() => handleExportCsv(false)}
+                disabled={isExportingCsv}
+                className="col-span-2 py-2 px-3 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/30 text-teal-200 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-50"
+                title="Descargar el informe IPVE en Excel"
+              >
+                <IconFileSpreadsheet size={14} />
+                <span>Descargar en Excel</span>
               </button>
             )}
           </div>

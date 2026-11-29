@@ -247,7 +247,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       },
       {
         title: "Editar o eliminar un producto",
-        images: [{ file: "stock.jpg", caption: "Pestaña STOCK: valoración del inventario, botones «Movimiento», «Categorías», PDF y CSV, y avisos de stock bajo." }],
+        images: [{ file: "stock.jpg", caption: "Pestaña STOCK: valoración del inventario, botones «Movimiento», «Categorías», PDF y Excel, y avisos de stock bajo." }],
         steps: [
           "En «STOCK» toca el producto para abrir su ficha, cambia lo que necesites y guarda.",
           "Para eliminarlo, usa el botón de eliminar del producto en la lista de STOCK y confirma.",
@@ -362,11 +362,11 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       },
       {
         title: "Después del cierre",
-        images: [{ file: "informe-z.jpg", caption: "Informe Z: balance de caja, arqueo por moneda y descuadre, con botones para PDF, CSV, WhatsApp, Telegram, correo y copiar." }],
+        images: [{ file: "informe-z.jpg", caption: "Informe Z: balance de caja, arqueo por moneda y descuadre, con botones para PDF, Excel, WhatsApp, Telegram, correo y copiar." }],
         bullets: [
           "El Informe Z queda en «Historial de Cierres Registrados» → «Ver Z-Report».",
           "Desde el informe: enviar por WhatsApp o Telegram, correo, copiar el texto o imprimir / guardar PDF con líneas de firma.",
-          "«Exportar Historial (CSV)» para abrirlo en Excel o Google Sheets.",
+          "«Exportar Historial (Excel)»: archivo de Excel (.xlsx) que se abre bien en Excel de Windows, Mac y Android, y en Google Sheets.",
           "Si está activado, se guarda una copia de seguridad automática al cerrar (ver capítulo «Copias de seguridad»).",
           "Al cerrar el informe Z, el turno termina y entra el siguiente vendedor.",
         ],
@@ -397,7 +397,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Si anotas gastos de «Salarios», se añaden el 5 % por la fuerza de trabajo y el 14 % de seguridad social sobre esos salarios.",
           "Puedes cambiar cualquier porcentaje o activar la contribución territorial del 1 % si te corresponde.",
           "Te dice qué parte de tus gastos tiene comprobante: la ONAT pide respaldar al menos el 80 % para poder deducirlos.",
-          "«📄 PDF» y «📤 Compartir» crean el registro del mes con totales, gastos por concepto y detalle. «📊 Excel» lo guarda en CSV.",
+          "«📄 PDF» y «📤 Compartir» crean el registro del mes con totales, gastos por concepto y detalle. «📊 Excel» lo guarda como archivo de Excel.",
           "En «Ajustar» puedes poner tu nombre y NIT para que salgan en el PDF.",
         ],
         warning: "Los tributos son una estimación: comprueba los porcentajes de tu régimen con la ONAT o con tu contador antes de declarar.",
@@ -431,7 +431,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       {
         title: "Otras opciones",
         bullets: [
-          "«Exportar CSV» y «Exportar JSON»: datos del informe para Excel o auditoría.",
+          "«Exportar Excel» y «Exportar JSON»: datos del informe para Excel o auditoría.",
           "«Vista Tabla» o «Vista Fichas Móvil» según tu pantalla.",
           "Analista con IA: preguntas sobre ventas y stock en lenguaje natural (necesita la IA configurada en Ajustes e internet).",
           "Con la respuesta del analista: «🔊 Escuchar» la lee en voz alta (pulsa «⏹ Detener» para parar), «📄 Guardar PDF» o «📤 Compartir PDF» crea un informe con la pregunta y la respuesta, y «💬 Enviar texto» o «📋 Copiar» la pasan a WhatsApp, Telegram u otra app.",
@@ -657,14 +657,14 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     sections: [
       {
         title: "Hacer una copia",
-        images: [{ file: "respaldo.jpg", caption: "Gestor de Respaldos: «Respaldo Total del Sistema (JSON)» guarda todo; también hay copias parciales y CSV." }],
+        images: [{ file: "respaldo.jpg", caption: "Gestor de Respaldos: «Respaldo Total del Sistema (JSON)» guarda todo; también hay copias parciales y Excel." }],
         steps: [
           "Ajustes → «Copias de Seguridad & Respaldos JSON» → «Abrir Gestor de Respaldos».",
           "Elige «Respaldo Total del Sistema (JSON)» para guardarlo todo (productos, ventas, stock, cierres, configuración).",
           "Guarda el archivo o envíalo a tu correo, Google Drive o a ti mismo por WhatsApp o Telegram.",
         ],
         bullets: [
-          "También hay copias parciales (solo inventario, solo ventas) y exportaciones CSV para Excel.",
+          "También hay copias parciales (solo inventario, solo ventas) y exportaciones a Excel (.xlsx).",
           "«Respaldo Automático al Cerrar Caja»: guarda una copia en cada cierre Z.",
         ],
       },

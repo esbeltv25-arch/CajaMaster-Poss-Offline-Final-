@@ -74,7 +74,8 @@ export function StorageDestinationModal({
   };
 
   const isPdf = payload.filename.toLowerCase().endsWith(".pdf") || payload.mimeType.includes("pdf");
-  const isCsv = payload.filename.toLowerCase().endsWith(".csv") || payload.mimeType.includes("csv");
+  const isCsv =
+    /\.(csv|xlsx)$/i.test(payload.filename) || payload.mimeType.includes("csv") || payload.mimeType.includes("spreadsheetml");
   const isJson = payload.filename.toLowerCase().endsWith(".json") || payload.mimeType.includes("json");
 
   return (

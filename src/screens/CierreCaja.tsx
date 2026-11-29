@@ -493,7 +493,7 @@ export function CierreCajaScreen() {
       }
     } catch (err) {
       console.error("Error exporting closings CSV:", err);
-      setCopyToast("Error al exportar cierres a CSV.");
+      setCopyToast("Error al exportar los cierres a Excel.");
     } finally {
       setTimeout(() => setCopyToast(null), 3000);
     }
@@ -517,7 +517,7 @@ export function CierreCajaScreen() {
       }
     } catch (err) {
       console.error("Error exporting closing CSV:", err);
-      setCopyToast("Error al exportar cierre a CSV.");
+      setCopyToast("Error al exportar el cierre a Excel.");
     } finally {
       setTimeout(() => setCopyToast(null), 3000);
     }
@@ -533,11 +533,11 @@ export function CierreCajaScreen() {
             <button
               onClick={() => handleExportAllClosingsCsv(false)}
               className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer border border-teal-200 shadow-2xs active:scale-95"
-              title="Descargar libro de cierres de caja en formato CSV para Excel o Google Sheets"
+              title="Descargar el libro de cierres de caja en Excel"
             >
               <IconFileSpreadsheet size={14} className="text-teal-700 shrink-0" />
-              <span className="hidden sm:inline">Exportar Cierres (CSV)</span>
-              <span className="sm:hidden">CSV</span>
+              <span className="hidden sm:inline">Exportar Cierres (Excel)</span>
+              <span className="sm:hidden">Excel</span>
             </button>
           ) : null
         }
@@ -1039,10 +1039,10 @@ export function CierreCajaScreen() {
                 <button
                   onClick={() => handleExportAllClosingsCsv(false)}
                   className="px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95"
-                  title="Exportar todo el historial de cierres a archivo CSV compatible con Excel"
+                  title="Exportar todo el historial de cierres a Excel"
                 >
                   <IconFileSpreadsheet size={13} className="text-teal-700" />
-                  <span>Exportar Historial (CSV)</span>
+                  <span>Exportar Historial (Excel)</span>
                 </button>
                 <span className="text-[11px] font-bold text-slate-400">
                   {state.closings.length} {state.closings.length === 1 ? "cierre" : "cierres"}
@@ -1145,8 +1145,8 @@ export function CierreCajaScreen() {
                         <button
                           onClick={() => handleExportSingleClosingCsv(c)}
                           className={`${isPhone ? "w-full h-8" : "w-8.5 h-8.5"} rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 flex items-center justify-center cursor-pointer transition active:scale-95 shadow-2xs`}
-                          title="Descargar este Cierre Z en CSV para Excel o Google Sheets"
-                          aria-label="Exportar CSV"
+                          title="Descargar este Cierre Z en Excel"
+                          aria-label="Exportar a Excel"
                         >
                           <IconFileSpreadsheet size={15} className="text-teal-700" />
                         </button>
@@ -1311,11 +1311,11 @@ function ZReportModal({
         preferShare
       );
       if (res.method === "share" && res.success) {
-        setPdfToast("¡Informe Z (CSV) compartido!");
+        setPdfToast("¡Informe Z en Excel compartido!");
       }
     } catch (err) {
       console.error("Error exporting Z CSV:", err);
-      setPdfToast("Error al exportar a CSV.");
+      setPdfToast("Error al exportar a Excel.");
     } finally {
       setIsExportingCsv(false);
       setTimeout(() => setPdfToast(null), 3000);
@@ -1414,14 +1414,14 @@ function ZReportModal({
                 onClick={() => handleExportCsv(false)}
                 disabled={isExportingCsv}
                 className="px-2.5 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow-xs cursor-pointer transition active:scale-95"
-                title="Descargar este Cierre Z en formato CSV para Excel o Google Sheets"
+                title="Descargar este Cierre Z en Excel"
               >
                 {isExportingCsv ? (
                   <div className="w-3 h-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <IconFileSpreadsheet size={13} />
                 )}
-                <span>CSV</span>
+                <span>Excel</span>
               </button>
 
               <div className="flex items-center bg-slate-800 rounded-xl overflow-hidden shadow-xs border border-slate-700">
@@ -1468,10 +1468,10 @@ function ZReportModal({
             onClick={() => handleExportCsv(true)}
             disabled={isExportingCsv}
             className="py-2 px-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-xs transition active:scale-95 cursor-pointer truncate"
-            title="Compartir o descargar archivo CSV para Excel"
+            title="Compartir o descargar en Excel"
           >
             <IconFileSpreadsheet size={13} className="shrink-0" />
-            <span className="truncate">CSV</span>
+            <span className="truncate">Excel</span>
           </button>
 
           <button

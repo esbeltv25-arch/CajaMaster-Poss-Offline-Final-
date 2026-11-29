@@ -12,6 +12,7 @@ import { sanitizeClosingData } from "./auditEngine";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
 import type { FileExportPayload } from "./fileStorage";
 import { universalShare } from "./universalShare";
+import { csvToXlsxBlob, toXlsxFilename, XLSX_MIME } from "./xlsx";
 
 const escapeCsv = (val: any) => {
   if (val === undefined || val === null) return '""';
@@ -21,9 +22,12 @@ const escapeCsv = (val: any) => {
 
 const pad = (n: number) => n.toString().padStart(2, "0");
 
-export function createCsvBlob(csvContent: string): Blob {
-  // UTF-8 BOM (\uFEFF) ensures Excel and Google Sheets open Spanish characters (ñ, á, é, í, ó, ú) flawlessly
-  return new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+/**
+ * Tables are delivered as real Excel files (.xlsx): a comma-separated CSV shows
+ * everything in one column in Excel/Office set to Spanish (Windows, Android).
+ */
+export function createCsvBlob(csvContent: string, sheetName = "CajaMaster"): Blob {
+  return csvToXlsxBlob(csvContent, sheetName);
 }
 
 export function buildIpvCsvPayload(
@@ -41,7 +45,7 @@ export function buildIpvCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Informe IPVE / IPV (${periodLabel})`,
       description: `Reporte oficial de mercancía, precios y existencias de ${business.name || "Negocio"}`,
       category: "EXCEL",
@@ -62,7 +66,7 @@ export function buildInventoryCatalogCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Catálogo de Inventario (${products.length} productos)`,
       description: `Listado completo de productos, costos, precios y existencias`,
       category: "EXCEL",
@@ -83,7 +87,7 @@ export function buildKardexCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Kardex de Movimientos (${movements.length} registros)`,
       description: `Historial de entradas, salidas por ventas y mermas`,
       category: "EXCEL",
@@ -104,7 +108,7 @@ export function buildZReportCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Comprobante Z Cierre de Caja (${closing.date})`,
       description: `Arqueo de caja diario y balance contable de ${business.name || "Negocio"}`,
       category: "EXCEL",
@@ -125,7 +129,7 @@ export function buildAllClosingsCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Historial Consolidado de Cierres (${closings.length} días)`,
       description: `Libro contable de balances de caja diarios`,
       category: "EXCEL",
@@ -140,7 +144,7 @@ export function exportSalesReportToCsv(
 ): { filename: string; csvContent: string } {
   const d = new Date();
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const filename = `Ventas_Registro_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.csv`;
+  const filename = `Ventas_Registro_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.xlsx`;
 
   const headers = [
     "ID Venta",
@@ -218,7 +222,7 @@ export function buildSalesCsvPayload(
     payload: {
       filename,
       blob,
-      mimeType: "text/csv;charset=utf-8;",
+      mimeType: XLSX_MIME,
       title: `Registro de Ventas (${sales.length} transacciones)`,
       description: `Detalle cronológico de tickets y ventas`,
       category: "EXCEL",
@@ -233,8 +237,9 @@ export const triggerCsvDownloadOrShare = async (
   text: string,
   preferShare = false
 ): Promise<{ success: boolean; method: "share" | "download" }> => {
-  // UTF-8 BOM (\uFEFF) ensures Excel and Google Sheets open Spanish characters (ñ, á, é, í, ó, ú) flawlessly
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  // Real Excel file: looks the same in Excel on Windows/Mac, Office on Android, Google Sheets…
+  filename = toXlsxFilename(filename);
+  const blob = csvToXlsxBlob(csvContent, title.slice(0, 31));
 
   if (preferShare) {
     try {
@@ -244,7 +249,7 @@ export const triggerCsvDownloadOrShare = async (
         file: {
           blob,
           filename,
-          mimeType: "text/csv",
+          mimeType: XLSX_MIME,
         },
       });
 
@@ -284,7 +289,7 @@ export function exportKardexToCsv(
 ): { filename: string; blob: Blob; url: string; csvContent: string } {
   const d = new Date();
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const filename = `Kardex_Movimientos_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.csv`;
+  const filename = `Kardex_Movimientos_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.xlsx`;
 
   const headers = [
     "Fecha",
@@ -354,7 +359,7 @@ export function exportKardexToCsv(
   });
 
   const csvContent = [headers.join(","), ...rows].join("\r\n");
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = csvToXlsxBlob(csvContent, "Kardex");
   const url = URL.createObjectURL(blob);
 
   return { filename, blob, url, csvContent };
@@ -386,7 +391,7 @@ export function exportInventoryCatalogToCsv(
 ): { filename: string; csvContent: string } {
   const d = new Date();
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const filename = `Inventario_Stock_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.csv`;
+  const filename = `Inventario_Stock_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.xlsx`;
 
   const headers = [
     "Código / Barras",
@@ -504,7 +509,7 @@ export function exportIpvReportToCsv(
 ): { filename: string; csvContent: string } {
   const d = new Date();
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const filename = `Reporte_IPVE_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.csv`;
+  const filename = `Reporte_IPVE_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.xlsx`;
 
   const metaRows = [
     [escapeCsv("INFORME PERIÓDICO DE VENTAS Y EXISTENCIAS (IPVE / IPV)")].join(","),
@@ -681,7 +686,7 @@ export function exportDailyClosingToCsv(
   _rates?: ExchangeRates
 ): { filename: string; csvContent: string } {
   const closing = sanitizeClosingData(rawClosing);
-  const filename = `Cierre_Caja_Z_${closing.date}_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}.csv`;
+  const filename = `Cierre_Caja_Z_${closing.date}_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`;
   const timeStr = new Date(closing.closedAt).toLocaleTimeString("es-ES", {
     hour: "2-digit",
     minute: "2-digit",
@@ -799,7 +804,7 @@ export function exportAllClosingsHistoryToCsv(
 ): { filename: string; csvContent: string } {
   const d = new Date();
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const filename = `Historial_Cierres_Caja_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.csv`;
+  const filename = `Historial_Cierres_Caja_${(business.name || "Negocio").replace(/[^a-zA-Z0-9]/g, "_")}_${dateStr}.xlsx`;
 
   const headers = [
     "ID Cierre",
