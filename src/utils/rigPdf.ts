@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import { deliverPdfFile } from "./pdfExport";
 import { pdfText } from "./detailedManualPdf";
-import { expenseCategory, type RigMonth } from "./rig";
+import { expenseCategory, baseLabel, type RigMonth } from "./rig";
 
 /** 1234567.5 -> "1.234.567,50" (always groups thousands, also 4-digit amounts). */
 const money = (v: number) => {
@@ -145,6 +145,21 @@ export async function generateRigPdf(
     y += 5.2;
   }
 
+  if (rig.documentedPct !== null) {
+    ensure(7);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    const ok = rig.documentedPct >= 80;
+    doc.setTextColor(ok ? 5 : 190, ok ? 120 : 18, ok ? 80 : 60);
+    doc.text(
+      pdfText(`Gastos con comprobante: ${rig.documentedPct}% ${ok ? "(cumple el mínimo del 80% que exige la ONAT)" : "(la ONAT exige respaldar al menos el 80%)"}`),
+      M + 2,
+      y + 1
+    );
+    doc.setTextColor(30, 30, 30);
+    y += 7;
+  }
+
   // Expense detail
   if (rig.expenses.length) {
     y += 4;
@@ -181,7 +196,11 @@ export async function generateRigPdf(
     for (const t of rig.taxes) {
       ensure(5.5);
       doc.setFont("helvetica", "normal");
-      doc.text(pdfText(`${t.label}: ${t.percent}% de ${t.base === "ingresos" ? "los ingresos" : "la utilidad"} (CUP ${money(t.baseAmount)})`), M + 2, y);
+      doc.text(
+        pdfText(`${t.label}: ${t.percent}% de ${baseLabel(t.base)} (CUP ${money(t.baseAmount)}${t.exempt ? `, tras restar CUP ${money(t.exempt)} exentos` : ""})`),
+        M + 2,
+        y
+      );
       doc.setFont("helvetica", "bold");
       doc.text(pdfText(`CUP ${money(t.amount)}`), W - M, y, { align: "right" });
       y += 5.2;

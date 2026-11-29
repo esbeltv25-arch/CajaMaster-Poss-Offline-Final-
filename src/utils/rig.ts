@@ -50,10 +50,14 @@ export interface RigDay {
 export interface RigTaxResult {
   label: string;
   percent: number;
-  base: "ingresos" | "utilidad";
+  base: "ingresos" | "utilidad" | "salarios";
   baseAmount: number;
+  exempt: number;
   amount: number;
 }
+
+export const baseLabel = (b: RigTaxResult["base"]) =>
+  b === "ingresos" ? "los ingresos" : b === "utilidad" ? "la utilidad" : "los salarios";
 
 export interface RigMonth {
   year: number;
@@ -70,6 +74,9 @@ export interface RigMonth {
   byCategory: { id: ExpenseCategoryId; label: string; emoji: string; amount: number; count: number }[];
   expenses: Expense[];
   withoutReceipt: number; // amount of expenses without receipt
+  /** % of the entered expenses backed by a receipt (null when there are none) */
+  documentedPct: number | null;
+  totalSalarios: number;
   taxes: RigTaxResult[];
   totalTaxes: number;
 }
@@ -149,12 +156,17 @@ export function buildRigMonth(state: AppState, year: number, month: number, sett
   const totalGastos = sum((r) => r.gastos);
   const utilidad = roundCurrency(totalIngresos - totalGastos);
 
+  const totalSalarios = roundCurrency(catMap.get("salarios")?.amount || 0);
   const taxes: RigTaxResult[] = settings.taxes
     .filter((t) => t.enabled && t.percent > 0)
     .map((t) => {
-      const baseAmount = t.base === "ingresos" ? totalIngresos : Math.max(0, utilidad);
-      return { label: t.label, percent: t.percent, base: t.base, baseAmount, amount: roundCurrency((baseAmount * t.percent) / 100) };
-    });
+      const raw = t.base === "ingresos" ? totalIngresos : t.base === "salarios" ? totalSalarios : Math.max(0, utilidad);
+      const exempt = Math.max(0, Number(t.exemptMonthly) || 0);
+      const baseAmount = roundCurrency(Math.max(0, raw - exempt));
+      return { label: t.label, percent: t.percent, base: t.base, baseAmount, exempt, amount: roundCurrency((baseAmount * t.percent) / 100) };
+    })
+    .filter((t) => t.base !== "salarios" || totalSalarios > 0);
+  const enteredTotal = expenses.reduce((a, e) => a + e.amount, 0);
 
   return {
     year,
@@ -175,6 +187,8 @@ export function buildRigMonth(state: AppState, year: number, month: number, sett
     })),
     expenses: [...expenses].sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt)),
     withoutReceipt: roundCurrency(withoutReceipt),
+    documentedPct: enteredTotal > 0 ? Math.round(((enteredTotal - withoutReceipt) / enteredTotal) * 100) : null,
+    totalSalarios,
     taxes,
     totalTaxes: roundCurrency(taxes.reduce((a, t) => a + t.amount, 0)),
   };
@@ -205,7 +219,8 @@ export function rigToCsv(rig: RigMonth, businessName: string): string {
   if (rig.taxes.length) {
     lines.push("");
     lines.push(q("Tributos estimados (revisar con la ONAT o un contador)"));
-    for (const t of rig.taxes) lines.push([q(`${t.label} (${t.percent}% sobre ${t.base === "ingresos" ? "ingresos" : "utilidad"})`), n(t.amount)].join(";"));
+    for (const t of rig.taxes)
+      lines.push([q(`${t.label} (${t.percent}% de ${baseLabel(t.base)}${t.exempt ? `, menos ${t.exempt} CUP exentos` : ""})`), n(t.amount)].join(";"));
   }
   return "﻿" + lines.join("\r\n");
 }

@@ -1,9 +1,9 @@
 {
-  "version": "1.5.1",
-  "versionCode": 1210,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.1.zip",
+  "version": "1.5.2",
+  "versionCode": 1220,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.2.zip",
   "mandatory": false,
-  "changelog": "Nuevo: Gastos del negocio y Registro de Ingresos y Gastos (RIG) mensual en la pestaña CIERRE, con tributos estimados, PDF y Excel. Los gastos pagados con dinero de la caja se restan del efectivo esperado en el cierre, y se sincronizan entre teléfonos.",
+  "changelog": "Registro de Ingresos y Gastos: perfiles de tributos para TCP Régimen General, TCP Régimen Simplificado y MIPYME/CNA, tributos sobre salarios (5 % fuerza de trabajo y 14 % seguridad social) y aviso del 80 % de gastos con comprobante que pide la ONAT.",
   "releaseDate": "2026-11-29",
   "minNativeVersionCode": 1000
 }
