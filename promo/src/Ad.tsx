@@ -161,7 +161,7 @@ const Brand: React.FC = () => {
   const s = spring({ frame: f - 6, fps: FPS, config: { damping: 12, stiffness: 120 } });
   return (
     <AbsoluteFill>
-      <KenBurns src="ad/c-heroe-caja.jpg" dur={S.brand.dur} from={1.25} to={1.08} oy="55%" />
+      <KenBurns src="ad/c-heroe-caja.jpg" dur={S.brand.dur} from={1.1} to={1.0} oy="62%" />
       <TopShade h={560} strength={0.7} />
       <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", fontFamily: FONT, opacity: s, transform: `translateY(${(1 - s) * -40}px)` }}>
         <div style={{ fontSize: 120, fontWeight: 800, color: C.white, letterSpacing: -4, textShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
