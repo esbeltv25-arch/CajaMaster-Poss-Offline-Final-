@@ -142,7 +142,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
         style={{ maxHeight: "calc(100dvh / var(--app-scale, 1))" }}
       >
         {/* Header */}
-        <div className="bg-emerald-950 text-white px-4 pt-4 pb-3 space-y-3 shrink-0">
+        <div className="bg-emerald-950 text-white px-4 cm-safe-top pb-3 space-y-3 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="font-extrabold text-base leading-tight">💸 Gastos y Registro de Ingresos</h2>
@@ -198,7 +198,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-slate-900">
+        <div className="flex-1 overflow-y-auto px-4 pt-4 cm-safe-bottom space-y-4 text-slate-900">
           {tab === "gastos" && (
             <>
               <button
@@ -489,7 +489,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
       {draft && (
         <div className="fixed inset-0 z-[910] bg-black/60 flex items-end sm:items-center justify-center" id="expense-form">
           <div
-            className="bg-[var(--color-card-bg,#fff)] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-4 space-y-3 overflow-y-auto text-slate-900"
+            className="bg-[var(--color-card-bg,#fff)] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl px-4 pt-4 cm-safe-bottom space-y-3 overflow-y-auto text-slate-900"
             style={{ maxHeight: "calc(92dvh / var(--app-scale, 1))" }}
           >
             <div className="flex items-center justify-between">
