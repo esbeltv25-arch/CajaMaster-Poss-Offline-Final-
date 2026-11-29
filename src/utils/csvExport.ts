@@ -226,7 +226,7 @@ export function buildSalesCsvPayload(
   };
 }
 
-const triggerCsvDownloadOrShare = async (
+export const triggerCsvDownloadOrShare = async (
   filename: string,
   csvContent: string,
   title: string,
