@@ -140,7 +140,7 @@ export function BackupModal({
       );
       setStoragePayload(payload);
     } catch {
-      setImportError("Error al generar CSV de inventario.");
+      setImportError("Error al generar el Excel del inventario.");
     }
   };
 
@@ -159,7 +159,7 @@ export function BackupModal({
       );
       setStoragePayload(payload);
     } catch {
-      setImportError("Error al generar CSV de cierres de caja.");
+      setImportError("Error al generar el Excel de los cierres de caja.");
     }
   };
 
@@ -246,7 +246,7 @@ export function BackupModal({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              📥 Exportar JSON / CSV
+              📥 Exportar JSON / Excel
             </button>
             <button
               onClick={() => setActiveTab("auto")}
@@ -392,7 +392,7 @@ export function BackupModal({
                       <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center">
                         <IconFileSpreadsheet size={14} />
                       </div>
-                      <span>Inventario en CSV (Excel)</span>
+                      <span>Inventario en Excel</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
                       Tabla de existencias y costos con compatibilidad para Microsoft Excel y Google Sheets.
@@ -408,7 +408,7 @@ export function BackupModal({
                       <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center">
                         <IconFileSpreadsheet size={14} />
                       </div>
-                      <span>Cierres de Caja Z en CSV (Excel)</span>
+                      <span>Cierres de Caja Z en Excel</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
                       Historial contable de cuadres, balances de arqueo físico y diferencias de caja.

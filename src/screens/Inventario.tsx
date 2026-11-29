@@ -124,11 +124,11 @@ export function InventarioScreen({
         preferShare
       );
       if (res.method === "share" && res.success) {
-        setPdfToast("¡Catálogo CSV compartido!");
+        setPdfToast("¡Catálogo en Excel compartido!");
       }
     } catch (err) {
       console.error("Error exporting inventory CSV:", err);
-      setPdfToast("Error al exportar inventario a CSV.");
+      setPdfToast("Error al exportar el inventario a Excel.");
     } finally {
       setIsExportingCsv(false);
       setTimeout(() => setPdfToast(null), 3500);
@@ -243,14 +243,14 @@ export function InventarioScreen({
                   onClick={() => handleExportCsv(false)}
                   disabled={isExportingCsv}
                   className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-1 transition cursor-pointer shadow-xs active:scale-95"
-                  title="Exportar inventario a CSV para abrir en Excel o Google Sheets"
+                  title="Exportar el inventario a Excel"
                 >
                   {isExportingCsv ? (
                     <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <IconFileSpreadsheet size={13} />
                   )}
-                  <span>CSV</span>
+                  <span>Excel</span>
                 </button>
               </>
             ) : null}
@@ -405,14 +405,14 @@ export function InventarioScreen({
                 onClick={() => handleExportCsv(false)}
                 disabled={isExportingCsv}
                 className="py-2 px-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-[10px] sm:text-[11px] flex flex-col items-center justify-center gap-0.5 shadow-2xs active:scale-95 transition cursor-pointer"
-                title="Exportar CSV"
+                title="Exportar a Excel"
               >
                 {isExportingCsv ? (
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <IconFileSpreadsheet size={14} />
                 )}
-                <span className="truncate w-full text-center">CSV</span>
+                <span className="truncate w-full text-center">Excel</span>
               </button>
             </div>
 

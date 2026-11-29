@@ -121,9 +121,9 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   };
 
   const exportCsv = async () => {
-    const name = `RIG_${rig.year}-${String(rig.month + 1).padStart(2, "0")}.csv`;
+    const name = `RIG_${rig.year}-${String(rig.month + 1).padStart(2, "0")}.xlsx`;
     const r = await triggerCsvDownloadOrShare(name, rigToCsv(rig, businessName), "Registro de Ingresos y Gastos", rig.label, false);
-    flash(r.success ? "Excel (CSV) guardado." : "No se pudo guardar el archivo.");
+    flash(r.success ? "Excel guardado." : "No se pudo guardar el archivo.");
   };
 
   const updateSettings = (next: Partial<RigSettings>) => actions.setRigSettings({ ...settings, ...next });
