@@ -348,6 +348,18 @@ export function ReportesScreen() {
         marginPercent: overallMargin,
         topProducts,
         lowStockProducts,
+        products: [...ipvRows]
+          .sort((a, b) => b.gananciaBruta - a.gananciaBruta)
+          .map((r) => ({
+            name: r.name,
+            unit: r.unit,
+            sold: r.vendidoCant,
+            revenue: r.importeVendido,
+            profit: r.gananciaBruta,
+            marginPct: r.margenPct,
+            stock: r.invFinalCant,
+            price: r.precioVenta,
+          })),
         businessName: state.business?.name,
       });
 
