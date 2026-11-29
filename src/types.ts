@@ -139,6 +139,8 @@ export type DailyClosing = {
   closedAt: number;
   openingCash: number; // Fondo de caja inicial
   cashSales: number; // Ventas en efectivo
+  /** Gastos pagados con dinero de la caja durante el turno (CUP) */
+  cashExpenses?: number;
   transferSales: number; // Ventas por transferencia
   totalSales: number;
   totalTickets: number;
@@ -373,6 +375,61 @@ export interface DeliveryAgency {
   createdAt: number;
 }
 
+/** Business expense (for the Registro de Ingresos y Gastos). Amounts in CUP. */
+export type ExpenseCategoryId =
+  | "mercancia"
+  | "materias_primas"
+  | "combustible"
+  | "electricidad_agua_gas"
+  | "arrendamiento"
+  | "salarios"
+  | "transporte"
+  | "reparaciones"
+  | "comunicaciones"
+  | "tributos"
+  | "seguridad_social"
+  | "otros";
+
+export type Expense = {
+  id: string;
+  /** YYYY-MM-DD (local day the expense belongs to) */
+  date: string;
+  createdAt: number;
+  updatedAt?: number;
+  category: ExpenseCategoryId;
+  description: string;
+  /** Amount in CUP */
+  amount: number;
+  /** Original currency and amount when it was paid in foreign currency */
+  currency?: CurrencyCode;
+  originalAmount?: number;
+  paymentMethod: "cash" | "transfer";
+  /** Paid with money taken from the till */
+  fromCashDrawer?: boolean;
+  /** Has a receipt / invoice (needed to justify it) */
+  hasReceipt?: boolean;
+  supplier?: string;
+  user?: string;
+};
+
+/** Tax lines used to ESTIMATE the month's taxes in the RIG (editable by the user). */
+export type RigTaxLine = {
+  id: string;
+  label: string;
+  percent: number;
+  base: "ingresos" | "utilidad";
+  enabled: boolean;
+};
+
+export type RigSettings = {
+  /** Count stock purchases (Stock → Entrada with cost) as «mercancía» expenses */
+  includeStockPurchases: boolean;
+  taxes: RigTaxLine[];
+  /** NIT / identification shown on the RIG PDF */
+  taxpayerId?: string;
+  taxpayerName?: string;
+};
+
 export type AppState = {
   business: BusinessInfo;
   categories: Category[];
@@ -390,4 +447,6 @@ export type AppState = {
   drivers?: DeliveryDriver[];
   deliveryAgencies?: DeliveryAgency[];
   deliverySequence?: number;
+  expenses?: Expense[];
+  rigSettings?: RigSettings;
 };

@@ -1,9 +1,9 @@
 {
-  "version": "1.5.0",
-  "versionCode": 1200,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.0.zip",
+  "version": "1.5.1",
+  "versionCode": 1210,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.1.zip",
   "mandatory": false,
-  "changelog": "IA con Z.ai y otros proveedores: si un modelo gratuito está saturado o limitado, la app prueba otro automáticamente y, si ninguno responde, muestra lo que dijo el proveedor. Incluye todo lo de la 1.4.9 (CajaMaster IA, proveedores chinos y gratuitos, analista con voz y PDF).",
+  "changelog": "Nuevo: Gastos del negocio y Registro de Ingresos y Gastos (RIG) mensual en la pestaña CIERRE, con tributos estimados, PDF y Excel. Los gastos pagados con dinero de la caja se restan del efectivo esperado en el cierre, y se sincronizan entre teléfonos.",
   "releaseDate": "2026-11-29",
   "minNativeVersionCode": 1000
 }

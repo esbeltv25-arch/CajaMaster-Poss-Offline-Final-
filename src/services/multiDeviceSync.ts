@@ -12,6 +12,7 @@ import type {
   Product,
   Category,
   AppState,
+  Expense,
 } from "../types";
 import { getPersistentDeviceId } from "../utils/licenseSecurity";
 import { getRoomCrypto, sealMessage, openMessage, generateRoomKey, type RoomCrypto } from "./syncCrypto";
@@ -114,6 +115,8 @@ class MultiDeviceSyncService {
     remoteProductDelete: new Set<EventCallback<{ productId: string; senderName: string }>>(),
     remoteCategories: new Set<EventCallback<{ categories: Category[]; senderName: string }>>(),
     remoteSnapshot: new Set<EventCallback<{ state: AppState; senderName: string }>>(),
+    remoteExpense: new Set<EventCallback<{ expense: Expense; senderName: string }>>(),
+    remoteExpenseDelete: new Set<EventCallback<{ id: string; senderName: string }>>(),
     stateRequested: new Set<EventCallback<{ requesterId: string; requesterName: string }>>(),
     toast: new Set<EventCallback<{ message: string; type: "info" | "success" | "warning" }>>(),
   };
@@ -1043,6 +1046,29 @@ class MultiDeviceSyncService {
         break;
       }
 
+      case "sync:event": {
+        if (msg.event === "expense:upsert" && msg.expense && msg.expense.id) {
+          this.listeners.remoteExpense.forEach((cb) => cb({ expense: msg.expense, senderName: senderName || "Terminal" }));
+        } else if (msg.event === "expense:delete" && msg.expenseId) {
+          this.listeners.remoteExpenseDelete.forEach((cb) => cb({ id: msg.expenseId, senderName: senderName || "Terminal" }));
+        }
+        break;
+      }
+
+      case "expense:upsert": {
+        if (msg.expense && msg.expense.id) {
+          this.listeners.remoteExpense.forEach((cb) => cb({ expense: msg.expense, senderName: senderName || "Terminal" }));
+        }
+        break;
+      }
+
+      case "expense:delete": {
+        if (msg.expenseId) {
+          this.listeners.remoteExpenseDelete.forEach((cb) => cb({ id: msg.expenseId, senderName: senderName || "Terminal" }));
+        }
+        break;
+      }
+
       case "sale:new": {
         if (msg.sale) {
           this.listeners.remoteSale.forEach((cb) =>
@@ -1191,6 +1217,15 @@ class MultiDeviceSyncService {
     });
   }
 
+  public broadcastExpense(expense: Expense) {
+    // Sent as «sync:event»: the relays (Node server and the APK's built-in one) already forward that type
+    this.broadcastToAll({ type: "sync:event", event: "expense:upsert", expense });
+  }
+
+  public broadcastExpenseDelete(id: string) {
+    this.broadcastToAll({ type: "sync:event", event: "expense:delete", expenseId: id });
+  }
+
   public broadcastFullStateSnapshot(state: AppState) {
     this.broadcastToAll({
       type: "state:snapshot",
@@ -1204,6 +1239,8 @@ class MultiDeviceSyncService {
         deliveries: state.deliveries,
         drivers: state.drivers,
         deliveryAgencies: state.deliveryAgencies,
+        expenses: state.expenses,
+        rigSettings: state.rigSettings,
       },
     });
     this.emitToast("Catálogo y mesas transmitidos a todos los terminales", "success");
@@ -1264,6 +1301,16 @@ class MultiDeviceSyncService {
   public onRemoteCategories(cb: EventCallback<{ categories: Category[]; senderName: string }>): () => void {
     this.listeners.remoteCategories.add(cb);
     return () => this.listeners.remoteCategories.delete(cb);
+  }
+
+  public onRemoteExpense(cb: EventCallback<{ expense: Expense; senderName: string }>): () => void {
+    this.listeners.remoteExpense.add(cb);
+    return () => this.listeners.remoteExpense.delete(cb);
+  }
+
+  public onRemoteExpenseDelete(cb: EventCallback<{ id: string; senderName: string }>): () => void {
+    this.listeners.remoteExpenseDelete.add(cb);
+    return () => this.listeners.remoteExpenseDelete.delete(cb);
   }
 
   public onRemoteSnapshot(cb: EventCallback<{ state: AppState; senderName: string }>): () => void {

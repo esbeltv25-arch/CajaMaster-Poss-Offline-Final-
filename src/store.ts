@@ -23,6 +23,8 @@ import type {
   DeliveryStatus,
   DriverStatus,
   DeliveryOrderItem,
+  Expense,
+  RigSettings,
 } from "./types";
 import { DEFAULT_RATES, roundCurrency } from "./utils/currency";
 import { checkAndNotifyStockBreaches } from "./utils/notifications";
@@ -485,6 +487,7 @@ function loadState(): AppState {
           sales: Array.isArray(parsed.sales) ? parsed.sales.map(stripSaleImages) : [],
           movements: enrichedMovements,
           closings: Array.isArray(parsed.closings) ? parsed.closings : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
           openAccounts: accounts.map((a: OpenAccount) => ({
             ...a,
             items: Array.isArray(a.items) ? a.items.map(({ image: _img, ...it }: SaleItem) => it) : [],
@@ -592,6 +595,32 @@ function broadcastAccount(id?: string, actionType: "created" | "updated" = "upda
   if (acc) {
     syncService.broadcastAccountUpdate(acc, actionType);
   }
+}
+
+/** Default tax lines for the RIG estimate. The user must check them with the ONAT or an accountant. */
+export const DEFAULT_RIG_SETTINGS: RigSettings = {
+  includeStockPurchases: true,
+  taxes: [
+    { id: "ventas", label: "Impuesto sobre las ventas o servicios", percent: 10, base: "ingresos", enabled: true },
+    { id: "territorial", label: "Contribución territorial para el desarrollo local", percent: 1, base: "ingresos", enabled: true },
+    { id: "personales", label: "Impuesto sobre ingresos personales (según tu tramo)", percent: 15, base: "utilidad", enabled: false },
+  ],
+};
+
+export function getRigSettings(): RigSettings {
+  const r = _state.rigSettings;
+  if (!r) return DEFAULT_RIG_SETTINGS;
+  return { ...DEFAULT_RIG_SETTINGS, ...r, taxes: Array.isArray(r.taxes) ? r.taxes : DEFAULT_RIG_SETTINGS.taxes };
+}
+
+function mergeExpenses(local: Expense[] = [], remote: Expense[] = []): Expense[] {
+  const map = new Map<string, Expense>();
+  for (const e of local) map.set(e.id, e);
+  for (const e of remote) {
+    const cur = map.get(e.id);
+    if (!cur || (e.updatedAt || e.createdAt) >= (cur.updatedAt || cur.createdAt)) map.set(e.id, e);
+  }
+  return [...map.values()].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
 }
 
 export const actions = {
@@ -1437,6 +1466,7 @@ export const actions = {
       sales: arr(clean.sales, []),
       movements: arr(clean.movements, []),
       closings: arr(clean.closings, []),
+      expenses: arr(clean.expenses, []),
       openAccounts: safeAccounts,
       activeAccountId: safeAccounts.some((a: OpenAccount) => a.id === clean.activeAccountId)
         ? clean.activeAccountId
@@ -1635,7 +1665,60 @@ export const actions = {
       deliveries: remoteState.deliveries || _state.deliveries,
       drivers: remoteState.drivers || _state.drivers,
       deliveryAgencies: remoteState.deliveryAgencies || _state.deliveryAgencies,
+      expenses: Array.isArray(remoteState.expenses) ? mergeExpenses(_state.expenses, remoteState.expenses) : _state.expenses,
+      rigSettings: remoteState.rigSettings || _state.rigSettings,
     };
+    emit();
+  },
+
+  // --- EXPENSES (Registro de Ingresos y Gastos) ---
+  addExpense(data: Omit<Expense, "id" | "createdAt">): Expense {
+    const e: Expense = {
+      ...data,
+      amount: roundCurrency(Math.max(0, Number(data.amount) || 0)),
+      id: "gas_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      createdAt: Date.now(),
+      user: data.user || currentUserName("Administrador"),
+    };
+    _state = { ..._state, expenses: mergeExpenses(_state.expenses, [e]) };
+    emit();
+    syncService.broadcastExpense(e);
+    return e;
+  },
+
+  updateExpense(id: string, updates: Partial<Expense>) {
+    const cur = (_state.expenses || []).find((e) => e.id === id);
+    if (!cur) return;
+    const next: Expense = {
+      ...cur,
+      ...updates,
+      id,
+      amount: updates.amount !== undefined ? roundCurrency(Math.max(0, Number(updates.amount) || 0)) : cur.amount,
+      updatedAt: Date.now(),
+    };
+    _state = { ..._state, expenses: mergeExpenses(_state.expenses, [next]) };
+    emit();
+    syncService.broadcastExpense(next);
+  },
+
+  deleteExpense(id: string) {
+    _state = { ..._state, expenses: (_state.expenses || []).filter((e) => e.id !== id) };
+    emit();
+    syncService.broadcastExpenseDelete(id);
+  },
+
+  applyRemoteExpense(e: Expense) {
+    _state = { ..._state, expenses: mergeExpenses(_state.expenses, [e]) };
+    emit();
+  },
+
+  applyRemoteExpenseDelete(id: string) {
+    _state = { ..._state, expenses: (_state.expenses || []).filter((e) => e.id !== id) };
+    emit();
+  },
+
+  setRigSettings(settings: RigSettings) {
+    _state = { ..._state, rigSettings: settings };
     emit();
   },
 
@@ -1949,6 +2032,8 @@ if (typeof window !== "undefined") {
   syncService.onRemoteCategories(({ categories }) => {
     actions.applyRemoteCategories(categories);
   });
+  syncService.onRemoteExpense(({ expense }) => actions.applyRemoteExpense(expense));
+  syncService.onRemoteExpenseDelete(({ id }) => actions.applyRemoteExpenseDelete(id));
   syncService.onRemoteSnapshot(({ state }) => {
     actions.applyRemoteFullState(state);
   });

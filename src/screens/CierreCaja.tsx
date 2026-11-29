@@ -49,6 +49,8 @@ import {
   getPrinterSettings,
 } from "../services/printerService";
 import { PrinterSelectionModal } from "../components/PrinterSelectionModal";
+import { ExpensesRigModal } from "../components/ExpensesRigModal";
+import { todayKey } from "../utils/rig";
 import { auditCashClosing, sanitizeClosingData, type AuditReport } from "../utils/auditEngine";
 import { AuditReportModal } from "../components/AuditReportModal";
 import { StorageDestinationModal } from "../components/StorageDestinationModal";
@@ -156,6 +158,7 @@ export function CierreCajaScreen() {
   const isPhone = layoutMode === "phone";
 
   const [openingCash, setOpeningCash] = useState<number>(1000); // Fondo de caja inicial sugerido
+  const [showExpenses, setShowExpenses] = useState<null | "gastos" | "rig">(null);
   const [countedCash, setCountedCash] = useState<number | "">("");
   // Physical count of foreign currency cash (USD/EUR/MLC), in that currency
   const [foreignCounted, setForeignCounted] = useState<Record<string, number | "">>({});
@@ -237,7 +240,24 @@ export function CierreCajaScreen() {
 
   const totalSalesAmount = roundCurrency(cashSalesTotal + transferSalesTotal);
   // Fórmula obligatoria: [Efectivo Esperado (Teórico)] = [Fondo Inicial] + [Ventas en Efectivo]
-  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal);
+  // Expenses paid in CUP with money taken from the till during this shift
+  const drawerExpensesCUP = useMemo(
+    () =>
+      roundCurrency(
+        (state.expenses || [])
+          .filter(
+            (e) =>
+              e.fromCashDrawer &&
+              e.paymentMethod === "cash" &&
+              (!e.currency || e.currency === "CUP") &&
+              e.date === todayKey() &&
+              e.createdAt > (lastClosingToday ? lastClosingToday.closedAt : 0)
+          )
+          .reduce((a, e) => a + e.amount, 0)
+      ),
+    [state.expenses, lastClosingToday]
+  );
+  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal - drawerExpensesCUP);
 
   // ---- Cash by currency: sales charged in USD/EUR/MLC leave that currency in the drawer
   const foreignCash = useMemo(() => {
@@ -328,6 +348,7 @@ export function CierreCajaScreen() {
       {
         openingCash,
         cashSales: cashSalesTotal,
+        cashExpenses: drawerExpensesCUP || undefined,
         transferSales: transferSalesTotal,
         totalSales: totalSalesAmount,
         totalTickets: todaySales.length,
@@ -393,6 +414,7 @@ export function CierreCajaScreen() {
     const sanitized = sanitizeClosingData({
       openingCash: roundCurrency(openingCash),
       cashSales: roundCurrency(cashSalesTotal),
+      cashExpenses: drawerExpensesCUP || undefined,
       transferSales: roundCurrency(transferSalesTotal),
       totalSales: roundCurrency(totalSalesAmount),
       totalTickets: todaySales.length,
@@ -582,6 +604,47 @@ export function CierreCajaScreen() {
             </div>
           </div>
         </div>
+
+        {/* Expenses and RIG (Registro de Ingresos y Gastos) */}
+        {(() => {
+          const today = todayKey();
+          const todays = (state.expenses || []).filter((e) => e.date === today);
+          const totalToday = todays.reduce((a, e) => a + e.amount, 0);
+          const fromDrawer = todays.filter((e) => e.fromCashDrawer).reduce((a, e) => a + e.amount, 0);
+          return (
+            <div className="rounded-3xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3" id="expenses-card">
+              <div className="flex items-center gap-2.5">
+                <span className="text-2xl">💸</span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-extrabold text-sm text-slate-900">Gastos y Registro de Ingresos (RIG)</h3>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    Hoy: {todays.length ? `${todays.length} gasto${todays.length > 1 ? "s" : ""} · ${formatCurrency(totalToday, "CUP", state.rates)}` : "sin gastos anotados"}
+                    {fromDrawer > 0 ? ` (${formatCurrency(fromDrawer, "CUP", state.rates)} salieron de la caja)` : ""}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="btn-open-expenses"
+                  onClick={() => setShowExpenses("gastos")}
+                  className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+                >
+                  ＋ Anotar gasto
+                </button>
+                <button
+                  type="button"
+                  id="btn-open-rig"
+                  onClick={() => setShowExpenses("rig")}
+                  className="py-2.5 rounded-xl bg-white border-2 border-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer"
+                >
+                  📒 Registro del mes
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+        {showExpenses && <ExpensesRigModal initialTab={showExpenses} onClose={() => setShowExpenses(null)} />}
 
         {/* Section 2: Cash Drawer Reconciliation (Arqueo de Efectivo) */}
         <div className="p-5 rounded-3xl border border-slate-200 bg-slate-50 space-y-4 shadow-xs">
@@ -805,11 +868,16 @@ export function CierreCajaScreen() {
           <div className="p-4 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
               <div className="text-xs text-slate-500 font-bold">
-                Efectivo Teórico Esperado (Fondo + Ventas):
+                {drawerExpensesCUP > 0 ? "Efectivo Teórico Esperado (Fondo + Ventas − Gastos de la caja):" : "Efectivo Teórico Esperado (Fondo + Ventas):"}
               </div>
-              <div className="text-base font-extrabold text-slate-900">
+              <div className="text-base font-extrabold text-slate-900" id="expected-cash-in-drawer">
                 {formatCurrency(expectedCashInDrawer, "CUP", state.rates)}
               </div>
+              {drawerExpensesCUP > 0 && (
+                <div className="text-[11px] text-rose-700 font-bold" id="drawer-expenses-note">
+                  − {formatCurrency(drawerExpensesCUP, "CUP", state.rates)} en gastos pagados con dinero de la caja
+                </div>
+              )}
               {hasForeignCash && (
                 <div className="text-[11px] text-slate-500 font-semibold">
                   {[
