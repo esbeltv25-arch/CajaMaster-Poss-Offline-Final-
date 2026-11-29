@@ -1,9 +1,9 @@
 {
-  "version": "1.5.3",
-  "versionCode": 1230,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.3.zip",
+  "version": "1.5.4",
+  "versionCode": 1240,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.4.zip",
   "mandatory": false,
-  "changelog": "Las tablas se exportan ahora como archivos de Excel de verdad (.xlsx): columnas ordenadas, cabeceras, números con formato y totales en negrita, igual en Excel de Windows, Mac y Android y en Google Sheets. Nuevo botón de Excel del informe IPVE en el teléfono.",
+  "changelog": "Gastos y Registro de Ingresos y Gastos: la cabecera ya no queda debajo de la cámara en el móvil. Informe Z con más margen arriba. Revisadas todas las ventanas de la app.",
   "releaseDate": "2026-11-29",
   "minNativeVersionCode": 1000
 }

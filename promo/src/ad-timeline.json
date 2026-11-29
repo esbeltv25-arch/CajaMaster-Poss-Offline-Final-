@@ -1,0 +1,45 @@
+{
+ "scenes": [
+  {
+   "key": "hook",
+   "start": 0.0,
+   "dur": 5.52
+  },
+  {
+   "key": "brand",
+   "start": 5.52,
+   "dur": 4.15
+  },
+  {
+   "key": "sell",
+   "start": 9.67,
+   "dur": 5.99
+  },
+  {
+   "key": "modes",
+   "start": 15.66,
+   "dur": 4.77
+  },
+  {
+   "key": "offline",
+   "start": 20.43,
+   "dur": 3.73
+  },
+  {
+   "key": "control",
+   "start": 24.16,
+   "dur": 6.44
+  },
+  {
+   "key": "close",
+   "start": 30.6,
+   "dur": 4.88
+  },
+  {
+   "key": "cta",
+   "start": 35.48,
+   "dur": 7.25
+  }
+ ],
+ "total": 42.73
+}

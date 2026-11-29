@@ -828,3 +828,16 @@ html.dark .bg-emerald-500:not(.keep-light),
 html.dark .bg-emerald-600:not(.keep-light) {
   color: #FFFFFF !important;
 }
+
+/* Full-screen panels on phones: keep clear of the status bar / camera at the top
+   and of the gesture bar at the bottom (same rule as the TopBar). */
+.cm-safe-top {
+  padding-top: max(calc(env(safe-area-inset-top, 0px) + var(--app-safe-top, 0px) + 0.75rem), 2.85rem);
+}
+.cm-safe-bottom {
+  padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + var(--app-safe-bottom, 0px) + 1rem), 1.25rem);
+}
+@media (min-width: 640px) {
+  .cm-safe-top { padding-top: 1rem; }
+  .cm-safe-bottom { padding-bottom: 1rem; }
+}
