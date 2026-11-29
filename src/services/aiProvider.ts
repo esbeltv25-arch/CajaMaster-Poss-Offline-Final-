@@ -28,7 +28,7 @@ export const AI_PRESETS: Record<CompatId, AiPreset> = {
     id: "zai",
     label: "Z.ai (GLM)",
     baseUrl: "https://api.z.ai/api/paas/v4",
-    models: ["glm-4.7-flash", "glm-4.5-flash"],
+    models: ["glm-4.7-flash", "glm-4.5-flash", "glm-4-flash-250414"],
     keyHint: "Pega tu API Key de Z.ai",
     keyUrl: "https://z.ai/manage-apikey/apikey-list",
   },
@@ -173,7 +173,8 @@ function baseUrlOf(s: AiSettings): string {
 }
 
 class AiHttpError extends Error {
-  constructor(message: string, public modelMissing = false) {
+  /** tryNext: this model is busy or limited; another model may still answer. */
+  constructor(message: string, public modelMissing = false, public tryNext = false, public short = "", public detail = "") {
     super(message);
   }
 }
@@ -249,8 +250,18 @@ function errorText(status: number, data: any, model: string, provider: AiProvide
       freeModel
     );
   }
-  if (status === 429 || ["1302", "1303", "1304", "1305"].includes(code)) {
-    return new AiHttpError(`Has superado el límite de consultas de ${name} por ahora. Espera un minuto y vuelve a intentarlo.`);
+  const detail = code || msg ? ` (respuesta de ${name}: ${[code, msg].filter(Boolean).join(" · ").slice(0, 140)})` : "";
+  if (status === 429 || ["1302", "1303", "1304", "1305"].includes(code) || /overload|busy|繁忙|rate limit|too many/i.test(msg)) {
+    if (code === "1305" || /overload|busy|繁忙/i.test(msg)) {
+      return new AiHttpError(`El modelo «${model}» de ${name} está saturado ahora mismo.${detail}`, false, true, "saturado", detail);
+    }
+    if (code === "1304" || /daily|per day|当日|每日/i.test(msg)) {
+      return new AiHttpError(`Has llegado al límite diario del modelo «${model}» de ${name}.${detail}`, false, true, "límite diario", detail);
+    }
+    if (code === "1302") {
+      return new AiHttpError(`${name} no admite tantas consultas a la vez con «${model}».${detail}`, false, true, "demasiadas a la vez", detail);
+    }
+    return new AiHttpError(`Has superado el límite de consultas de «${model}» en ${name} por ahora.${detail}`, false, true, "límite por minuto", detail);
   }
   if (status === 451 || /region|location|country|not available in your/i.test(msg)) {
     return new AiHttpError(`${name} no está disponible desde el país o la red desde la que te conectas.`);
@@ -258,8 +269,8 @@ function errorText(status: number, data: any, model: string, provider: AiProvide
   if (code === "1301" || /sensitive|unsafe|content.*(policy|filter)/i.test(msg)) {
     return new AiHttpError(`${name} no quiso responder a esta pregunta. Prueba a formularla de otra manera.`);
   }
-  if (status >= 500) return new AiHttpError(`Los servidores de ${name} están saturados en este momento. Inténtalo de nuevo en unos segundos.`);
-  return new AiHttpError(`Error de ${name}${msg ? `: ${msg}` : ` (código ${status})`}`);
+  if (status >= 500) return new AiHttpError(`Los servidores de ${name} están saturados en este momento.${detail}`, false, true, "servidor saturado", detail);
+  return new AiHttpError(`Error de ${name}${msg ? `: ${msg}` : ` (código ${status})`}${code ? ` [${code}]` : ""}`);
 }
 
 /** Pulls a JSON object out of an answer (some models wrap it in ```json … ```). */
@@ -301,6 +312,7 @@ export async function compatibleChat(
   const candidates = modelCandidates(s);
   if (!candidates.length) throw new Error("Escribe el nombre del modelo en Ajustes → Inteligencia Artificial.");
   let last: AiHttpError | null = null;
+  const busy: string[] = [];
   for (const model of candidates) {
     const body: any = { model, messages, temperature: 0.6, stream: false };
     if (s.provider === "openrouter") body.max_tokens = 2000;
@@ -310,6 +322,10 @@ export async function compatibleChat(
     if (status < 200 || status >= 300 || data?.error) {
       last = errorText(status, data, model, s.provider);
       if (last.modelMissing) continue;
+      if (last.tryNext) {
+        busy.push(`${model}: ${last.short}`);
+        continue;
+      }
       throw last;
     }
     const msg = data?.choices?.[0]?.message || {};
@@ -320,6 +336,12 @@ export async function compatibleChat(
     }
     if (!s.models[s.provider as CompatId]) rememberWorkingModel(s.provider, model);
     return { text, data: wantJson ? extractJson(text) : undefined, model };
+  }
+  if (busy.length > 1) {
+    throw new Error(
+      `Ningún modelo de ${providerLabel(s.provider)} pudo responder ahora mismo (${busy.join("; ")}). ` +
+        `Espera unos minutos y vuelve a intentarlo. ${(last?.detail || "").trim()}`.trim()
+    );
   }
   throw last || new Error("No se pudo usar ningún modelo.");
 }

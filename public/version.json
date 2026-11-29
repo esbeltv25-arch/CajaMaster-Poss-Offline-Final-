@@ -1,9 +1,9 @@
 {
-  "version": "1.4.9",
-  "versionCode": 1190,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.4.9.zip",
+  "version": "1.5.0",
+  "versionCode": 1200,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.0.zip",
   "mandatory": false,
-  "changelog": "Inteligencia Artificial con varios proveedores: CajaMaster IA (suscripción, sin claves), Google Gemini, Z.ai, Qwen, SiliconFlow, OpenRouter, Groq y DeepSeek. Analista IA: escuchar en voz alta y guardar o compartir el informe en PDF. Gemini elige un modelo rápido y prueba otro si uno no responde.",
+  "changelog": "IA con Z.ai y otros proveedores: si un modelo gratuito está saturado o limitado, la app prueba otro automáticamente y, si ninguno responde, muestra lo que dijo el proveedor. Incluye todo lo de la 1.4.9 (CajaMaster IA, proveedores chinos y gratuitos, analista con voz y PDF).",
   "releaseDate": "2026-11-29",
   "minNativeVersionCode": 1000
 }
