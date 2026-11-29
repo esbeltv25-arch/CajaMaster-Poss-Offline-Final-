@@ -43,10 +43,10 @@ export function hasGeminiApiKey(): boolean {
 }
 
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta";
-const MODEL_CACHE_KEY = "cajamaster_gemini_model_v1";
+const MODEL_CACHE_KEY = "cajamaster_gemini_model_v2"; // v2: new ranking (the v1 choice could be a slow model)
 const MODEL_CACHE_DAYS = 7;
 /** Used only if the model list cannot be read (the first that works is cached). */
-const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
 
 /** fetch with a time limit: the analyst must never stay «Analizando…» forever. */
 async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Promise<Response> {
@@ -103,17 +103,35 @@ async function listTextModels(key: string): Promise<string[]> {
     .filter(Boolean);
 }
 
-/** Best model for quick text answers: newest stable «gemini-X-flash», avoiding audio/image/preview variants. */
-export function pickBestModel(names: string[], exclude: Set<string> = new Set()): string | null {
-  const text = names.filter((n) => !exclude.has(n) && /^gemini-/.test(n) && !/(tts|image|audio|live|embedding|vision|robotics|computer-use|native)/i.test(n));
+/**
+ * Models of the key ordered from best to worst for quick text answers:
+ * newest stable «gemini-X-flash» first. Slow or special models (pro, thinking,
+ * deep research, agents, audio/image) go last or are skipped.
+ */
+export function rankModels(names: string[], exclude: Set<string> = new Set()): string[] {
+  const text = names.filter(
+    (n) =>
+      !exclude.has(n) &&
+      /^gemini-/.test(n) &&
+      !/(tts|image|audio|live|embedding|vision|robotics|computer-use|native|research|deep|think|agent|search|code)/i.test(n)
+  );
   const version = (n: string) => {
     const m = n.match(/gemini-(\d+(?:\.\d+)?)/);
     return m ? parseFloat(m[1]) : 0;
   };
   const score = (n: string) =>
-    version(n) * 100 + (/flash/.test(n) ? 50 : 0) - (/lite/.test(n) ? 20 : 0) - (/(preview|exp)/.test(n) ? 60 : 0) - (/latest/.test(n) ? 1 : 0);
-  const sorted = [...text].sort((a, b) => score(b) - score(a));
-  return sorted[0] || null;
+    version(n) * 100 +
+    (/flash/.test(n) ? 1000 : 0) -
+    (/lite/.test(n) ? 20 : 0) -
+    (/pro|ultra/.test(n) ? 800 : 0) -
+    (/(preview|exp)/.test(n) ? 500 : 0) -
+    (/latest/.test(n) ? 1 : 0) -
+    (/-\d{3,}$|-\d{2}-\d{4}$/.test(n) ? 2 : 0);
+  return [...new Set(text)].sort((a, b) => score(b) - score(a));
+}
+
+export function pickBestModel(names: string[], exclude: Set<string> = new Set()): string | null {
+  return rankModels(names, exclude)[0] || null;
 }
 
 async function resolveModel(key: string, force = false, exclude: Set<string> = new Set()): Promise<string> {
@@ -174,11 +192,24 @@ async function callGemini(
   let model = await resolveModel(userKey);
   for (let attempt = 0; attempt < 3; attempt++) {
     tried.add(model);
-    const response = await fetchWithTimeout(
-      `${GEMINI_API}/models/${model}:generateContent?key=${encodeURIComponent(userKey)}`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bodyPayload) },
-      timeoutMs
-    );
+    let response: Response;
+    try {
+      response = await fetchWithTimeout(
+        `${GEMINI_API}/models/${model}:generateContent?key=${encodeURIComponent(userKey)}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bodyPayload) },
+        attempt === 0 ? timeoutMs : Math.min(timeoutMs, 45000)
+      );
+    } catch (e: any) {
+      // This model did not answer in time: try another one before giving up
+      if (attempt < 2 && /no respondió/.test(e?.message || "")) {
+        const next = await resolveModel(userKey, true, tried).catch(() => model);
+        if (!tried.has(next)) {
+          model = next;
+          continue;
+        }
+      }
+      throw new Error(`${e?.message || e} (modelo ${model})`);
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (isModelUnavailable(response.status, data)) {
@@ -217,29 +248,50 @@ export async function testGeminiApiKey(keyToTest?: string): Promise<{ success: b
   if (!key || key.length < 10) {
     return { success: false, message: "Por favor introduce una clave API válida de Google Gemini." };
   }
+  let names: string[];
   try {
-    const names = await listTextModels(key);
-    const model = pickBestModel(names) || FALLBACK_MODELS[0];
-    const res = await fetchWithTimeout(
-      `${GEMINI_API}/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Responde únicamente: OK" }] }] }),
-      },
-      30000
-    );
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { success: false, message: geminiErrorMessage(res.status, data) };
-    try {
-      localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ model, at: Date.now() }));
-    } catch {
-      /* ignore */
-    }
-    return { success: true, message: `¡Clave válida! Gemini respondió correctamente (modelo ${model}).` };
+    names = await listTextModels(key);
   } catch (err: any) {
     return { success: false, message: err.message || "Error de conexión al validar la clave API." };
   }
+  const candidates = [...rankModels(names).slice(0, 3), ...FALLBACK_MODELS.filter((m) => names.includes(m))];
+  const unique = [...new Set(candidates)].slice(0, 4);
+  if (!unique.length) unique.push(FALLBACK_MODELS[0]);
+  const problems: string[] = [];
+  for (const model of unique) {
+    try {
+      const res = await fetchWithTimeout(
+        `${GEMINI_API}/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Responde únicamente: OK" }] }] }),
+        },
+        25000
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Key / country / quota problems are the same for every model: stop here
+        if (!isModelUnavailable(res.status, data) && res.status !== 500 && res.status !== 503) {
+          return { success: false, message: geminiErrorMessage(res.status, data) };
+        }
+        problems.push(`${model}: ${geminiErrorMessage(res.status, data)}`);
+        continue;
+      }
+      try {
+        localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ model, at: Date.now() }));
+      } catch {
+        /* ignore */
+      }
+      return { success: true, message: `¡Clave válida! Gemini respondió correctamente (modelo ${model}).` };
+    } catch (err: any) {
+      problems.push(`${model}: ${/no respondió/.test(err?.message || "") ? "no respondió a tiempo" : "sin conexión"}`);
+    }
+  }
+  return {
+    success: false,
+    message: `La clave es correcta, pero ningún modelo de Gemini respondió a tiempo (probados: ${problems.join("; ")}). Revisa la conexión a internet (si usas VPN, prueba con o sin ella) e inténtalo de nuevo.`,
+  };
 }
 
 /**
