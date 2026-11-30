@@ -52,6 +52,7 @@ p { margin: 0 0 1em; }
 .section:not(.section--dark) .btn--ghost { border-color: var(--bg2); color: var(--bg2); }
 .btn--wa { background: var(--wa); color: #06331a; }
 .btn--tg { background: var(--tg); color: #fff; }
+.btn--mail { background: #fff; color: var(--bg2); }
 .btn--sm { padding: 9px 16px; font-size: 0.9rem; }
 .btn--block { width: 100%; }
 
@@ -186,6 +187,7 @@ section[id] { scroll-margin-top: 66px; }
 .steps li { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 22px; }
 .steps__n { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--bg2); color: var(--gold); font-weight: 800; font-size: 1.1rem; margin-bottom: 14px; }
 .steps p { margin: 0; color: var(--ink-soft); font-size: 0.97rem; }
+.steps a, .faq a { color: var(--bg2); font-weight: 700; }
 .pay { margin-top: 36px; text-align: center; }
 .pay__title { font-weight: 800; margin-bottom: 14px; }
 .pay__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
