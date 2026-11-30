@@ -30,6 +30,7 @@
       <nav class="nav__links" id="menu" aria-label="Secciones">
         <a href="#funciones">Funciones</a>
         <a href="#dueno">Dueño a distancia</a>
+        <a href="#privacidad">Privacidad</a>
         <a href="#precios">Precios</a>
         <a href="#comprar">Cómo comprar</a>
         <a href="#preguntas">Preguntas</a>
@@ -84,6 +85,23 @@
         <div><b>4</b><span>monedas con tasa del día</span></div>
         <div><b>Varios</b><span>equipos sincronizados</span></div>
         <div><b>15 días</b><span>de prueba gratis</span></div>
+      </div>
+    </section>
+
+    <!-- ============ PRIVACY ============ -->
+    <section class="section section--privacy" id="privacidad">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker">Privacidad</p>
+          <h2>🔒 Los datos de tu negocio son solo tuyos</h2>
+          <p>Tus ventas, tus precios y tus números no se publican en ningún sitio. Tú decides qué se comparte y con quién.</p>
+        </header>
+        <div class="grid grid--priv">
+          <article class="priv"><span class="priv__ic">📱</span><h3>Se guardan en tu equipo</h3><p>Toda la información vive en tu teléfono, tableta u ordenador. No la guardamos en servidores nuestros ni la vendemos.</p></article>
+          <article class="priv"><span class="priv__ic">🔐</span><h3>Cifrados de extremo a extremo</h3><p>Cuando sincronizas varios equipos por internet o usas el dueño a distancia, los datos viajan cifrados: ni nosotros podemos leerlos.</p></article>
+          <article class="priv"><span class="priv__ic">🤝</span><h3>Tú decides qué compartir</h3><p>Un recibo, un PDF o un Excel solo salen de la app cuando tú los envías por WhatsApp, Telegram o correo.</p></article>
+          <article class="priv"><span class="priv__ic">✨</span><h3>La IA, solo si la usas</h3><p>El analista con IA es opcional. Solo cuando le preguntas se envía el resumen de cifras necesario para responderte.</p></article>
+        </div>
       </div>
     </section>
 
@@ -308,7 +326,7 @@
           <details><summary>¿Me sirve para la ONAT?</summary><p>La app prepara el Registro de Ingresos y Gastos del mes y estima los tributos según tu régimen (TCP general, TCP simplificado o MIPYME), con PDF y Excel. Te recomendamos revisarlo con tu contador antes de declarar.</p></details>
           <details><summary>¿Qué pasa si se me rompe o me roban el teléfono?</summary><p>Haz copias de seguridad desde la app (se guardan en un archivo que puedes enviarte). En un teléfono nuevo restauras la copia y te pasamos la licencia al nuevo equipo.</p></details>
           <details><summary>¿Puedo usarla en varios teléfonos a la vez?</summary><p>Sí. Los equipos se sincronizan por wifi local o por internet. Cada equipo necesita su licencia; para varios equipos te hacemos precio.</p></details>
-          <details><summary>¿Mis datos están seguros?</summary><p>Tus datos se guardan en tu propio equipo, no en un servidor nuestro. La sincronización y el dueño a distancia van cifrados de extremo a extremo.</p></details>
+          <details><summary>¿Mis datos están seguros?</summary><p>Tus datos se guardan en tu propio equipo, no en un servidor nuestro, y no se publican en ningún sitio. La sincronización por internet y el dueño a distancia van cifrados de extremo a extremo. Los documentos solo salen de la app cuando tú los compartes, y la IA solo recibe las cifras necesarias cuando decides usarla.</p></details>
           <details><summary>¿Cómo recibo las actualizaciones?</summary><p>Llegan solas a la app y están incluidas en todos los planes.</p></details>
         </div>
       </div>
@@ -363,7 +381,7 @@
     // Reveal on scroll
     if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { rootMargin: "0px 0px -10% 0px" });
-      document.querySelectorAll(".feat, .plan, .steps li, .vs__col, .gallery figure, .split__art, .head").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+      document.querySelectorAll(".feat, .priv, .plan, .steps li, .vs__col, .gallery figure, .split__art, .head").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
     }
   </script>
 </body>
