@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CajaMaster POS · La caja de tu negocio en el teléfono</title>
+  <meta name="description" content="Punto de venta para negocios en Cuba: ventas, inventario, cierre de caja, IPV y Registro de Ingresos y Gastos. Funciona sin internet, en CUP, USD, EUR y MLC. Prueba gratis 15 días." />
+  <meta name="theme-color" content="#06231B" />
+  <meta property="og:title" content="CajaMaster POS · La caja de tu negocio en el teléfono" />
+  <meta property="og:description" content="Ventas, inventario, cierre de caja e IPV. Funciona sin internet. Prueba gratis 15 días." />
+  <meta property="og:image" content="img/og.jpg" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="preload" href="fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#funciones">Saltar al contenido</a>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="top">
+    <div class="wrap nav__in">
+      <a class="brand" href="#top" aria-label="CajaMaster, inicio">
+        <img src="img/logo.svg" alt="" width="36" height="36" />
+        <span>Caja<b>Master</b></span>
+      </a>
+      <nav class="nav__links" id="menu" aria-label="Secciones">
+        <a href="#funciones">Funciones</a>
+        <a href="#dueno">Dueño a distancia</a>
+        <a href="#precios">Precios</a>
+        <a href="#comprar">Cómo comprar</a>
+        <a href="#preguntas">Preguntas</a>
+      </nav>
+      <a class="btn btn--wa btn--sm nav__cta" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20CajaMaster" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+        <span>Escríbenos</span>
+      </a>
+      <button class="nav__burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="wrap hero__in">
+        <div class="hero__copy">
+          <p class="pill">🇨🇺 Hecha para negocios en Cuba</p>
+          <h1>La caja de tu negocio, <span class="gold">en tu teléfono</span>. Aunque no haya internet.</h1>
+          <p class="lead">
+            Vende, controla el inventario, cuadra la caja y saca el IPV y el Registro de Ingresos y Gastos en un par de toques.
+            En CUP, USD, EUR y MLC, con Transfermóvil y EnZona.
+          </p>
+          <div class="hero__cta">
+            <a class="btn btn--gold" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20probar%20CajaMaster%20gratis%2015%20d%C3%ADas" target="_blank" rel="noopener">Pruébala gratis 15 días</a>
+            <a class="btn btn--ghost" href="#precios">Ver precios</a>
+          </div>
+          <ul class="hero__checks">
+            <li>Sin tarjeta ni compromiso</li>
+            <li>Desde 1 250 CUP al mes</li>
+            <li>Soporte por WhatsApp</li>
+          </ul>
+        </div>
+        <div class="hero__art">
+          <div class="phone">
+            <img src="img/caja.webp" alt="Pantalla de venta de CajaMaster con productos y el total a cobrar" width="700" height="1515" fetchpriority="high" />
+          </div>
+          <div class="float float--a"><span>📶</span> Funciona sin internet</div>
+          <div class="float float--b"><span>💱</span> CUP · USD · EUR · MLC</div>
+          <div class="float float--c"><span>🧾</span> IPV y Registro para la ONAT</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STRIP ============ -->
+    <section class="strip" aria-label="Lo esencial">
+      <div class="wrap strip__in">
+        <div><b>100 %</b><span>sin internet</span></div>
+        <div><b>4</b><span>monedas con tasa del día</span></div>
+        <div><b>Varios</b><span>equipos sincronizados</span></div>
+        <div><b>15 días</b><span>de prueba gratis</span></div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section" id="funciones">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker">Funciones</p>
+          <h2>Todo lo que tu negocio necesita, sin libreta</h2>
+          <p>Pensada para cafeterías, restaurantes, tiendas, MIPYMES y trabajadores por cuenta propia.</p>
+        </header>
+        <div class="grid grid--feat">
+          <article class="feat"><span class="feat__ic">🛒</span><h3>Venta rápida</h3><p>Toca los productos, cobra y entrega el recibo por WhatsApp, Telegram, PDF o impresora.</p></article>
+          <article class="feat"><span class="feat__ic">📦</span><h3>Inventario al día</h3><p>Entradas, mermas y existencias en tiempo real. Te avisa cuando algo se está acabando.</p></article>
+          <article class="feat"><span class="feat__ic">💱</span><h3>Varias monedas</h3><p>Cobra en CUP, USD, EUR o MLC. Tasa manual o de elTOQUE; todo se guarda en CUP.</p></article>
+          <article class="feat"><span class="feat__ic">🔐</span><h3>Cierre de caja</h3><p>Cuadre de efectivo y transferencias, descuadre al momento e informe Z.</p></article>
+          <article class="feat"><span class="feat__ic">📒</span><h3>IPV y Registro de Ingresos y Gastos</h3><p>Anota tus gastos y obtén el registro del mes con los tributos estimados de tu régimen (TCP o MIPYME).</p></article>
+          <article class="feat"><span class="feat__ic">🔄</span><h3>Varios equipos</h3><p>Teléfonos, tabletas y ordenador sincronizados: lo que vende uno, lo ven todos.</p></article>
+          <article class="feat"><span class="feat__ic">👤</span><h3>Vendedores con PIN</h3><p>Cada uno entra con su clave y queda registrado quién vendió, anuló o cambió precios.</p></article>
+          <article class="feat"><span class="feat__ic">✨</span><h3>Analista con IA</h3><p>Te explica tus números, te sugiere ofertas y te lee el informe en voz alta.</p></article>
+          <article class="feat"><span class="feat__ic">🛵</span><h3>Mesas y envíos</h3><p>Cuentas abiertas por mesa o cliente y pedidos a domicilio con mensajeros.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OWNER ABROAD ============ -->
+    <section class="section section--dark" id="dueno">
+      <div class="wrap split">
+        <div class="split__copy">
+          <p class="kicker kicker--gold">Dueño a distancia</p>
+          <h2>Mira tu negocio desde cualquier país</h2>
+          <p>
+            Con un código privado ves desde tu teléfono o tu ordenador las ventas de hoy, del mes y del año,
+            los gastos, el resultado, lo que más se vende, cuándo vendes más y lo que se está acabando.
+          </p>
+          <ul class="ticks">
+            <li>Gráficos de 12 meses, formas de pago y categorías</li>
+            <li>Lo cobrado en cada moneda, sin convertir</li>
+            <li>Cifrado de extremo a extremo y solo de lectura</li>
+            <li>Funciona incluso detrás de cortafuegos de oficina</li>
+          </ul>
+          <p class="note">Incluido en todos los planes, sin pagar nada más.</p>
+        </div>
+        <div class="split__art split__art--duo">
+          <img class="shot shot--wide" src="img/dueno-desk.webp" alt="Panel del dueño en el ordenador con ventas de hoy, del mes y gráficos" width="1100" height="1002" loading="lazy" />
+          <div class="phone phone--sm">
+            <img src="img/dueno-movil.webp" alt="Panel del dueño en el móvil en modo oscuro" width="700" height="1337" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SHOWCASE ============ -->
+    <section class="section">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker">Así se ve</p>
+          <h2>Pantallas reales de la aplicación</h2>
+        </header>
+        <div class="gallery" role="list">
+          <figure role="listitem"><div class="phone phone--xs"><img src="img/cierre.webp" alt="Cierre de caja" width="700" height="1515" loading="lazy" /></div><figcaption>Cierre de caja</figcaption></figure>
+          <figure role="listitem"><div class="phone phone--xs"><img src="img/ipve.webp" alt="Informe IPV" width="700" height="1515" loading="lazy" /></div><figcaption>IPV del período</figcaption></figure>
+          <figure role="listitem"><div class="phone phone--xs"><img src="img/gastos.webp" alt="Registro de gastos" width="700" height="1515" loading="lazy" /></div><figcaption>Gastos del negocio</figcaption></figure>
+          <figure role="listitem"><div class="phone phone--xs"><img src="img/rig.webp" alt="Registro de Ingresos y Gastos" width="700" height="1515" loading="lazy" /></div><figcaption>Registro para la ONAT</figcaption></figure>
+          <figure role="listitem"><div class="phone phone--xs"><img src="img/ia.webp" alt="Analista con inteligencia artificial" width="700" height="1515" loading="lazy" /></div><figcaption>Analista con IA</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ANY DEVICE + VIDEO ============ -->
+    <section class="section section--cream">
+      <div class="wrap split split--rev">
+        <div class="split__copy">
+          <p class="kicker">En cualquier equipo</p>
+          <h2>Teléfono, tableta u ordenador</h2>
+          <p>
+            Instálala en Android o úsala en el navegador. En pantallas grandes se adapta con más columnas,
+            ideal para la barra de un restaurante o la oficina.
+          </p>
+          <div class="duo">
+            <img src="img/laptop.webp" alt="CajaMaster en un portátil sobre una mesa de madera" width="900" height="710" loading="lazy" />
+            <img src="img/tablet.webp" alt="CajaMaster en una tableta en una tienda" width="900" height="710" loading="lazy" />
+          </div>
+        </div>
+        <div class="video">
+          <video controls preload="none" playsinline poster="img/video-poster.webp" width="540" height="960">
+            <source src="video/cajamaster.mp4" type="video/mp4" />
+          </video>
+          <p class="video__cap">▶ Mira CajaMaster en 30 segundos</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BEFORE / AFTER ============ -->
+    <section class="section">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker">Por qué cambiar</p>
+          <h2>De la libreta a CajaMaster</h2>
+        </header>
+        <div class="vs">
+          <div class="vs__col vs__col--bad">
+            <h3>📓 Con libreta</h3>
+            <ul>
+              <li>Horas sumando al cerrar el día</li>
+              <li>No sabes cuánto ganas de verdad</li>
+              <li>Faltantes que nadie explica</li>
+              <li>El IPV y el registro, a mano y con errores</li>
+              <li>Si estás fuera, no ves nada</li>
+            </ul>
+          </div>
+          <div class="vs__col vs__col--good">
+            <h3>📱 Con CajaMaster</h3>
+            <ul>
+              <li>El cierre se hace solo, al centavo</li>
+              <li>Ganancia, gastos y resultado del mes al momento</li>
+              <li>Cada venta y anulación con nombre y hora</li>
+              <li>IPV y registro listos en PDF y Excel</li>
+              <li>Tu negocio en el móvil, estés donde estés</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PRICING ============ -->
+    <section class="section section--dark" id="precios">
+      <div class="wrap">
+        <header class="head head--light">
+          <p class="kicker kicker--gold">Precios</p>
+          <h2>Planes sencillos, al alcance de cualquier negocio</h2>
+          <p>Precio por equipo. Todas las funciones incluidas en todos los planes, también el dueño a distancia.</p>
+        </header>
+        <div class="plans">
+          <article class="plan">
+            <h3>Prueba</h3>
+            <p class="plan__price"><b>Gratis</b></p>
+            <p class="plan__sub">15 días completos</p>
+            <ul><li>Todas las funciones</li><li>Sin pagar nada</li><li>Te ayudamos a empezar</li></ul>
+            <a class="btn btn--ghost btn--block" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20la%20prueba%20gratis%20de%2015%20d%C3%ADas%20de%20CajaMaster" target="_blank" rel="noopener">Pedir prueba</a>
+          </article>
+          <article class="plan">
+            <h3>Mensual</h3>
+            <p class="plan__price"><b>2 000</b> CUP</p>
+            <p class="plan__sub">al mes · ≈ 2 USD</p>
+            <ul><li>Todas las funciones</li><li>Actualizaciones incluidas</li><li>Cancela cuando quieras</li></ul>
+            <a class="btn btn--ghost btn--block" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20el%20plan%20mensual%20de%20CajaMaster" target="_blank" rel="noopener">Elegir mensual</a>
+          </article>
+          <article class="plan">
+            <h3>6 meses</h3>
+            <p class="plan__price"><b>9 000</b> CUP</p>
+            <p class="plan__sub">1 500 CUP al mes · ahorras 25 %</p>
+            <ul><li>Todas las funciones</li><li>Actualizaciones incluidas</li><li>Soporte prioritario</li></ul>
+            <a class="btn btn--ghost btn--block" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20el%20plan%20de%206%20meses%20de%20CajaMaster" target="_blank" rel="noopener">Elegir 6 meses</a>
+          </article>
+          <article class="plan plan--best">
+            <p class="plan__tag">El más elegido</p>
+            <h3>Anual</h3>
+            <p class="plan__price"><b>15 000</b> CUP</p>
+            <p class="plan__sub">1 250 CUP al mes · ahorras 37 %</p>
+            <ul><li>Todas las funciones</li><li>Actualizaciones incluidas</li><li>Soporte prioritario</li><li>1 mes de CajaMaster IA de regalo</li></ul>
+            <a class="btn btn--gold btn--block" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20el%20plan%20anual%20de%20CajaMaster" target="_blank" rel="noopener">Elegir anual</a>
+          </article>
+          <article class="plan">
+            <h3>Para siempre</h3>
+            <p class="plan__price"><b>25 000</b> CUP</p>
+            <p class="plan__sub">pago único</p>
+            <ul><li>Licencia permanente</li><li>Actualizaciones incluidas</li><li>Sin pagos mensuales</li></ul>
+            <a class="btn btn--ghost btn--block" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20la%20licencia%20para%20siempre%20de%20CajaMaster" target="_blank" rel="noopener">Elegir para siempre</a>
+          </article>
+        </div>
+
+        <div class="addon">
+          <div class="addon__ic">✨</div>
+          <div class="addon__txt">
+            <h3>Extra: CajaMaster IA</h3>
+            <p>El analista con inteligencia artificial sin crear cuentas ni claves. <b>1 000 CUP/mes</b> (100 consultas) o <b>2 000 CUP/mes</b> (300 consultas).</p>
+          </div>
+          <a class="btn btn--ghost btn--sm" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20a%C3%B1adir%20CajaMaster%20IA" target="_blank" rel="noopener">Añadir IA</a>
+        </div>
+        <p class="fineprint">
+          Precios en pesos cubanos (CUP); la equivalencia en USD es orientativa. ¿Varios equipos o varios locales? Escríbenos y te hacemos precio.
+          Los precios pueden ajustarse según la tasa de cambio.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ HOW TO BUY ============ -->
+    <section class="section" id="comprar">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker">Cómo comprar</p>
+          <h2>Empiezas a vender hoy mismo</h2>
+        </header>
+        <ol class="steps">
+          <li><span class="steps__n">1</span><h3>Descarga la app</h3><p>Te mandamos el enlace de instalación para Android, o úsala en el navegador.</p></li>
+          <li><span class="steps__n">2</span><h3>Envíanos tu ID</h3><p>La app muestra el ID de tu equipo. Mándalo por WhatsApp o Telegram con el botón «Pedir licencia».</p></li>
+          <li><span class="steps__n">3</span><h3>Paga como prefieras</h3><p>Te pasamos los datos de pago del plan que elijas.</p></li>
+          <li><span class="steps__n">4</span><h3>Activa y vende</h3><p>Recibes tu licencia en minutos. Pégala en la app y listo.</p></li>
+        </ol>
+        <div class="pay">
+          <p class="pay__title">Formas de pago</p>
+          <div class="pay__chips">
+            <span class="chip">📲 Transfermóvil</span>
+            <span class="chip">💳 EnZona</span>
+            <span class="chip">🏦 Depósito a cuenta en Cuba</span>
+            <span class="chip">💵 Zelle</span>
+            <span class="chip">🌍 Remesa</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section section--cream" id="preguntas">
+      <div class="wrap wrap--narrow">
+        <header class="head">
+          <p class="kicker">Preguntas frecuentes</p>
+          <h2>Lo que más nos preguntan</h2>
+        </header>
+        <div class="faq">
+          <details><summary>¿De verdad funciona sin internet?</summary><p>Sí. Vender, cobrar, el inventario, el cierre y los informes funcionan sin conexión. Internet solo hace falta para sincronizar varios equipos por la nube, ver el negocio a distancia, actualizar las tasas de elTOQUE o usar la IA.</p></details>
+          <details><summary>¿En qué teléfonos funciona?</summary><p>En teléfonos y tabletas Android, y en cualquier navegador moderno de ordenador, iPhone o iPad.</p></details>
+          <details><summary>¿Me sirve para la ONAT?</summary><p>La app prepara el Registro de Ingresos y Gastos del mes y estima los tributos según tu régimen (TCP general, TCP simplificado o MIPYME), con PDF y Excel. Te recomendamos revisarlo con tu contador antes de declarar.</p></details>
+          <details><summary>¿Qué pasa si se me rompe o me roban el teléfono?</summary><p>Haz copias de seguridad desde la app (se guardan en un archivo que puedes enviarte). En un teléfono nuevo restauras la copia y te pasamos la licencia al nuevo equipo.</p></details>
+          <details><summary>¿Puedo usarla en varios teléfonos a la vez?</summary><p>Sí. Los equipos se sincronizan por wifi local o por internet. Cada equipo necesita su licencia; para varios equipos te hacemos precio.</p></details>
+          <details><summary>¿Mis datos están seguros?</summary><p>Tus datos se guardan en tu propio equipo, no en un servidor nuestro. La sincronización y el dueño a distancia van cifrados de extremo a extremo.</p></details>
+          <details><summary>¿Cómo recibo las actualizaciones?</summary><p>Llegan solas a la app y están incluidas en todos los planes.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FINAL CTA ============ -->
+    <section class="cta" style="--bg: url('img/fachada.webp')">
+      <div class="wrap cta__in">
+        <h2>Prueba CajaMaster gratis durante 15 días</h2>
+        <p>Escríbenos y en unos minutos tienes la app funcionando en tu negocio.</p>
+        <div class="hero__cta hero__cta--center">
+          <a class="btn btn--wa" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20probar%20CajaMaster%20gratis%2015%20d%C3%ADas" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn btn--tg" href="https://t.me/+32488249002" target="_blank" rel="noopener">Telegram</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <div>
+        <a class="brand brand--light" href="#top"><img src="img/logo.svg" alt="" width="32" height="32" /><span>Caja<b>Master</b></span></a>
+        <p>Punto de venta y gestión para negocios en Cuba.</p>
+      </div>
+      <div>
+        <p class="foot__h">Contacto</p>
+        <p>WhatsApp y Telegram: <a href="https://wa.me/32488249002">+32 488 24 90 02</a></p>
+      </div>
+      <div>
+        <p class="foot__h">Legal</p>
+        <p>Los tributos que calcula la app son una estimación orientativa y no sustituyen el asesoramiento de un contador ni de la ONAT.</p>
+      </div>
+    </div>
+    <p class="foot__copy">© 2026 CajaMaster POS</p>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/32488249002?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20CajaMaster" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+  </a>
+
+  <script>
+    // Mobile menu
+    const b = document.querySelector(".nav__burger"), m = document.getElementById("menu");
+    b.addEventListener("click", () => {
+      const open = document.body.classList.toggle("menu-open");
+      b.setAttribute("aria-expanded", open);
+    });
+    m.addEventListener("click", (e) => {
+      if (e.target.tagName === "A") { document.body.classList.remove("menu-open"); b.setAttribute("aria-expanded", "false"); }
+    });
+    // Reveal on scroll
+    if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { rootMargin: "0px 0px -10% 0px" });
+      document.querySelectorAll(".feat, .plan, .steps li, .vs__col, .gallery figure, .split__art, .head").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    }
+  </script>
+</body>
+</html>
