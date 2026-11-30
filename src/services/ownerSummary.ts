@@ -23,6 +23,16 @@ export interface OwnerSummary {
   inventory: { units: number; cost: number; value: number };
   openTables: { count: number; amount: number };
   lastSaleAt: number | null;
+  // --- long-term statistics (optional: older shop versions don't send them) ---
+  /** Last 12 months, oldest first. ym = "YYYY-MM". */
+  months?: { ym: string; sales: number; expenses: number; profit: number; tickets: number }[];
+  /** This month, by how customers paid (CUP). */
+  payMonth?: { cash: number; transfermovil: number; enzona: number; transfer: number };
+  /** This month, sales by product category (top 5 + «Otras»). */
+  catMonth?: { name: string; sales: number }[];
+  /** Last 90 days: sales by weekday (0 = Monday) and by hour of the day. */
+  weekday?: number[];
+  hours?: number[];
 }
 
 interface PeriodBlock {
@@ -56,7 +66,7 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
 
   const todays = sales.filter((s) => s.ts >= startOfDay.getTime());
   const weeks = sales.filter((s) => s.ts >= startWeek.getTime());
-  const months = sales.filter((s) => s.ts >= startMonth.getTime());
+  const monthSales = sales.filter((s) => s.ts >= startMonth.getTime());
 
   const rig = buildRigMonth(state, now.getFullYear(), now.getMonth(), getRigSettings());
   const todayRig = rig.days.find((d) => d.date === today);
@@ -73,7 +83,7 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
   }
 
   const prodMap = new Map<string, { name: string; emoji?: string; qty: number; unit: string; revenue: number }>();
-  for (const s of months) for (const it of s.items) {
+  for (const s of monthSales) for (const it of s.items) {
     const cur = prodMap.get(it.productId) || { name: it.name, emoji: it.emoji, qty: 0, unit: it.unit, revenue: 0 };
     cur.qty += Number(it.qty) || 0;
     cur.revenue += (Number(it.price) || 0) * (Number(it.qty) || 0);
@@ -106,8 +116,56 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
   );
   const open = (state.openAccounts || []).filter((a) => (a.items || []).length > 0);
   const openAmount = open.reduce((a, acc) => a + (acc.items || []).reduce((b: number, it: any) => b + (Number(it.price) || 0) * (Number(it.qty) || 0), 0), 0);
+  // ---- long-term statistics ----
+  const settings = getRigSettings();
+  const months: NonNullable<OwnerSummary["months"]> = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const r = i === 0 ? rig : buildRigMonth(state, d.getFullYear(), d.getMonth(), settings);
+    months.push({
+      ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      sales: roundCurrency(r.totalIngresos),
+      expenses: roundCurrency(r.totalGastos),
+      profit: roundCurrency(r.utilidad),
+      tickets: r.totalTickets,
+    });
+  }
+  const payMonth = { cash: 0, transfermovil: 0, enzona: 0, transfer: 0 };
+  for (const s of monthSales) {
+    const t = Number(s.total) || 0;
+    const c = cashPart(s);
+    payMonth.cash += c;
+    const rest = t - c;
+    if (s.paymentMethod === "enzona") payMonth.enzona += rest;
+    else if (s.paymentMethod === "transfer") payMonth.transfer += rest;
+    else payMonth.transfermovil += rest; // transfermovil and the non-cash part of mixed payments
+  }
+  (Object.keys(payMonth) as (keyof typeof payMonth)[]).forEach((k) => (payMonth[k] = roundCurrency(payMonth[k])));
+
+  const catOf = new Map((state.products || []).map((p) => [p.id, p.category || "Sin categoría"]));
+  const catMap = new Map<string, number>();
+  for (const s of monthSales) for (const it of s.items) {
+    const c = catOf.get(it.productId) || "Sin categoría";
+    catMap.set(c, (catMap.get(c) || 0) + (Number(it.price) || 0) * (Number(it.qty) || 0));
+  }
+  const cats = [...catMap.entries()].sort((a, b) => b[1] - a[1]);
+  const catMonth = cats.slice(0, 5).map(([name, v]) => ({ name, sales: roundCurrency(v) }));
+  const otherCats = cats.slice(5).reduce((a, [, v]) => a + v, 0);
+  if (otherCats > 0) catMonth.push({ name: "Otras", sales: roundCurrency(otherCats) });
+
+  const since90 = new Date(startOfDay); since90.setDate(since90.getDate() - 89);
+  const weekday = [0, 0, 0, 0, 0, 0, 0];
+  const hours = new Array(24).fill(0);
+  for (const s of sales) {
+    if (s.ts < since90.getTime()) continue;
+    const d = new Date(s.ts);
+    const t = Number(s.total) || 0;
+    weekday[(d.getDay() + 6) % 7] += t;
+    hours[d.getHours()] += t;
+  }
+
   const tb = block(todays);
-  const mb = block(months);
+  const mb = block(monthSales);
 
   return {
     v: 1,
@@ -132,6 +190,11 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
       : null,
     inventory: { units: inv.units, cost: roundCurrency(inv.cost), value: roundCurrency(inv.value) },
     openTables: { count: open.length, amount: roundCurrency(openAmount) },
-    lastSaleAt: sales.length ? Math.max(...sales.map((s) => s.ts)) : null,
+    lastSaleAt: sales.length ? sales.reduce((m, s) => Math.max(m, s.ts), 0) : null,
+    months,
+    payMonth,
+    catMonth,
+    weekday: weekday.map(roundCurrency),
+    hours: hours.map(roundCurrency),
   };
 }

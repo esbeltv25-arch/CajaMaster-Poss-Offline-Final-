@@ -841,3 +841,15 @@ html.dark .bg-emerald-600:not(.keep-light) {
   .cm-safe-top { padding-top: 1rem; }
   .cm-safe-bottom { padding-bottom: 1rem; }
 }
+
+/* «Dueño a distancia» charts: categorical slots (validated palette, light and dark steps) */
+.owner-viz {
+  --viz-surface: #ffffff;
+  --viz-grid: #e2e8f0;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #6a4ce2;
+}
+html.dark .owner-viz, body.dark-mode .owner-viz {
+  --viz-surface: var(--color-bg, #0f172a);
+  --viz-grid: rgba(255, 255, 255, 0.1);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #9887ef;
+}

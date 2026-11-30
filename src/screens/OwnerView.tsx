@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import type { OwnerSummary } from "../services/ownerSummary";
+import { OwnerCharts } from "../components/OwnerCharts";
 import {
   watchBusiness,
   isValidOwnerCode,
@@ -181,6 +182,8 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
               <span>Importes en CUP</span>
             </div>
           </Card>
+
+          <OwnerCharts s={s} />
 
           <div className="grid sm:grid-cols-2 gap-3">
             <Card title="🏆 Lo más vendido del mes">
