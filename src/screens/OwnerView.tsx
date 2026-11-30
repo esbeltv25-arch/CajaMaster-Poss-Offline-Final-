@@ -150,6 +150,15 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
               Estos datos tienen más de 2 horas. El teléfono de la tienda puede estar sin internet o apagado; se actualizarán en cuanto se conecte.
             </div>
           )}
+          <div className="rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-[11px] leading-snug p-2.5" id="owner-currency-note">
+            💱 Todas las cifras están en <b>pesos cubanos (CUP)</b>; lo cobrado en otra moneda se pasa a CUP con la tasa del momento de la venta.
+            {r > 0 && (
+              <>
+                {" "}«≈ USD» es solo una equivalencia a la tasa de hoy del negocio: <b>1 USD = {money(r)} CUP</b>.
+              </>
+            )}
+          </div>
+
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Kpi id="owner-today-sales" label="Ventas de hoy" value={money(s.today.sales)} sub={`${s.today.tickets} tickets${usd(s.today.sales)}`} tone="emerald" />
             <Kpi label="Ganancia bruta hoy" value={money(s.today.sales - s.today.cogs)} sub="ventas − costo" />
@@ -163,6 +172,8 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
             <Kpi label={`Gastos ${s.month.label}`} value={money(s.month.expenses)} sub="del mes" tone="rose" />
             <Kpi id="owner-month-profit" label="Resultado del mes" value={money(s.month.profit)} sub={`Impuestos estimados: ${money(s.month.taxes)}`} tone={s.month.profit >= 0 ? "emerald" : "rose"} />
           </section>
+
+          {s.currencies && <CurrencyCard c={s.currencies} monthLabel={s.month.label} />}
 
           <Card title="📊 Últimos 14 días">
             <div className="flex items-end gap-1 h-28">
@@ -259,3 +270,35 @@ const Row: FC<{ left: string; mid?: string; right: string; warn?: boolean }> = (
 }
 
 const Empty = ({ text = "Sin datos todavía" }: { text?: string }) => <div className="text-xs text-slate-400">{text}</div>;
+
+const CUR_NAMES: Record<string, string> = { CUP: "Pesos cubanos", USD: "Dólares", EUR: "Euros", MLC: "MLC" };
+
+/** What actually came in, in each currency (not converted). */
+function CurrencyCard({ c, monthLabel }: { c: NonNullable<OwnerSummary["currencies"]>; monthLabel: string }) {
+  const codes = [...new Set([...Object.keys(c.month), ...Object.keys(c.today)])].sort((a, b) => (a === "CUP" ? -1 : b === "CUP" ? 1 : a.localeCompare(b)));
+  const fmt = (n: number | undefined, code: string) =>
+    n ? `${(code === "CUP" ? Math.round(n) : n).toLocaleString("en-US", { maximumFractionDigits: code === "CUP" ? 0 : 2 }).replace(/,/g, " ")} ${code}` : "—";
+  return (
+    <Card title="💱 Cobrado por moneda">
+      {codes.length === 0 ? (
+        <Empty text="Sin cobros este mes" />
+      ) : (
+        <div className="text-xs" id="owner-currencies">
+          <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Moneda</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 text-right">Hoy</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 text-right">{monthLabel}</span>
+            {codes.map((code) => (
+              <div key={code} className="contents">
+                <span className="truncate">{CUR_NAMES[code] || code}</span>
+                <span className="font-bold text-right">{fmt(c.today[code], code)}</span>
+                <span className="font-bold text-right">{fmt(c.month[code], code)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-[10px] text-slate-500 mt-2">Lo que entró realmente en cada moneda, sin convertir.</p>
+        </div>
+      )}
+    </Card>
+  );
+}

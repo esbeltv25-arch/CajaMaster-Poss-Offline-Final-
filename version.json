@@ -1,9 +1,9 @@
 {
-  "version": "1.5.7",
-  "versionCode": 1270,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.7.zip",
+  "version": "1.5.8",
+  "versionCode": 1280,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.8.zip",
   "mandatory": false,
-  "changelog": "Dueño a distancia con estadísticas: ventas y gastos de los últimos 12 meses, gráficos de tarta de cómo te pagan y de ventas por categoría, y los días y horas en que más vendes.",
+  "changelog": "Dueño a distancia: se aclara que las cifras están en CUP y que «≈ USD» es una equivalencia a la tasa de hoy (se muestra la tasa). Nuevo bloque «Cobrado por moneda» con lo que entró realmente en cada moneda, hoy y en el mes.",
   "releaseDate": "2026-11-30",
   "minNativeVersionCode": 1000
 }
