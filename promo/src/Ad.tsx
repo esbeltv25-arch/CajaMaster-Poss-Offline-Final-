@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing } from "remotion";
 import timeline from "./ad-timeline.json";
-import { C, FONT, Rich, Phone, Tap, Chip, WifiOff, ContactPill } from "./Promo";
+import { C, FONT, Rich, Phone, Tap, Chip, WifiOff, ContactPill, WebPill } from "./Promo";
 
 /**
  * Advertisement v2: Nano Banana scenes (with the real app composited on the
@@ -290,6 +290,7 @@ export const Cta: React.FC = () => {
         <div style={{ marginTop: 70, display: "flex", flexDirection: "column", gap: 34, alignItems: "center" }}>
           <ContactPill kind="wa" delay={14} />
           <ContactPill kind="tg" delay={22} />
+          <WebPill delay={30} />
         </div>
         <div
           style={{

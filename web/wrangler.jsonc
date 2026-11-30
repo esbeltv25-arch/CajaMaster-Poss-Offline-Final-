@@ -5,6 +5,11 @@
   "compatibility_date": "2026-11-01",
   // No public per-version preview addresses
   "preview_urls": false,
+  // Own domain (bought in this Cloudflare account): attached automatically on deploy
+  "routes": [
+    { "pattern": "cajamasterpos.com", "custom_domain": true },
+    { "pattern": "www.cajamasterpos.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "."
   }
