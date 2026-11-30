@@ -756,6 +756,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "Ve: ventas de hoy, la semana y el mes, ganancia, efectivo y transferencias, gastos, resultado e impuestos estimados del mes, gráfico de 14 días, lo más vendido, vendedores, productos por acabarse, último cierre con descuadre e inventario valorado.",
           "El teléfono de la tienda envía el resumen cuando tiene internet: al hacer cambios, cada 5 minutos y cuando el dueño toca «Actualizar». Si estuvo sin internet, el dueño ve el último resumen y la hora en que se envió.",
+          "Funciona también en redes con cortafuegos (oficinas, hoteles): si la conexión directa está bloqueada, a los pocos segundos la app usa una conexión alternativa por la web y arriba pone «conexión alternativa».",
           "El resumen va cifrado de extremo a extremo con el código: nadie más puede leerlo. No se envían clientes, PIN ni la licencia.",
           "Si alguien más consiguió el código, toca «Código nuevo»: el anterior deja de funcionar.",
         ],
