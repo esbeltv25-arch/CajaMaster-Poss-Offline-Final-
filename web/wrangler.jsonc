@@ -1,0 +1,9 @@
+// Cloudflare Workers (static assets): the customer website in this folder.
+// The name must match the project created in the Cloudflare dashboard.
+{
+  "name": "cajamaster-poss-offline-final",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "."
+  }
+}
