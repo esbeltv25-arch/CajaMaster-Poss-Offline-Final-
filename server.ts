@@ -7,6 +7,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { handleAiRelay, RELAY_CORS_HEADERS } from "./src/relay/aiRelayCore";
+import { ownerGet, ownerPost, OWNER_CORS_HEADERS } from "./src/relay/ownerRelayCore";
 
 interface ServerSaleRecord {
   id: string;
@@ -314,6 +315,19 @@ async function startServer() {
   app.post("/api/ai/chat", async (req: Request, res: Response) => {
     const r = await handleAiRelay(req.body || {}, process.env);
     res.set(RELAY_CORS_HEADERS).status(r.status).json(r.body);
+  });
+
+  // «Dueño a distancia» over HTTPS (same handler as api/owner.ts on Vercel)
+  app.options("/api/owner", (_req: Request, res: Response) => {
+    res.set(OWNER_CORS_HEADERS).status(204).end();
+  });
+  app.get("/api/owner", async (req: Request, res: Response) => {
+    const r = await ownerGet(String(req.query.tag || ""), process.env);
+    res.set(OWNER_CORS_HEADERS).status(r.status).json(r.body);
+  });
+  app.post("/api/owner", async (req: Request, res: Response) => {
+    const r = await ownerPost(req.body || {}, process.env);
+    res.set(OWNER_CORS_HEADERS).status(r.status).json(r.body);
   });
 
   app.get("/api/health", (_req: Request, res: Response) => {

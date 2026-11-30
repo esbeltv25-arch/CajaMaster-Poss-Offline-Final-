@@ -14,6 +14,8 @@ import { getRoomCrypto, sealMessage, openMessage, type RoomCrypto } from "./sync
 import { randomBytes } from "@noble/ciphers/webcrypto";
 import { buildOwnerSummary, type OwnerSummary } from "./ownerSummary";
 import { getState, subscribeStore } from "../store";
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { DEFAULT_AI_RELAY_URL } from "./aiProvider";
 
 const BROKER = "wss://broker.hivemq.com:8884/mqtt";
 const SETTINGS_KEY = "cajamaster_owner_remote_v1";
@@ -68,6 +70,39 @@ export function ownerLink(code: string, base = "https://cajamaster-poss-offline-
   return `${base}?dueno#${normalizeOwnerCode(code)}`;
 }
 
+// ---------------------------------------------------------------------------
+// HTTPS fallback (/api/owner on our own site, port 443) for networks that block the MQTT port
+// ---------------------------------------------------------------------------
+function relayBase(): string {
+  if (Capacitor.isNativePlatform() || typeof window === "undefined" || !/^https?:$/.test(window.location.protocol)) return DEFAULT_AI_RELAY_URL;
+  return window.location.origin;
+}
+
+async function http(method: "GET" | "POST", query: string, body?: unknown): Promise<any> {
+  const url = `${relayBase()}/api/owner${query}`;
+  if (Capacitor.isNativePlatform()) {
+    const r = await CapacitorHttp.request({ method, url, headers: { "Content-Type": "application/json" }, data: body, connectTimeout: 12000, readTimeout: 15000 });
+    if (r.status >= 300) throw new Error(`HTTP ${r.status}`);
+    return typeof r.data === "string" ? JSON.parse(r.data || "null") : r.data;
+  }
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+const httpGetBox = (tag: string) => http("GET", `?tag=${tag}`).then((r) => (r && r.box) || null);
+const httpPost = (tag: string, kind: "summary" | "request" | "clear", box?: unknown) => http("POST", "", { tag, kind, box });
+
+/** How long to wait for the direct (MQTT) connection before also using HTTPS. */
+const DIRECT_WAIT_MS = 8000;
+const HTTP_MIN_GAP_MS = 30000;
+
 const topics = (rc: RoomCrypto) => ({ data: `cajamaster/owner/${rc.tag}`, req: `cajamaster/owner/${rc.tag}/req` });
 
 // ---------------------------------------------------------------------------
@@ -106,6 +141,7 @@ async function clearRetained(code: string) {
   if (!code) return;
   try {
     const rc = await getRoomCrypto(code);
+    void httpPost(rc.tag, "clear").catch(() => undefined);
     const c = mqtt.connect(BROKER, { clientId: `cmo_c_${Math.random().toString(36).slice(2, 10)}`, clean: true, connectTimeout: 7000 });
     c.on("connect", () => c.publish(topics(rc).data, "", { qos: 1, retain: true }, () => c.end(true)));
     setTimeout(() => c.end(true), 9000);
@@ -133,12 +169,23 @@ export async function startOwnerPublisher(): Promise<void> {
   });
   let timer: number | undefined;
   let periodic: number | undefined;
+  let lastHttp = 0;
+  const startedAt = Date.now();
   const publish = () => {
-    if (!client.connected) return;
     try {
-      const summary = buildOwnerSummary(getState());
-      client.publish(t.data, JSON.stringify(sealMessage(rc, summary)), { qos: 1, retain: true });
-      saveSettings({ ...getOwnerRemoteSettings(), lastPublishedAt: Date.now() });
+      const box = sealMessage(rc, buildOwnerSummary(getState()));
+      const ok = () => saveSettings({ ...getOwnerRemoteSettings(), lastPublishedAt: Date.now() });
+      if (client.connected) {
+        client.publish(t.data, JSON.stringify(box), { qos: 1, retain: true }, (err) => !err && ok());
+        return;
+      }
+      // Direct connection blocked or down: send it over HTTPS instead (at most every 30 s;
+      // a change that comes sooner is sent when that time is up, not dropped)
+      if (Date.now() - startedAt < DIRECT_WAIT_MS || !navigator.onLine) return;
+      const wait = HTTP_MIN_GAP_MS - (Date.now() - lastHttp);
+      if (wait > 0) return schedule(wait + 200);
+      lastHttp = Date.now();
+      httpPost(rc.tag, "summary", box).then(ok, (e) => console.warn("[DUEÑO] Envío por HTTPS falló", e));
     } catch (e) {
       console.warn("[DUEÑO] No se pudo publicar el resumen", e);
     }
@@ -163,6 +210,7 @@ export async function startOwnerPublisher(): Promise<void> {
     if (msg && msg.type === "owner:request") schedule(500);
   });
   const unsub = subscribeStore(() => schedule());
+  const firstFallback = window.setTimeout(() => !client.connected && publish(), DIRECT_WAIT_MS + 500);
   periodic = window.setInterval(publish, 5 * 60 * 1000);
   const onVisible = () => document.visibilityState === "visible" && schedule(1500);
   document.addEventListener("visibilitychange", onVisible);
@@ -170,6 +218,7 @@ export async function startOwnerPublisher(): Promise<void> {
     client,
     stop: () => {
       window.clearTimeout(timer);
+      window.clearTimeout(firstFallback);
       window.clearInterval(periodic);
       unsub();
       document.removeEventListener("visibilitychange", onVisible);
@@ -181,7 +230,8 @@ export async function startOwnerPublisher(): Promise<void> {
 // ---------------------------------------------------------------------------
 // Owner side (viewer)
 // ---------------------------------------------------------------------------
-export type ViewerStatus = "connecting" | "waiting" | "ok" | "error";
+/** connecting · waiting (connected, no data yet) · ok · relay (using the HTTPS route) · error (nothing works) */
+export type ViewerStatus = "connecting" | "waiting" | "ok" | "relay" | "error";
 
 export function getSavedViewCode(): string {
   try {
@@ -209,35 +259,84 @@ export async function watchBusiness(
   onStatus("connecting");
   const rc = await getRoomCrypto(normalizeOwnerCode(code));
   const t = topics(rc);
+  let stopped = false;
+  let newest = 0;
+  let got = false;
+  let viaHttp = false;
+  let httpFails = 0;
+  const accept = (box: unknown) => {
+    const s = openMessage(rc, box);
+    if (!s || s.v !== 1 || s.generatedAt < newest) return false;
+    newest = s.generatedAt;
+    got = true;
+    onSummary(s as OwnerSummary);
+    onStatus(viaHttp && !client.connected ? "relay" : "ok");
+    return true;
+  };
+
   const client = mqtt.connect(BROKER, {
     clientId: `cmo_v_${Math.random().toString(36).slice(2, 10)}`,
     clean: true,
     connectTimeout: 8000,
     reconnectPeriod: 10000,
   });
-  const refresh = () => {
-    if (client.connected) client.publish(t.req, JSON.stringify(sealMessage(rc, { type: "owner:request", at: Date.now() })), { qos: 0 });
-  };
-  let got = false;
   client.on("connect", () => {
     client.subscribe(t.data, { qos: 1 }, () => {
       if (!got) onStatus("waiting");
-      refresh();
+      client.publish(t.req, JSON.stringify(sealMessage(rc, { type: "owner:request", at: Date.now() })), { qos: 0 });
     });
   });
   client.on("message", (topic, payload) => {
     if (topic !== t.data || !payload.length) return;
     try {
-      const s = openMessage(rc, JSON.parse(payload.toString()));
-      if (s && s.v === 1) {
-        got = true;
-        onSummary(s as OwnerSummary);
-        onStatus("ok");
-      }
+      accept(JSON.parse(payload.toString()));
     } catch {
       /* not ours */
     }
   });
-  client.on("error", () => onStatus("error"));
-  return { stop: () => client.end(true), refresh };
+
+  // HTTPS route: used when the direct connection does not work (e.g. a company firewall)
+  const poll = async () => {
+    if (stopped || client.connected) return;
+    try {
+      const box = await httpGetBox(rc.tag);
+      httpFails = 0;
+      if (stopped) return;
+      if (!box || !accept(box)) {
+        if (!got) onStatus("waiting");
+      }
+    } catch {
+      httpFails++;
+      if (!got && httpFails >= 2) onStatus("error");
+    }
+  };
+  const startHttp = () => {
+    if (stopped || client.connected || viaHttp) return;
+    viaHttp = true;
+    onStatus(got ? "relay" : "connecting");
+    void poll();
+  };
+  const fallbackTimer = setTimeout(startHttp, DIRECT_WAIT_MS);
+  const pollTimer = setInterval(() => viaHttp && void poll(), 30000);
+
+  const refresh = () => {
+    if (client.connected) {
+      client.publish(t.req, JSON.stringify(sealMessage(rc, { type: "owner:request", at: Date.now() })), { qos: 0 });
+      return;
+    }
+    startHttp();
+    void httpPost(rc.tag, "request", sealMessage(rc, { type: "owner:request", at: Date.now() })).catch(() => undefined);
+    void poll();
+    setTimeout(() => void poll(), 5000);
+  };
+
+  return {
+    stop: () => {
+      stopped = true;
+      clearTimeout(fallbackTimer);
+      clearInterval(pollTimer);
+      client.end(true);
+    },
+    refresh,
+  };
 }

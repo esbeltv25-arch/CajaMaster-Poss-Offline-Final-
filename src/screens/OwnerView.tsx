@@ -109,7 +109,7 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
             <div className="text-[11px] uppercase tracking-widest text-amber-300 font-bold">🌎 Dueño a distancia · solo lectura</div>
             <h1 className="text-xl font-black truncate" id="owner-business">{s ? s.business : "Conectando…"}</h1>
             <div className={`text-xs ${stale ? "text-rose-300" : "text-slate-400"}`} id="owner-updated">
-              {s ? `Actualizado ${ago(s.generatedAt, now)} (${fmtTime(s.generatedAt)})` : status === "waiting" ? "Esperando datos del negocio…" : status === "error" ? "Sin conexión, reintentando…" : "Conectando…"}
+              {s ? `Actualizado ${ago(s.generatedAt, now)} (${fmtTime(s.generatedAt)})${status === "relay" ? " · conexión alternativa" : ""}` : status === "waiting" ? "Esperando datos del negocio…" : status === "error" ? "Sin conexión, reintentando…" : "Conectando…"}
             </div>
           </div>
           <div className="flex flex-col gap-1.5 shrink-0">
@@ -137,7 +137,9 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
           <p>
             {status === "waiting"
               ? "Todavía no hay datos. El teléfono de la tienda debe tener activado «Dueño a distancia» y haberse conectado a internet al menos una vez."
-              : "Conectando con el negocio…"}
+              : status === "error"
+              ? "No se puede conectar. Revisa la conexión a internet de este equipo; seguimos intentándolo."
+              : "Conectando con el negocio… (si tu red bloquea la conexión directa, en unos segundos se usa una alternativa)"}
           </p>
         </div>
       ) : (
