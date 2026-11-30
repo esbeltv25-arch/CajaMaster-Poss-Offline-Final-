@@ -755,6 +755,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         bullets: [
           "Ve: ventas de hoy, la semana y el mes, ganancia, efectivo y transferencias, gastos, resultado e impuestos estimados del mes, gráfico de 14 días, lo más vendido, vendedores, productos por acabarse, último cierre con descuadre e inventario valorado.",
+          "Monedas: todas las cifras están en pesos cubanos (CUP); lo cobrado en USD, EUR o MLC se pasa a CUP con la tasa del momento de cada venta. El «≈ USD» que aparece debajo es solo una equivalencia a la tasa de hoy del negocio, y la pantalla dice cuál es (por ejemplo, 1 USD = 410 CUP).",
+          "«Cobrado por moneda»: lo que entró realmente en cada moneda, sin convertir, hoy y en el mes (por ejemplo, 280 000 CUP y 50 USD).",
           "Estadísticas: ventas y gastos de los últimos 12 meses (toca un mes para ver ventas, gastos, resultado, ticket medio y cuánto subió o bajó respecto al mes anterior), gráficos de tarta de cómo te pagan y de ventas por categoría del mes, y en qué días de la semana y a qué horas vendes más (últimos 90 días).",
           "El teléfono de la tienda envía el resumen cuando tiene internet: al hacer cambios, cada 5 minutos y cuando el dueño toca «Actualizar». Si estuvo sin internet, el dueño ve el último resumen y la hora en que se envió.",
           "Funciona también en redes con cortafuegos (oficinas, hoteles): si la conexión directa está bloqueada, a los pocos segundos la app usa una conexión alternativa por la web y arriba pone «conexión alternativa».",

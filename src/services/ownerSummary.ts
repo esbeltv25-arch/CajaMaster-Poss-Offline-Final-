@@ -33,6 +33,8 @@ export interface OwnerSummary {
   /** Last 90 days: sales by weekday (0 = Monday) and by hour of the day. */
   weekday?: number[];
   hours?: number[];
+  /** What was actually collected in each currency (amounts in that currency, not converted). */
+  currencies?: { today: Record<string, number>; month: Record<string, number> };
 }
 
 interface PeriodBlock {
@@ -164,6 +166,19 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
     hours[d.getHours()] += t;
   }
 
+  // Amount collected in each currency as charged (a USD sale counts as its USD amount)
+  const byCurrency = (list: Sale[]) => {
+    const out: Record<string, number> = {};
+    for (const s of list) {
+      const cur = s.currency || "CUP";
+      const rate = cur === "CUP" ? 1 : Number(s.exchangeRate) || Number((state.rates as any)?.[cur]) || 0;
+      const amount = cur === "CUP" ? Number(s.total) || 0 : rate > 0 ? (Number(s.total) || 0) / rate : 0;
+      out[cur] = (out[cur] || 0) + amount;
+    }
+    for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 100) / 100;
+    return out;
+  };
+
   const tb = block(todays);
   const mb = block(monthSales);
 
@@ -196,5 +211,6 @@ export function buildOwnerSummary(state: AppState, now = new Date()): OwnerSumma
     catMonth,
     weekday: weekday.map(roundCurrency),
     hours: hours.map(roundCurrency),
+    currencies: { today: byCurrency(todays), month: byCurrency(monthSales) },
   };
 }
