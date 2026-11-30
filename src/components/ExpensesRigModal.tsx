@@ -34,6 +34,9 @@ const emptyDraft = (): Draft => ({
 });
 
 /** Gastos del negocio + Registro de Ingresos y Gastos (RIG) del mes. */
+/** Annual income reference for self-employed (TCP); above it the activity may have to change regime or become a MIPYME. */
+const TCP_ANNUAL_THRESHOLD = 500000;
+
 export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: () => void; initialTab?: "gastos" | "rig" }) {
   const state = useStore();
   const now = new Date();
@@ -47,6 +50,14 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   const [showTaxSettings, setShowTaxSettings] = useState(false);
   const settings = getRigSettings();
   const rig = useMemo(() => buildRigMonth(state, ym.y, ym.m, settings), [state, ym, settings]);
+  // Income accumulated in the year up to the month shown (for the TCP annual threshold)
+  const yearIncome = useMemo(() => {
+    const from = new Date(ym.y, 0, 1).getTime();
+    const to = new Date(ym.y, ym.m + 1, 1).getTime();
+    return (state.sales || [])
+      .filter((s) => s.ts >= from && s.ts < to && s.paymentStatus !== "CANCELADO" && s.paymentStatus !== "FALLIDO")
+      .reduce((a, s) => a + (Number(s.total) || 0), 0);
+  }, [state.sales, ym]);
   const businessName = state.business?.name || "Mi negocio";
   const fmt = (v: number) => formatCurrency(v, "CUP", state.rates);
 
@@ -360,6 +371,31 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                     : `La ONAT pide respaldar al menos el 80 % de los gastos. Te faltan comprobantes de ${fmt(rig.withoutReceipt)}.`}
                 </p>
               )}
+
+              {settings.profile && settings.profile.startsWith("tcp") && (() => {
+                const pct = Math.min(100, Math.round((yearIncome / TCP_ANNUAL_THRESHOLD) * 100));
+                const warn = pct >= 80;
+                return (
+                  <div
+                    id="rig-annual-threshold"
+                    className={`rounded-xl p-2.5 border text-[11.5px] space-y-1.5 ${warn ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-slate-50 border-slate-200 text-slate-700"}`}
+                  >
+                    <div className="font-bold">
+                      {warn ? "⚠️" : "📈"} Ingresos de {ym.y} hasta este mes: {fmt(yearIncome)} ({pct} % de {fmt(TCP_ANNUAL_THRESHOLD)})
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                      <div className={`h-full ${warn ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="text-[10.5px] leading-snug opacity-90">
+                      {pct >= 100
+                        ? "Superas el límite anual de referencia para trabajadores por cuenta propia. Consulta con la ONAT si debes cambiar de régimen o constituir una MIPYME."
+                        : warn
+                        ? "Te acercas al límite anual de referencia del trabajo por cuenta propia. Prepárate para un posible cambio de régimen (consulta con la ONAT)."
+                        : "Referencia del límite anual de ingresos para el trabajo por cuenta propia. Verifica la cifra vigente con la ONAT."}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Taxes */}
               <div className="rounded-2xl border border-slate-200 p-3 space-y-2" id="rig-taxes">

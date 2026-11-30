@@ -81,6 +81,10 @@ export type Sale = {
   sellerName?: string;
   exchangeRate?: number;
   notes?: string;
+  /** Annulment (the sale is never deleted: it stays as CANCELADO with who, when and why). */
+  annulledAt?: number;
+  annulledBy?: string;
+  annulReason?: string;
 };
 
 export type MovementType =
@@ -180,6 +184,12 @@ export type BusinessInfo = {
   name: string;
   owner: string;
   taxId?: string; // NIT / RUC / Licencia comercial / NIF / CIF
+  /** Fiscal bank account (cuenta bancaria fiscal), printed on invoices. */
+  bankAccount?: string;
+  /** Licence / authorization number (licencia comercial, autorización de TCP o MIPYME). */
+  licenseNumber?: string;
+  /** Expiry date of the licence/permit (YYYY-MM-DD) for the renewal reminder. */
+  licenseExpiry?: string;
   address: string;
   phone: string;
   email?: string;

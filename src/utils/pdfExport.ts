@@ -1406,7 +1406,8 @@ export function buildKardexPdfPayload(
   doc.setTextColor(203, 213, 225); // slate-300
   const bizSub = [
     business.owner ? `Titular: ${cleanCorruptCharacters(business.owner)}` : "",
-    business.taxId ? `NIT/RUC: ${cleanCorruptCharacters(business.taxId)}` : "",
+    business.taxId ? `NIT: ${cleanCorruptCharacters(business.taxId)}` : "",
+    business.licenseNumber ? `Lic.: ${cleanCorruptCharacters(business.licenseNumber)}` : "",
     cleanCorruptCharacters(business.address || ""),
     business.phone ? `Tel: ${cleanCorruptCharacters(business.phone)}` : "",
   ].filter(Boolean).join(" | ");

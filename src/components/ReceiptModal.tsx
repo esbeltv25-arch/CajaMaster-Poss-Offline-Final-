@@ -167,7 +167,7 @@ export function ReceiptModal({
                 <IconReceipt size={16} />
               </div>
               <div>
-                <span className="font-extrabold text-xs block leading-tight">Venta Finalizada</span>
+                <span className="font-extrabold text-xs block leading-tight">{sale.paymentStatus === "CANCELADO" ? "Venta anulada" : "Venta Finalizada"}</span>
                 <span className="text-[10px] text-amber-300 font-bold block">
                   Ticket #{sale.ticketNumber || String(sale.id).slice(-4)}
                 </span>
@@ -267,6 +267,18 @@ export function ReceiptModal({
             {biz.phone && (
               <div className="text-[10.5px] text-slate-600 font-sans">Tel: {biz.phone}</div>
             )}
+            {(biz.taxId || biz.licenseNumber) && (
+              <div className="text-[10px] text-slate-600 font-sans" id="receipt-fiscal">
+                {[biz.taxId && `NIT: ${biz.taxId}`, biz.licenseNumber && `Lic.: ${biz.licenseNumber}`].filter(Boolean).join(" · ")}
+              </div>
+            )}
+            {biz.bankAccount && <div className="text-[10px] text-slate-600 font-sans">Cta. fiscal: {biz.bankAccount}</div>}
+            {sale.paymentStatus === "CANCELADO" && sale.annulledAt && (
+              <div className="mt-1 rounded-lg border-2 border-rose-500 text-rose-600 font-black text-[11px] py-1 font-sans" id="receipt-annulled">
+                VENTA ANULADA · {new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} · {sale.annulledBy}
+                <div className="font-semibold text-[10px]">Motivo: {sale.annulReason}</div>
+              </div>
+            )}
             <div className="text-[10px] text-slate-500 font-sans pt-1 font-semibold">
               Ticket #{sale.ticketNumber || String(sale.id).slice(-4)} • {formattedDate}
             </div>
@@ -350,6 +362,8 @@ export function ReceiptModal({
                       ? "COMPLETADO"
                       : (sale.paymentStatus || sale.estado_pago) === "PENDIENTE"
                       ? "PENDIENTE"
+                      : (sale.paymentStatus || sale.estado_pago) === "CANCELADO"
+                      ? "ANULADA"
                       : "FALLIDO"}
                   </span>
                 )}

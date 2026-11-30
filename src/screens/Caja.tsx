@@ -25,6 +25,7 @@ import {
 } from "../components/Icons";
 import { formatCurrency, roundCurrency, QUICK_BILLS } from "../utils/currency";
 import { ReceiptModal } from "../components/ReceiptModal";
+import { isAdminSession } from "../services/userSession";
 import { CategorySlider } from "../components/CategorySlider";
 import { useTheme } from "../themeContext";
 import type { Sale, CurrencyCode, PaymentMethod, PaymentStatus, GatewayPayload } from "../types";
@@ -173,6 +174,9 @@ export function CajaScreen({
   // Recent Sales modal
   const [showRecentSales, setShowRecentSales] = useState(false);
   const [recentSalesSearch, setRecentSalesSearch] = useState("");
+  const [annulTarget, setAnnulTarget] = useState<Sale | null>(null);
+  const [annulReason, setAnnulReason] = useState("");
+  const [annulRestock, setAnnulRestock] = useState(true);
 
   // Categories list derived from state.categories and products
   const categories = useMemo(() => {
@@ -1243,6 +1247,48 @@ export function CajaScreen({
         )}
       </AnimatePresence>
 
+      {/* Annul a sale: never deleted, kept as CANCELADO with who, when and why */}
+      {annulTarget && (
+        <div className="fixed inset-0 z-[950] bg-black/60 flex items-center justify-center p-4" onClick={() => setAnnulTarget(null)}>
+          <div className="bg-white rounded-3xl w-full max-w-sm p-4 space-y-3 text-slate-900" onClick={(e) => e.stopPropagation()} id="annul-modal">
+            <h3 className="font-black text-base">Anular ticket #{annulTarget.ticketNumber}</h3>
+            <p className="text-[11px] text-slate-500 leading-snug">
+              La venta no se borra: queda como <b>ANULADA</b> con tu nombre, la fecha y el motivo, y se anota en el registro de auditoría. Deja de contar en las ventas, el cierre y el Registro de Ingresos.
+            </p>
+            <div className="text-xs bg-slate-50 rounded-xl p-2">
+              {annulTarget.items.map((i) => `${i.qty}x ${i.name}`).join(", ")} · <b>{formatCurrency(annulTarget.total, "CUP", state.rates)}</b>
+            </div>
+            <textarea
+              id="annul-reason"
+              value={annulReason}
+              onChange={(e) => setAnnulReason(e.target.value)}
+              placeholder="Motivo (obligatorio): error al cobrar, devolución del cliente…"
+              rows={2}
+              className="w-full rounded-xl border border-slate-200 p-2 text-xs outline-none focus:border-rose-400"
+            />
+            <label className="flex items-center gap-2 text-xs font-bold">
+              <input type="checkbox" checked={annulRestock} onChange={(e) => setAnnulRestock(e.target.checked)} />
+              Devolver los productos al inventario
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => setAnnulTarget(null)} className="rounded-xl bg-slate-100 font-bold text-xs py-2.5">
+                Cancelar
+              </button>
+              <button
+                id="annul-confirm"
+                disabled={annulReason.trim().length < 3}
+                onClick={() => {
+                  if (actions.annulSale(annulTarget.id, annulReason, annulRestock)) setAnnulTarget(null);
+                }}
+                className="rounded-xl bg-rose-600 text-white font-black text-xs py-2.5 disabled:opacity-40"
+              >
+                Anular venta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Completed Sale Receipt Modal */}
       <AnimatePresence>
         {lastCompletedSale && (
@@ -1513,7 +1559,7 @@ export function CajaScreen({
                                     : "bg-rose-100 text-rose-800"
                                 }`}
                               >
-                                {status}
+                                {status === "CANCELADO" ? "ANULADA" : status}
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-500 truncate mt-1">
@@ -1547,8 +1593,27 @@ export function CajaScreen({
                             >
                               <IconReceipt size={12} /> Ver Recibo
                             </button>
+                            {status !== "CANCELADO" && isAdminSession() && (
+                              <button
+                                id={`btn-annul-${sale.id}`}
+                                onClick={() => {
+                                  setAnnulTarget(sale);
+                                  setAnnulReason("");
+                                  setAnnulRestock(true);
+                                }}
+                                className="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-rose-600 font-extrabold text-[10px] cursor-pointer"
+                              >
+                                Anular
+                              </button>
+                            )}
                           </div>
                         </div>
+
+                        {status === "CANCELADO" && sale.annulledAt && (
+                          <div className="text-[10px] text-rose-700 bg-rose-50 rounded-lg px-2 py-1">
+                            Anulada el {new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} por {sale.annulledBy || "—"} · Motivo: {sale.annulReason}
+                          </div>
+                        )}
 
                         {/* Quick actions for Pending Online Gateway Sales */}
                         {isPending && (

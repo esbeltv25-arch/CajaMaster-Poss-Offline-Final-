@@ -33,6 +33,7 @@ import { checkAndNotifyStockBreaches } from "./utils/notifications";
 import { syncService } from "./services/multiDeviceSync";
 import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
+import { logAudit } from "./services/auditLog";
 
 const STORAGE_KEY = "cajamaster_state_v3";
 
@@ -571,6 +572,15 @@ if (typeof window !== "undefined") {
 
 /** Currency selected in the top bar (display/checkout currency). Amounts are stored in CUP. */
 /** Current exchange rates (CUP per unit). */
+/** Current state and change notifications, for services outside React (e.g. the owner summary). */
+export function getState(): AppState {
+  return _state;
+}
+export function subscribeStore(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 export function getStoreRates(): ExchangeRates {
   return _state.rates;
 }
@@ -789,8 +799,16 @@ export const actions = {
         notes: "Inventario inicial al registrar el producto en catálogo",
       };
       _state.movements = [initMovement, ..._state.movements];
+      logAudit("producto_creado", `${p.name} · precio ${p.price} · costo ${p.cost} · existencia ${p.stock} ${p.unit}`, currentUserName("Administrador"));
     } else {
       const prev = _state.products.find((x) => x.id === p.id);
+      if (prev && (prev.price !== p.price || prev.cost !== p.cost)) {
+        logAudit(
+          "precio_cambiado",
+          `${p.name}: precio ${prev.price} → ${p.price}; costo ${prev.cost} → ${p.cost}`,
+          currentUserName("Administrador")
+        );
+      }
       _state = {
         ..._state,
         products: _state.products.map((x) => (x.id === p.id ? p : x)),
@@ -816,6 +834,7 @@ export const actions = {
           notes: `Modificación directa de catálogo (${prev.stock} -> ${p.stock} ${p.unit})`,
         };
         _state.movements = [editMovement, ..._state.movements];
+        logAudit("stock_ajustado", `${p.name}: ${prev.stock} → ${p.stock} ${p.unit} (edición de catálogo)`, currentUserName("Administrador"));
       }
     }
     emit();
@@ -823,6 +842,8 @@ export const actions = {
   },
 
   deleteProduct(id: string) {
+    const gone = _state.products.find((p) => p.id === id);
+    if (gone) logAudit("producto_eliminado", `${gone.name} · existencia ${gone.stock} ${gone.unit} · precio ${gone.price}`, currentUserName("Administrador"));
     _state = {
       ..._state,
       products: _state.products.filter((p) => p.id !== id),
@@ -936,6 +957,8 @@ export const actions = {
       products: updatedProducts,
       movements: [mov, ..._state.movements],
     };
+    if (type === "LOSS") logAudit("merma", `${p.name}: −${diffQty} ${p.unit} · ${reason}`, user);
+    else if (type === "ADJUST" || type === "PHYSICAL_COUNT") logAudit("stock_ajustado", `${p.name}: ${prevStock} → ${newStock} ${p.unit} · ${reason}`, user);
 
     emit();
     checkAndNotifyStockBreaches(prevProducts, updatedProducts);
@@ -1352,6 +1375,46 @@ export const actions = {
     emit();
   },
 
+  /**
+   * Annuls a sale (it is never deleted): it stays as CANCELADO with who, when and why, the goods go
+   * back to stock and the annulment is written to the audit log. Returns false if not possible.
+   */
+  annulSale(saleId: string, reason: string, restock = true): boolean {
+    const sale = _state.sales.find((s) => s.id === saleId);
+    if (!sale || sale.paymentStatus === "CANCELADO" || !reason.trim()) return false;
+    const user = currentUserName("Administrador");
+    const annul = { annulledAt: Date.now(), annulledBy: user, annulReason: reason.trim().slice(0, 200) };
+    _state = {
+      ..._state,
+      sales: _state.sales.map((s) => (s.id === saleId ? { ...s, paymentStatus: "CANCELADO", estado_pago: "CANCELADO", ...annul } : s)),
+    };
+    logAudit("venta_anulada", `Ticket #${sale.ticketNumber} · ${sale.total} CUP · motivo: ${annul.annulReason}${restock ? " · mercancía devuelta al inventario" : ""}`, user);
+    emit();
+    if (restock) {
+      for (const it of sale.items) {
+        if (!_state.products.some((p) => p.id === it.productId)) continue;
+        actions.registerStockMovement({
+          productId: it.productId,
+          type: "RETURN",
+          qty: Number(it.qty) || 0,
+          reason: `Anulación ticket #${sale.ticketNumber}`,
+          user,
+        });
+      }
+    }
+    syncService.broadcastSaleAnnul(saleId, annul);
+    return true;
+  },
+
+  applyRemoteSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string }) {
+    if (!_state.sales.some((s) => s.id === saleId && s.paymentStatus !== "CANCELADO")) return;
+    _state = {
+      ..._state,
+      sales: _state.sales.map((s) => (s.id === saleId ? { ...s, paymentStatus: "CANCELADO", estado_pago: "CANCELADO", ...annul } : s)),
+    };
+    emit();
+  },
+
   markSalesSynced(saleIds: string[]) {
     const idSet = new Set(saleIds);
     _state = {
@@ -1438,6 +1501,11 @@ export const actions = {
       movements: [...closingMovements, ..._state.movements],
       products: updatedProducts,
     };
+    logAudit(
+      "cierre_caja",
+      `${fullClosing.date} · ventas ${totalSales} · esperado ${expectedCash} · contado ${countedCash} · descuadre ${cashDiscrepancy}${closingMovements.length ? ` · ${closingMovements.length} ajustes de inventario` : ""}`,
+      fullClosing.cashier || currentUserName("Cajero")
+    );
 
     emit();
     checkAndNotifyStockBreaches(prevProducts, updatedProducts);
@@ -1471,6 +1539,10 @@ export const actions = {
       ...biz,
       taxonomy: mergedTaxonomy,
     };
+    const changed = (Object.keys(biz) as (keyof BusinessInfo)[]).filter(
+      (k) => k !== "taxonomy" && JSON.stringify(_state.business?.[k] ?? "") !== JSON.stringify(biz[k] ?? "")
+    );
+    if (changed.length) logAudit("datos_negocio", `Campos: ${changed.join(", ")}`, currentUserName("Administrador"));
     _state = { ..._state, business: updatedBusiness };
     try {
       localStorage.setItem(BUSINESS_PROFILE_STORAGE_KEY, JSON.stringify(updatedBusiness));
@@ -1487,6 +1559,7 @@ export const actions = {
     // never leave undefined arrays that would crash the screens.
     const base = buildCleanState();
     const d: any = data || {};
+    logAudit("copia_restaurada", `Copia con ${(d.sales || []).length} ventas y ${(d.products || []).length} productos`, currentUserName("Administrador"));
     const arr = (v: any, fallback: any[]) => (Array.isArray(v) ? v : fallback);
     const { _app, _version, _exportedAt, _totalProducts, _totalSales, _totalClosings, ...clean } = d;
     const accounts = arr(clean.openAccounts, base.openAccounts);
@@ -1577,6 +1650,7 @@ export const actions = {
   },
 
   resetData(businessType: "gastronomia" | "retail" | "servicios" | "general" | "clean" = "general") {
+    logAudit("datos_reiniciados", `Plantilla: ${businessType} · se borraron ${_state.sales.length} ventas`, currentUserName("Administrador"));
     localStorage.removeItem(STORAGE_KEY);
     _state = buildCleanState(businessType);
     emit();
@@ -1722,6 +1796,7 @@ export const actions = {
   updateExpense(id: string, updates: Partial<Expense>) {
     const cur = (_state.expenses || []).find((e) => e.id === id);
     if (!cur) return;
+    logAudit("gasto_editado", `${cur.date} · ${cur.description || cur.category}: ${cur.amount} → ${updates.amount ?? cur.amount}`, currentUserName("Administrador"));
     const next: Expense = {
       ...cur,
       ...updates,
@@ -1735,6 +1810,8 @@ export const actions = {
   },
 
   deleteExpense(id: string) {
+    const cur = (_state.expenses || []).find((e) => e.id === id);
+    if (cur) logAudit("gasto_eliminado", `${cur.date} · ${cur.description || cur.category} · ${cur.amount} CUP`, currentUserName("Administrador"));
     _state = { ..._state, expenses: (_state.expenses || []).filter((e) => e.id !== id) };
     emit();
     syncService.broadcastExpenseDelete(id);
@@ -1751,6 +1828,10 @@ export const actions = {
   },
 
   setRigSettings(settings: RigSettings) {
+    const prev = _state.rigSettings as any;
+    if (JSON.stringify(prev || null) !== JSON.stringify(settings)) {
+      logAudit("perfil_fiscal", `Perfil: ${settings.profile ?? "personalizado"} · ${settings.taxes.filter((t) => t.enabled).map((t) => `${t.label} ${t.percent}%`).join(", ")}`, currentUserName("Administrador"));
+    }
     _state = { ..._state, rigSettings: settings };
     emit();
   },
@@ -2067,6 +2148,7 @@ if (typeof window !== "undefined") {
   });
   syncService.onRemoteExpense(({ expense }) => actions.applyRemoteExpense(expense));
   syncService.onRemoteExpenseDelete(({ id }) => actions.applyRemoteExpenseDelete(id));
+  syncService.onRemoteSaleAnnul(({ saleId, annul }) => actions.applyRemoteSaleAnnul(saleId, annul));
   syncService.onRemoteSnapshot(({ state }) => {
     actions.applyRemoteFullState(state);
   });

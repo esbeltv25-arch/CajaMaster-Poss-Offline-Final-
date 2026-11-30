@@ -54,7 +54,8 @@ export function generateIPVReport(
         m.productId === p.id &&
         m.ts >= fromTs &&
         m.ts <= toTs &&
-        (m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL")
+        (m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL") &&
+        !isAnnulReturn(m)
     );
     const entradasCant = entriesInPeriod.reduce((a, b) => a + b.qty, 0);
     const entradasValor = roundCurrency(
@@ -81,7 +82,7 @@ export function generateIPVReport(
       (m) => m.productId === p.id && m.ts < fromTs
     );
     const entriesBefore = movsBefore
-      .filter((m) => m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL")
+      .filter((m) => (m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL") && !isAnnulReturn(m))
       .reduce((a, b) => a + b.qty, 0);
     const lossesBefore = movsBefore
       .filter((m) => m.type === "LOSS")
@@ -155,4 +156,12 @@ export function generateIPVReport(
       margenPct,
     };
   });
+}
+
+/**
+ * Goods returned to stock when a sale is annulled. The annulled sale no longer counts as sold,
+ * so this return must not count as a new entry either (it would be counted twice).
+ */
+export function isAnnulReturn(m: { type: string; reason?: string }): boolean {
+  return m.type === "RETURN" && String(m.reason || "").startsWith("Anulación ticket");
 }

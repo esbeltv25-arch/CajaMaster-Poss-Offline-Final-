@@ -39,6 +39,8 @@ import { SyncSettingsModal } from "../components/SyncSettingsModal";
 import { BusinessCustomizationModal } from "../components/BusinessCustomizationModal";
 import { syncService } from "../services/multiDeviceSync";
 import { AiSettingsCard } from "../components/AiSettingsCard";
+import { OwnerRemoteCard } from "../components/OwnerRemoteCard";
+import { AuditLogCard } from "../components/AuditLogCard";
 import {
   IconUsers,
   IconServer,
@@ -321,6 +323,9 @@ export function AjustesScreen({
       name: bizForm.name.trim() || "CajaMaster POS",
       owner: bizForm.owner.trim(),
       taxId: bizForm.taxId?.trim(),
+      bankAccount: bizForm.bankAccount?.trim(),
+      licenseNumber: bizForm.licenseNumber?.trim(),
+      licenseExpiry: bizForm.licenseExpiry || undefined,
       address: bizForm.address.trim(),
       phone: bizForm.phone.trim(),
       email: bizForm.email?.trim(),
@@ -448,6 +453,46 @@ export function AjustesScreen({
 
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">
+                    Cuenta bancaria fiscal
+                  </label>
+                  <input
+                    id="biz-bank-account"
+                    value={bizForm.bankAccount || ""}
+                    onChange={(e) => setBizForm({ ...bizForm, bankAccount: e.target.value })}
+                    placeholder="Ej. 0598 XXXX XXXX XXXX"
+                    inputMode="numeric"
+                    className="w-full neu-inset rounded-xl px-3 h-9 text-xs font-semibold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">
+                    N.º de licencia / autorización
+                  </label>
+                  <input
+                    id="biz-license-number"
+                    value={bizForm.licenseNumber || ""}
+                    onChange={(e) => setBizForm({ ...bizForm, licenseNumber: e.target.value })}
+                    placeholder="Licencia comercial, TCP o MIPYME"
+                    className="w-full neu-inset rounded-xl px-3 h-9 text-xs font-semibold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">
+                    Vence la licencia / permiso
+                  </label>
+                  <input
+                    id="biz-license-expiry"
+                    type="date"
+                    value={bizForm.licenseExpiry || ""}
+                    onChange={(e) => setBizForm({ ...bizForm, licenseExpiry: e.target.value })}
+                    className="w-full neu-inset rounded-xl px-3 h-9 text-xs font-semibold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">
                     Teléfono / WhatsApp / Telegram
                   </label>
                   <input
@@ -533,6 +578,12 @@ export function AjustesScreen({
               )}
               {state.business.taxId && (
                 <div className="text-slate-600">📄 Identificación Fiscal: {state.business.taxId}</div>
+              )}
+              {state.business.licenseNumber && (
+                <div className="text-slate-600">🪪 Licencia: {state.business.licenseNumber}{state.business.licenseExpiry ? ` (vence ${state.business.licenseExpiry.split("-").reverse().join("/")})` : ""}</div>
+              )}
+              {state.business.bankAccount && (
+                <div className="text-slate-600">🏦 Cuenta fiscal: {state.business.bankAccount}</div>
               )}
               {state.business.address && (
                 <div className="text-slate-600">📍 Dirección: {state.business.address}</div>
@@ -765,6 +816,12 @@ export function AjustesScreen({
 
         {/* AI provider (Gemini, Z.ai, DeepSeek or another compatible one) */}
         <AiSettingsCard isPhone={isPhone} />
+
+        {/* Owner abroad: read-only encrypted summary */}
+        <OwnerRemoteCard isPhone={isPhone} onOpenViewer={() => window.dispatchEvent(new Event("cajamaster-owner-view"))} />
+
+        {/* Audit log (who did what and when) */}
+        <AuditLogCard />
 
         {/* Users & shifts (who is selling) */}
         <UsersCard />

@@ -14,6 +14,7 @@ import { getLicenseStatus, revokeLicense, getPersistentDeviceId } from "./utils/
 import { ThemeProvider } from "./themeContext";
 import { ThemeSelectorModal } from "./components/ThemeSelectorModal";
 import { NotificationBanner } from "./components/NotificationBanner";
+import { ComplianceBanner } from "./components/ComplianceBanner";
 import { QuickStartGuideModal, type GuideSection } from "./components/QuickStartGuideModal";
 import {
   checkOtaUpdate,
@@ -27,6 +28,19 @@ import { updateRatesFromElToque } from "./services/eltoqueRates";
 import { useUserSession, startLockWatcher } from "./services/userSession";
 import { ShiftLockScreen } from "./components/ShiftLockScreen";
 import { takeProductDraft, type ProductDraft } from "./services/productDraft";
+import { OwnerViewScreen } from "./screens/OwnerView";
+import { startOwnerPublisher, stopOwnerPublisher } from "./services/ownerRemote";
+
+/** «?dueno#CMD-…» opens the read-only owner dashboard (no license needed). */
+function ownerViewFromUrl(): { code: string } | null {
+  try {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("dueno")) return null;
+    return { code: decodeURIComponent(u.hash.replace(/^#/, "")) };
+  } catch {
+    return null;
+  }
+}
 
 type View =
   | { kind: "tab"; tab: Tab }
@@ -40,6 +54,7 @@ function AppContent() {
     const draft = takeProductDraft();
     return draft ? { kind: "edit", draft } : { kind: "tab", tab: "caja" };
   });
+  const [ownerView, setOwnerView] = useState(() => ownerViewFromUrl());
   const [showQuickGuide, setShowQuickGuide] = useState(false);
   const [quickGuideSection, setQuickGuideSection] = useState<GuideSection>("wizard");
   const [otaAvailable, setOtaAvailable] = useState<RemoteVersionInfo | null>(null);
@@ -104,6 +119,36 @@ function AppContent() {
     window.addEventListener("cajamaster-nav", handleNav);
     return () => window.removeEventListener("cajamaster-nav", handleNav);
   }, []);
+
+  // Owner abroad: publish the encrypted summary while the app is in use (only if enabled)
+  useEffect(() => {
+    if (!activated) return;
+    void startOwnerPublisher();
+    const on = () => void startOwnerPublisher();
+    window.addEventListener("online", on);
+    return () => {
+      window.removeEventListener("online", on);
+      stopOwnerPublisher();
+    };
+  }, [activated]);
+
+  useEffect(() => {
+    const open = () => setOwnerView({ code: "" });
+    window.addEventListener("cajamaster-owner-view", open);
+    return () => window.removeEventListener("cajamaster-owner-view", open);
+  }, []);
+
+  if (ownerView) {
+    return (
+      <OwnerViewScreen
+        initialCode={ownerView.code}
+        onExit={() => {
+          if (window.location.search.includes("dueno")) window.history.replaceState(null, "", window.location.pathname);
+          setOwnerView(null);
+        }}
+      />
+    );
+  }
 
   if (!activated) {
     return (
@@ -274,6 +319,9 @@ function AppContent() {
             </button>
           </div>
         )}
+
+        {/* Licence / permit renewal reminder */}
+        <ComplianceBanner onOpenSettings={() => setView({ kind: "tab", tab: "ajustes" })} />
 
         {/* In-App Stock Notification Banner stays strictly inside the frame */}
         <NotificationBanner onOpenInventory={() => setView({ kind: "tab", tab: "inventario" })} />

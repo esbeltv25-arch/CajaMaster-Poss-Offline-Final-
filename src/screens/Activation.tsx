@@ -263,6 +263,15 @@ export function ActivationScreen({
 
         </div>
 
+        {/* The owner abroad does not need a license to see the business */}
+        <button
+          id="activation-owner-view"
+          onClick={() => window.dispatchEvent(new Event("cajamaster-owner-view"))}
+          className="w-full rounded-2xl border border-white/20 bg-white/5 text-white text-xs font-bold py-3 hover:bg-white/10"
+        >
+          🌎 Soy el dueño: ver mi negocio a distancia
+        </button>
+
         {/* Security & Offline Policy */}
         <div className="text-center space-y-2 text-white/70 text-xs px-2">
           <div className="flex items-center justify-center gap-1.5 text-amber-300/80 text-[11px] font-bold">

@@ -117,6 +117,7 @@ class MultiDeviceSyncService {
     remoteSnapshot: new Set<EventCallback<{ state: AppState; senderName: string }>>(),
     remoteExpense: new Set<EventCallback<{ expense: Expense; senderName: string }>>(),
     remoteExpenseDelete: new Set<EventCallback<{ id: string; senderName: string }>>(),
+    remoteSaleAnnul: new Set<EventCallback<{ saleId: string; annul: any; senderName: string }>>(),
     stateRequested: new Set<EventCallback<{ requesterId: string; requesterName: string }>>(),
     toast: new Set<EventCallback<{ message: string; type: "info" | "success" | "warning" }>>(),
   };
@@ -1051,6 +1052,8 @@ class MultiDeviceSyncService {
           this.listeners.remoteExpense.forEach((cb) => cb({ expense: msg.expense, senderName: senderName || "Terminal" }));
         } else if (msg.event === "expense:delete" && msg.expenseId) {
           this.listeners.remoteExpenseDelete.forEach((cb) => cb({ id: msg.expenseId, senderName: senderName || "Terminal" }));
+        } else if (msg.event === "sale:annul" && msg.saleId && msg.annul) {
+          this.listeners.remoteSaleAnnul.forEach((cb) => cb({ saleId: msg.saleId, annul: msg.annul, senderName: senderName || "Terminal" }));
         }
         break;
       }
@@ -1224,6 +1227,15 @@ class MultiDeviceSyncService {
 
   public broadcastExpenseDelete(id: string) {
     this.broadcastToAll({ type: "sync:event", event: "expense:delete", expenseId: id });
+  }
+
+  public broadcastSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string }) {
+    this.broadcastToAll({ type: "sync:event", event: "sale:annul", saleId, annul });
+  }
+
+  public onRemoteSaleAnnul(cb: EventCallback<{ saleId: string; annul: any; senderName: string }>): () => void {
+    this.listeners.remoteSaleAnnul.add(cb);
+    return () => this.listeners.remoteSaleAnnul.delete(cb);
   }
 
   public broadcastFullStateSnapshot(state: AppState) {
