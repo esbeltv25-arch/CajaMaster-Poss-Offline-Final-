@@ -29,6 +29,7 @@ export const C = {
 };
 export const FONT = "'Plus Jakarta Sans', system-ui, sans-serif";
 export const CONTACT_NUMBER = "+32 488 24 90 02";
+export const WEBSITE = "cajamasterpos.com";
 
 // Screenshots are 1170 x 2532 (iPhone-size viewport at 3x)
 const SHOT_W = 1170;
@@ -539,6 +540,30 @@ export const ContactPill: React.FC<{ kind: "wa" | "tg"; delay: number }> = ({ ki
   );
 };
 
+/** The website address, under the WhatsApp/Telegram pills. */
+export const WebPill: React.FC<{ delay: number }> = ({ delay }) => {
+  const s = useSpring(delay, { damping: 11, stiffness: 140, mass: 0.7 });
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 22,
+        background: C.gold,
+        color: C.ink,
+        borderRadius: 999,
+        padding: "20px 50px 20px 30px",
+        transform: `scale(${s})`,
+        boxShadow: "0 20px 60px rgba(251,191,36,0.45)",
+        fontFamily: FONT,
+      }}
+    >
+      <div style={{ fontSize: 62 }}>🌐</div>
+      <div style={{ fontSize: 66, fontWeight: 800, letterSpacing: -1.5 }}>{WEBSITE}</div>
+    </div>
+  );
+};
+
 const SceneCTA: React.FC = () => {
   const s = useSpring(0);
   const s3 = useSpring(40);
@@ -558,6 +583,7 @@ const SceneCTA: React.FC = () => {
         <div style={{ marginTop: 70, display: "flex", flexDirection: "column", gap: 34, alignItems: "center" }}>
           <ContactPill kind="wa" delay={16} />
           <ContactPill kind="tg" delay={24} />
+          <WebPill delay={32} />
         </div>
         <div
           style={{
