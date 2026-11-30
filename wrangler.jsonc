@@ -1,0 +1,14 @@
+// Cloudflare Workers Builds: publishes the customer website (folder web/), not the POS app.
+// Same settings as web/wrangler.jsonc, so the deploy works whether the build's root directory is "/" or "web".
+{
+  "name": "cajamaster-poss-offline-final",
+  "compatibility_date": "2026-11-01",
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "cajamasterpos.com", "custom_domain": true },
+    { "pattern": "www.cajamasterpos.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./web"
+  }
+}
