@@ -726,7 +726,13 @@ export function buildSaleReceiptText(
     lines.push(centerText(`Tel: ${biz.phone}`, cols));
   }
   if (biz.taxId) {
-    lines.push(centerText(`NIF/NIT/Doc: ${biz.taxId}`, cols));
+    lines.push(centerText(`NIT: ${biz.taxId}`, cols));
+  }
+  if (biz.licenseNumber) {
+    lines.push(centerText(`Licencia: ${biz.licenseNumber}`, cols));
+  }
+  if (biz.bankAccount) {
+    lines.push(centerText(`Cta. fiscal: ${biz.bankAccount}`, cols));
   }
   if (biz.website) {
     lines.push(centerText(biz.website, cols));
@@ -740,6 +746,12 @@ export function buildSaleReceiptText(
   if (attendedBy) {
     const role = (taxo.cashierRoleLabel || "Atendido por").toUpperCase();
     lines.push(padLine(`${role}:`, attendedBy, cols));
+  }
+  if (sale.paymentStatus === "CANCELADO" && (sale as any).annulledAt) {
+    lines.push(divider("*", cols));
+    lines.push(centerText("*** VENTA ANULADA ***", cols));
+    lines.push(centerText(`${new Date((sale as any).annulledAt).toLocaleString("es-ES")} · ${(sale as any).annulledBy || ""}`, cols));
+    if ((sale as any).annulReason) lines.push(centerText(`Motivo: ${(sale as any).annulReason}`, cols));
   }
   lines.push(divider("-", cols));
 

@@ -182,6 +182,21 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Historial de Tickets (icono de recibo en la barra superior de Caja): todas las ventas, «Ver Recibo» y «Marcar Pagado» para transferencias pendientes.",
         ],
       },
+      {
+        title: "Anular una venta",
+        isNew: true,
+        intro: "Las ventas nunca se borran. Si hubo un error, se anulan y queda constancia.",
+        steps: [
+          "En CAJA toca el botón del historial de tickets (🧾).",
+          "Busca el ticket y toca «Anular» (solo el administrador lo ve si hay usuarios).",
+          "Escribe el motivo (obligatorio) y elige si los productos vuelven al inventario.",
+        ],
+        bullets: [
+          "El ticket queda como ANULADA con la fecha, quién la anuló y el motivo; el recibo lo muestra igual.",
+          "Deja de contar en las ventas, el cierre, el IPVE y el Registro de Ingresos y Gastos.",
+          "Se anota en el registro de auditoría y se avisa a los demás equipos sincronizados.",
+        ],
+      },
     ],
   },
   {
@@ -401,6 +416,17 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En «Ajustar» puedes poner tu nombre y NIT para que salgan en el PDF.",
         ],
         warning: "Los tributos son una estimación: comprueba los porcentajes de tu régimen con la ONAT o con tu contador antes de declarar.",
+      },
+      {
+        title: "Límite anual de ingresos (TCP)",
+        isNew: true,
+        intro: "Si tu perfil es TCP, el Registro muestra cuánto has ingresado en el año y qué parte es de 500 000 CUP, la referencia del trabajo por cuenta propia.",
+        bullets: [
+          "Barra verde: vas lejos del límite.",
+          "Barra amarilla a partir del 80 %: prepárate para un posible cambio de régimen o para constituir una MIPYME.",
+          "Las ventas anuladas no cuentan.",
+        ],
+        warning: "Comprueba con la ONAT la cifra vigente para tu actividad.",
       },
     ],
   },
@@ -718,6 +744,41 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     title: "Otros ajustes",
     summary: "Conectividad, inteligencia artificial, licencia y mantenimiento.",
     sections: [
+      {
+        title: "Dueño a distancia (ver el negocio desde otro país)",
+        isNew: true,
+        intro: "El dueño puede ver las ventas, gastos y existencias desde cualquier lugar, en el teléfono o en el navegador, sin licencia y sin poder cambiar nada.",
+        steps: [
+          "En el teléfono de la tienda: Ajustes → «Dueño a distancia» → «Activar en este negocio». Aparece un código que empieza por CMD-.",
+          "Toca «Enviar al dueño» y mándaselo por WhatsApp o Telegram: lleva un enlace y el código.",
+          "El dueño abre el enlace en el navegador, o en la app toca «Soy el dueño: ver mi negocio a distancia» (en la pantalla de activación) o Ajustes → «Ver un negocio como dueño» y escribe el código.",
+        ],
+        bullets: [
+          "Ve: ventas de hoy, la semana y el mes, ganancia, efectivo y transferencias, gastos, resultado e impuestos estimados del mes, gráfico de 14 días, lo más vendido, vendedores, productos por acabarse, último cierre con descuadre e inventario valorado.",
+          "El teléfono de la tienda envía el resumen cuando tiene internet: al hacer cambios, cada 5 minutos y cuando el dueño toca «Actualizar». Si estuvo sin internet, el dueño ve el último resumen y la hora en que se envió.",
+          "El resumen va cifrado de extremo a extremo con el código: nadie más puede leerlo. No se envían clientes, PIN ni la licencia.",
+          "Si alguien más consiguió el código, toca «Código nuevo»: el anterior deja de funcionar.",
+        ],
+      },
+      {
+        title: "Registro de auditoría",
+        isNew: true,
+        intro: "Ajustes → «Registro de auditoría» guarda quién hizo qué y cuándo en las operaciones delicadas.",
+        bullets: [
+          "Anota: ventas anuladas, cambios de precio o costo, productos creados o eliminados, ajustes de existencias y mermas, cierres de caja, gastos modificados o borrados, cambios en los datos del negocio y en el perfil fiscal, copias restauradas y reinicios.",
+          "No se puede editar ni borrar desde la app. Cada registro lleva una huella del anterior: si alguien lo manipula, la tarjeta muestra «⚠ Alterado».",
+          "«Exportar a Excel» crea el listado completo para un inspector o para tu contador.",
+          "No se borra al restaurar una copia ni al reiniciar los datos.",
+        ],
+      },
+      {
+        title: "Datos fiscales y vencimiento de la licencia",
+        isNew: true,
+        bullets: [
+          "En los datos del negocio puedes poner el NIT, la cuenta bancaria fiscal y el número de licencia o autorización. Salen en los recibos y en los tickets impresos.",
+          "Pon la fecha en que vence tu licencia o permiso: desde 30 días antes la app te avisa abajo en la pantalla (puedes ocultar el aviso por ese día).",
+        ],
+      },
       {
         title: "Opciones",
         bullets: [

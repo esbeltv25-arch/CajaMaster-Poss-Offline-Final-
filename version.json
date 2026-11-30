@@ -1,9 +1,9 @@
 {
-  "version": "1.5.4",
-  "versionCode": 1240,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.4.zip",
+  "version": "1.5.5",
+  "versionCode": 1250,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.5.zip",
   "mandatory": false,
-  "changelog": "Gastos y Registro de Ingresos y Gastos: la cabecera ya no queda debajo de la cámara en el móvil. Informe Z con más margen arriba. Revisadas todas las ventanas de la app.",
-  "releaseDate": "2026-11-29",
+  "changelog": "Nuevo «Dueño a distancia»: mira tu negocio desde otro país con un código privado. Anular ventas con motivo (no se borran). Registro de auditoría. NIT, cuenta fiscal y licencia en los recibos, aviso de vencimiento de la licencia y límite anual de ingresos TCP.",
+  "releaseDate": "2026-11-30",
   "minNativeVersionCode": 1000
 }

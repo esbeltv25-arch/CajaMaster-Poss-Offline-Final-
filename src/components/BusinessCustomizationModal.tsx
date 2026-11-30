@@ -105,6 +105,8 @@ export function BusinessCustomizationModal({
       name: bizForm.name.trim() || "Mi Comercio POS",
       owner: bizForm.owner.trim(),
       taxId: bizForm.taxId?.trim(),
+      bankAccount: bizForm.bankAccount?.trim(),
+      licenseNumber: bizForm.licenseNumber?.trim(),
       address: bizForm.address.trim(),
       phone: bizForm.phone.trim(),
       email: bizForm.email?.trim(),
@@ -318,6 +320,32 @@ export function BusinessCustomizationModal({
                       value={bizForm.taxId || ""}
                       onChange={(e) => setBizForm({ ...bizForm, taxId: e.target.value })}
                       placeholder="Ej. NIT-940215-4521 / B-12345678"
+                      className="w-full neu-inset rounded-xl px-3.5 h-10 text-xs font-bold outline-none text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider block mb-1">
+                      Cuenta bancaria fiscal
+                    </label>
+                    <input
+                      type="text"
+                      value={bizForm.bankAccount || ""}
+                      onChange={(e) => setBizForm({ ...bizForm, bankAccount: e.target.value })}
+                      placeholder="Ej. 0598 XXXX XXXX XXXX"
+                      className="w-full neu-inset rounded-xl px-3.5 h-10 text-xs font-bold outline-none text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider block mb-1">
+                      N.º de licencia / autorización
+                    </label>
+                    <input
+                      type="text"
+                      value={bizForm.licenseNumber || ""}
+                      onChange={(e) => setBizForm({ ...bizForm, licenseNumber: e.target.value })}
+                      placeholder="Licencia comercial, TCP o MIPYME"
                       className="w-full neu-inset rounded-xl px-3.5 h-10 text-xs font-bold outline-none text-slate-900"
                     />
                   </div>
