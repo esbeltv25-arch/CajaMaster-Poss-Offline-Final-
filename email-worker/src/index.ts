@@ -4,14 +4,29 @@
  *
  * In Cloudflare: Email Routing → Routing rules → contacto@cajamasterpos.com → «Send to a Worker» → cajamaster-email.
  * Live log: npx wrangler tail cajamaster-email
+ *
+ * How the automatic answer is sent:
+ *  1. message.reply() with the builder form (Cloudflare sets In-Reply-To/References itself).
+ *     Cloudflare only allows it when the incoming email passes DMARC, and only once per message.
+ *  2. If that is refused, a new email through Cloudflare Email Service (binding EMAIL, see wrangler.jsonc).
+ *     Needs the domain onboarded in Email Service → Email Sending (and Workers Paid to reach any address).
  */
 import PostalMime from "postal-mime";
-import { EmailMessage } from "cloudflare:email";
 import { buildReply, classify } from "./replies";
-import { buildRawReply } from "./mime";
+
+interface SendEmailBinding {
+  send(msg: {
+    to: string;
+    from: string | { email: string; name: string };
+    subject: string;
+    text: string;
+    headers?: Record<string, string>;
+  }): Promise<{ messageId: string }>;
+}
 
 interface Env {
   FORWARD_TO: string;
+  EMAIL?: SendEmailBinding;
 }
 
 /** Never answer machines, mailing lists, our own domain or other automatic replies (avoids loops). */
@@ -27,39 +42,74 @@ export function shouldAutoReply(from: string, headers: Headers): boolean {
   return true;
 }
 
+/** Subject and text of the automatic answer (texts come from replies.ts). */
+export function autoReplyContent(subject: string, body: string) {
+  const c = classify(subject, body);
+  const reply = buildReply(c.kind, c);
+  return {
+    kind: c.kind,
+    plan: c.plan || "",
+    subject: subject.trim() ? `Re: ${subject.replace(/^\s*re:\s*/i, "")}` : reply.subject,
+    text: reply.text,
+  };
+}
+
+function errText(e: unknown): string {
+  const code = (e as { code?: string })?.code;
+  return code ? `${code} ${String(e)}` : String(e);
+}
+
 export default {
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
-    // Read the message first (before forwarding), so the content is available for the reply
+    // message.raw can only be read once: parse it here and reuse the result
     let subject = message.headers.get("subject") || "";
     let body = "";
     try {
-      const raw = await new Response(message.raw).arrayBuffer();
-      const parsed = await PostalMime.parse(raw);
+      const parsed = await PostalMime.parse(await new Response(message.raw).arrayBuffer());
       subject = parsed.subject || subject;
       body = parsed.text || (parsed.html || "").replace(/<[^>]+>/g, " ");
     } catch (e) {
-      console.error("parse failed", String(e));
+      console.error("parse failed", errText(e));
     }
 
-    // 1. One automatic answer, BEFORE forwarding (Cloudflare does not allow replying to a forwarded message)
+    // 1. One automatic answer, before forwarding (as in Cloudflare's own example)
     if (!shouldAutoReply(message.from, message.headers)) {
       console.log("no auto-reply for", message.from);
-    } else try {
-      const c = classify(subject, body);
-      const reply = buildReply(c.kind, c);
-      const ours = message.to; // must be the address the customer wrote to
-      const raw = buildRawReply({
-        from: ours,
-        to: message.from,
-        subject: subject ? `Re: ${subject.replace(/^\s*re:\s*/i, "")}` : reply.subject,
-        text: reply.text,
-        inReplyTo: message.headers.get("Message-ID"),
-      });
-      await message.reply(new EmailMessage(ours, message.from, raw));
-      console.log("auto-reply sent", c.kind, c.plan || "", "→", message.from);
-    } catch (e) {
-      // A failed auto-reply must not stop the message from reaching the owner (forwarded below)
-      console.error("auto-reply failed", String(e));
+    } else {
+      const r = autoReplyContent(subject, body);
+      const ours = message.to; // the reply must come from the domain that received the email
+      let sent = false;
+      try {
+        await message.reply({ from: ours, subject: r.subject, text: r.text });
+        sent = true;
+        console.log("auto-reply sent (reply)", r.kind, r.plan, "→", message.from);
+      } catch (e) {
+        console.error("auto-reply failed (reply)", errText(e));
+      }
+      if (!sent) {
+        if (!env.EMAIL) {
+          console.error("auto-reply failed: no EMAIL binding for Email Service");
+        } else {
+          try {
+            const headers: Record<string, string> = { "Auto-Submitted": "auto-replied" };
+            const id = message.headers.get("Message-ID");
+            if (id) {
+              headers["In-Reply-To"] = id;
+              headers["References"] = id;
+            }
+            const res = await env.EMAIL.send({
+              to: message.from,
+              from: { email: ours, name: "CajaMaster" },
+              subject: r.subject,
+              text: r.text,
+              headers,
+            });
+            console.log("auto-reply sent (email service)", r.kind, r.plan, "→", message.from, res?.messageId || "");
+          } catch (e) {
+            console.error("auto-reply failed (email service)", errText(e));
+          }
+        }
+      }
     }
 
     // 2. The owner always gets the message, whatever happened with the reply
@@ -68,7 +118,7 @@ export default {
         await message.forward(env.FORWARD_TO);
         console.log("forwarded", message.from, "→ owner");
       } catch (e) {
-        console.error("forward failed", String(e));
+        console.error("forward failed", errText(e));
       }
     } else {
       console.error("FORWARD_TO is not set");
