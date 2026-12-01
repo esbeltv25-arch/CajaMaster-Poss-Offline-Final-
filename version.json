@@ -1,9 +1,9 @@
 {
-  "version": "1.5.8",
-  "versionCode": 1280,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.8.zip",
+  "version": "1.5.9",
+  "versionCode": 1290,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.9.zip",
   "mandatory": false,
-  "changelog": "Dueño a distancia: se aclara que las cifras están en CUP y que «≈ USD» es una equivalencia a la tasa de hoy (se muestra la tasa). Nuevo bloque «Cobrado por moneda» con lo que entró realmente en cada moneda, hoy y en el mes.",
-  "releaseDate": "2026-11-30",
+  "changelog": "Pedir la licencia o CajaMaster IA es más fácil: los botones de WhatsApp y Telegram abren directamente el chat de CajaMaster con la solicitud y tu ID ya escritos.",
+  "releaseDate": "2026-12-01",
   "minNativeVersionCode": 1000
 }
