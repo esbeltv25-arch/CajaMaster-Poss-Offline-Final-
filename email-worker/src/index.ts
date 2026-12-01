@@ -3,17 +3,16 @@
  * and answers once, automatically, with the reply that matches the request (see replies.ts).
  *
  * In Cloudflare: Email Routing → Routing rules → contacto@cajamasterpos.com → «Send to a Worker» → cajamaster-email.
+ * Live log: npx wrangler tail cajamaster-email
  */
 import PostalMime from "postal-mime";
-import { createMimeMessage } from "mimetext";
 import { EmailMessage } from "cloudflare:email";
 import { buildReply, classify } from "./replies";
+import { buildRawReply } from "./mime";
 
 interface Env {
   FORWARD_TO: string;
 }
-
-const FROM_ADDR = "contacto@cajamasterpos.com";
 
 /** Never answer machines, mailing lists, our own domain or other automatic replies (avoids loops). */
 export function shouldAutoReply(from: string, headers: Headers): boolean {
@@ -30,34 +29,51 @@ export function shouldAutoReply(from: string, headers: Headers): boolean {
 
 export default {
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+    // Read the message first (before forwarding), so the content is available for the reply
+    let subject = message.headers.get("subject") || "";
+    let body = "";
+    try {
+      const raw = await new Response(message.raw).arrayBuffer();
+      const parsed = await PostalMime.parse(raw);
+      subject = parsed.subject || subject;
+      body = parsed.text || (parsed.html || "").replace(/<[^>]+>/g, " ");
+    } catch (e) {
+      console.error("parse failed", String(e));
+    }
+
     // 1. The owner always gets the message, whatever happens next
-    if (env.FORWARD_TO) await message.forward(env.FORWARD_TO);
+    if (env.FORWARD_TO) {
+      try {
+        await message.forward(env.FORWARD_TO);
+        console.log("forwarded", message.from, "→ owner");
+      } catch (e) {
+        console.error("forward failed", String(e));
+      }
+    } else {
+      console.error("FORWARD_TO is not set");
+    }
 
     // 2. One automatic answer
-    if (!shouldAutoReply(message.from, message.headers)) return;
+    if (!shouldAutoReply(message.from, message.headers)) {
+      console.log("no auto-reply for", message.from);
+      return;
+    }
     try {
-      const parsed = await PostalMime.parse(message.raw);
-      const subject = parsed.subject || message.headers.get("subject") || "";
-      const body = parsed.text || (parsed.html || "").replace(/<[^>]+>/g, " ");
       const c = classify(subject, body);
       const reply = buildReply(c.kind, c);
-
-      const msg = createMimeMessage();
-      msg.setSender({ name: "CajaMaster", addr: FROM_ADDR });
-      msg.setRecipient(message.from);
-      msg.setSubject(subject ? `Re: ${subject.replace(/^re:\s*/i, "")}` : reply.subject);
-      const original = message.headers.get("Message-ID");
-      if (original) {
-        msg.setHeader("In-Reply-To", original);
-        msg.setHeader("References", original);
-      }
-      msg.setHeader("Auto-Submitted", "auto-replied");
-      msg.setHeader("X-Auto-Response-Suppress", "All");
-      msg.addMessage({ contentType: "text/plain", data: reply.text });
-      await message.reply(new EmailMessage(FROM_ADDR, message.from, msg.asRaw()));
+      const ours = message.to; // must be the address the customer wrote to
+      const raw = buildRawReply({
+        from: ours,
+        to: message.from,
+        subject: subject ? `Re: ${subject.replace(/^\s*re:\s*/i, "")}` : reply.subject,
+        text: reply.text,
+        inReplyTo: message.headers.get("Message-ID"),
+      });
+      await message.reply(new EmailMessage(ours, message.from, raw));
+      console.log("auto-reply sent", c.kind, c.plan || "", "→", message.from);
     } catch (e) {
       // The owner already has the message: a failed auto-reply must not bounce it
-      console.error("auto-reply failed", e);
+      console.error("auto-reply failed", String(e));
     }
   },
 };
