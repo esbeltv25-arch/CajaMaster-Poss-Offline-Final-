@@ -41,24 +41,10 @@ export default {
       console.error("parse failed", String(e));
     }
 
-    // 1. The owner always gets the message, whatever happens next
-    if (env.FORWARD_TO) {
-      try {
-        await message.forward(env.FORWARD_TO);
-        console.log("forwarded", message.from, "→ owner");
-      } catch (e) {
-        console.error("forward failed", String(e));
-      }
-    } else {
-      console.error("FORWARD_TO is not set");
-    }
-
-    // 2. One automatic answer
+    // 1. One automatic answer, BEFORE forwarding (Cloudflare does not allow replying to a forwarded message)
     if (!shouldAutoReply(message.from, message.headers)) {
       console.log("no auto-reply for", message.from);
-      return;
-    }
-    try {
+    } else try {
       const c = classify(subject, body);
       const reply = buildReply(c.kind, c);
       const ours = message.to; // must be the address the customer wrote to
@@ -72,8 +58,20 @@ export default {
       await message.reply(new EmailMessage(ours, message.from, raw));
       console.log("auto-reply sent", c.kind, c.plan || "", "→", message.from);
     } catch (e) {
-      // The owner already has the message: a failed auto-reply must not bounce it
+      // A failed auto-reply must not stop the message from reaching the owner (forwarded below)
       console.error("auto-reply failed", String(e));
+    }
+
+    // 2. The owner always gets the message, whatever happened with the reply
+    if (env.FORWARD_TO) {
+      try {
+        await message.forward(env.FORWARD_TO);
+        console.log("forwarded", message.from, "→ owner");
+      } catch (e) {
+        console.error("forward failed", String(e));
+      }
+    } else {
+      console.error("FORWARD_TO is not set");
     }
   },
 };
