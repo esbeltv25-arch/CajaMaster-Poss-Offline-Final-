@@ -2,7 +2,7 @@ import { useState } from "react";
 import { IconKey, IconCheck, IconLock, IconCopy, IconAlert, IconShield, IconWhatsApp, IconTelegram } from "../components/Icons";
 import { AppLogo } from "../components/AppLogo";
 import { openTelegramShare } from "../utils/telegramSharing";
-import { openWhatsAppUniversal, openTelegramUniversal } from "../utils/universalShare";
+import { contactSalesWhatsApp, contactSalesTelegram } from "../config/contact";
 import {
   saveLicenseActivation,
   getPersistentDeviceId,
@@ -77,12 +77,12 @@ export function ActivationScreen({
 
   const handleSendWhatsApp = () => {
     const message = `Hola, necesito la clave de activación para CajaMaster POS.\n\n📱 Mi Device ID es:\n*${cleanDeviceId}*\n\nQuedo a la espera de la licencia.`;
-    openWhatsAppUniversal(message);
+    contactSalesWhatsApp(message);
   };
 
   const handleSendTelegram = () => {
     const message = `Hola, necesito la clave de activación para CajaMaster POS.\n\n📱 Mi Device ID es:\n*${cleanDeviceId}*\n\nQuedo a la espera de la licencia.`;
-    openTelegramUniversal(message);
+    contactSalesTelegram(message);
   };
 
   return (

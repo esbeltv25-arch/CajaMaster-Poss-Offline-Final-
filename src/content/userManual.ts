@@ -61,7 +61,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La primera vez que abres la app aparece la pantalla de activación. Cada licencia es única para un dispositivo: no se puede copiar a otro teléfono.",
         steps: [
           "Copia el «ID del dispositivo» que aparece en pantalla (formato CM-XXXX-XXXX-XXXX).",
-          "Envíalo al vendedor con el botón «WhatsApp» o «Telegram»: el mensaje se escribe solo con tu ID.",
+          "Toca «Enviar por WhatsApp» o «Enviar por Telegram»: se abre el chat de CajaMaster (WhatsApp +32 488 24 90 02 o Telegram @CajaMaster) con la solicitud y tu ID ya escritos; solo tienes que enviarla. También puedes escribir a contacto@cajamasterpos.com.",
           "Cuando recibas la clave de activación (empieza por CM1-), pégala con el botón «Pegar clave» (es larga: mejor pegarla que escribirla).",
           "Toca «ACTIVAR LICENCIA». Si la clave es correcta, la app se abre y queda activada sin necesidad de internet.",
         ],
@@ -788,7 +788,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "Modo de conectividad: Offline (todo funciona sin internet) u Online (pasarelas de pago, sincronización por internet, tasas de elTOQUE).",
           "Inteligencia Artificial: elige el proveedor y toca «Probar Conexión». Se usa para sugerir productos, redactar ofertas y analizar ventas.",
-          "«✨ CajaMaster IA» es la opción más sencilla: es un extra de la suscripción, sin cuentas ni claves. Envía a tu proveedor el ID que aparece ahí, pega el código «CMIA-…» que te devuelve y verás cuántas consultas te quedan este mes.",
+          "«✨ CajaMaster IA» es la opción más sencilla: es un extra de la suscripción, sin cuentas ni claves. Toca «Pedir por WhatsApp» o «Pedir por Telegram» (la solicitud va ya escrita con tu ID), pega el código «CMIA-…» que te devuelven y verás cuántas consultas te quedan este mes.",
           "También puedes usar tu propia clave gratuita: Google Gemini, Z.ai (GLM), Qwen (Alibaba), SiliconFlow, OpenRouter, Groq, DeepSeek u otro servicio compatible. Cada uno trae «¿Cómo consigo la clave?» con los pasos. Desde Cuba Google Gemini no funciona: usa CajaMaster IA o un proveedor chino.",
           "Licencia: estado, ID del dispositivo y «Revocar / Reinstalar» (pide confirmación).",
           "«Bloquear Terminal (Cerrar Sesión)»: vuelve a la pantalla de activación.",

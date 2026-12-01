@@ -15,6 +15,7 @@ import {
 } from "../services/aiProvider";
 import { openExternalUrl } from "../utils/nativeBridge";
 import { getPersistentDeviceId } from "../utils/licenseSecurity";
+import { contactSalesWhatsApp, contactSalesTelegram } from "../config/contact";
 
 const PROVIDERS: { id: AiProviderId; label: string; note: string }[] = [
   { id: "cajamaster", label: "✨ CajaMaster IA", note: "Suscripción: sin cuentas ni claves" },
@@ -68,6 +69,9 @@ const HELP: Partial<Record<AiProviderId, string[]>> = {
     "En «API keys» crea una clave (empieza por «sk-») y pégala arriba.",
   ],
 };
+
+const cmiaRequest = (id: string) =>
+  `Hola, quiero contratar CajaMaster IA (el analista con inteligencia artificial).\n\n📱 Mi Device ID es:\n${id}\n\nQuedo a la espera del código CMIA.`;
 
 /** AI settings card in Ajustes: provider, key, model and connection test. */
 export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
@@ -248,6 +252,24 @@ export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
                 className="text-[11px] font-extrabold text-purple-900 bg-purple-50 border border-purple-200 px-2.5 py-1.5 rounded-lg cursor-pointer"
               >
                 {idCopied ? "¡Copiado!" : "Copiar ID"}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="cmia-request-wa"
+                onClick={() => contactSalesWhatsApp(cmiaRequest(deviceId))}
+                className="text-[11px] font-extrabold text-white bg-[#25D366] px-2.5 py-2 rounded-xl cursor-pointer"
+              >
+                Pedir por WhatsApp
+              </button>
+              <button
+                type="button"
+                id="cmia-request-tg"
+                onClick={() => contactSalesTelegram(cmiaRequest(deviceId))}
+                className="text-[11px] font-extrabold text-white bg-[#2AABEE] px-2.5 py-2 rounded-xl cursor-pointer"
+              >
+                Pedir por Telegram
               </button>
             </div>
             {subInfo && (
