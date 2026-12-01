@@ -1,0 +1,12 @@
+// Cloudflare Email Worker for contacto@cajamasterpos.com.
+// Forwards every message to the owner's inbox and sends one automatic reply matching the request.
+// The destination address is NOT stored here: set it once with
+//   npx wrangler secret put FORWARD_TO
+{
+  "name": "cajamaster-email",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false
+}
