@@ -5,10 +5,9 @@
   "description": "Auto-reply for contacto@cajamasterpos.com (Cloudflare Email Worker)",
   "scripts": {
     "deploy": "wrangler deploy",
-    "test": "npx -y tsx test/classify.test.ts && npx -y tsx test/raw.test.ts"
+    "test": "npx -y tsx test/classify.test.ts && npx -y tsx test/reply.test.ts"
   },
   "dependencies": {
-    "mimetext": "3.0.28",
     "postal-mime": "4.2.1"
   }
 }

@@ -8,5 +8,9 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  // Cloudflare Email Service: fallback for the automatic answer when message.reply() is refused
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["contacto@cajamasterpos.com"] }
+  ]
 }
