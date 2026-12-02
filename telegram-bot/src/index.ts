@@ -109,7 +109,7 @@ async function setup(env: Env, origin: string): Promise<Response> {
     }),
     description: await tg(env, "setMyDescription", {
       description:
-        "CajaMaster: el punto de venta para negocios en Cuba que funciona sin internet. Ventas, inventario, cierre de caja, IPV y Registro de Ingresos y Gastos. Prueba gratis 15 días.",
+        "¡Hola! 👋 Soy el asistente de CajaMaster, el punto de venta para negocios en Cuba que funciona sin internet.\n\nTe explico al momento la prueba gratis de 15 días, los precios y cómo empezar. No tienes que instalar nada más.\n\n👇 Pulsa «Iniciar» aquí abajo para empezar.",
     }),
     shortDescription: await tg(env, "setMyShortDescription", {
       short_description: "Punto de venta para negocios en Cuba · Prueba gratis 15 días · cajamasterpos.com",
