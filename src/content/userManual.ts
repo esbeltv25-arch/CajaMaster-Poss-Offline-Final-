@@ -61,7 +61,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La primera vez que abres la app aparece la pantalla de activación. Cada licencia es única para un dispositivo: no se puede copiar a otro teléfono.",
         steps: [
           "Copia el «ID del dispositivo» que aparece en pantalla (formato CM-XXXX-XXXX-XXXX).",
-          "Toca «Enviar por WhatsApp» o «Enviar por Telegram»: se abre el chat de CajaMaster (WhatsApp +32 488 24 90 02 o Telegram @CajaMaster) con la solicitud y tu ID ya escritos; solo tienes que enviarla. También puedes escribir a contacto@cajamasterpos.com.",
+          "Toca «Enviar por WhatsApp» o «Enviar por Telegram»: se abre el chat de CajaMaster con tu ID ya incluido: en WhatsApp (+32 488 24 90 02) solo tienes que enviar el mensaje; en Telegram se abre el bot @CajaMaster_POSBot, que te responde al momento con los pasos y avisa al equipo. También puedes escribir a contacto@cajamasterpos.com.",
           "Cuando recibas la clave de activación (empieza por CM1-), pégala con el botón «Pegar clave» (es larga: mejor pegarla que escribirla).",
           "Toca «ACTIVAR LICENCIA». Si la clave es correcta, la app se abre y queda activada sin necesidad de internet.",
         ],

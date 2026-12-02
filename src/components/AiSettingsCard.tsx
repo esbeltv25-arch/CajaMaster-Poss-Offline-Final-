@@ -266,7 +266,7 @@ export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
               <button
                 type="button"
                 id="cmia-request-tg"
-                onClick={() => contactSalesTelegram(cmiaRequest(deviceId))}
+                onClick={() => contactSalesTelegram(`ia_${deviceId}`)}
                 className="text-[11px] font-extrabold text-white bg-[#2AABEE] px-2.5 py-2 rounded-xl cursor-pointer"
               >
                 Pedir por Telegram

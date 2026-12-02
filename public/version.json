@@ -1,9 +1,9 @@
 {
-  "version": "1.5.9",
-  "versionCode": 1290,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.5.9.zip",
+  "version": "1.6.0",
+  "versionCode": 1300,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.0.zip",
   "mandatory": false,
-  "changelog": "Pedir la licencia o CajaMaster IA es más fácil: los botones de WhatsApp y Telegram abren directamente el chat de CajaMaster con la solicitud y tu ID ya escritos.",
-  "releaseDate": "2026-12-01",
+  "changelog": "Telegram: los botones de la app abren el bot @CajaMaster_POSBot, que responde al momento a tu solicitud de licencia o de CajaMaster IA, con tu ID ya incluido.",
+  "releaseDate": "2026-12-02",
   "minNativeVersionCode": 1000
 }
