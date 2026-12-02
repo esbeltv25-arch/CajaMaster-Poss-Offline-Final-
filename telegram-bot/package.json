@@ -1,0 +1,10 @@
+{
+  "name": "cajamaster-telegram-bot",
+  "private": true,
+  "type": "module",
+  "description": "Telegram bot @CajaMasterBot: instant answers for CajaMaster customers (Cloudflare Worker)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "npx -y tsx test/bot.test.ts"
+  }
+}

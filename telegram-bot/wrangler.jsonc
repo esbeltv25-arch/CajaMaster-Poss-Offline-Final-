@@ -1,0 +1,13 @@
+// Telegram bot of CajaMaster (Cloudflare Worker, free plan).
+// Secrets (set once, never in the repository):
+//   TELEGRAM_BOT_TOKEN  the token BotFather gives
+//   WEBHOOK_SECRET      any long random text; protects the webhook and the /setup address
+//   OWNER_CHAT_ID       your Telegram chat id (send /id to the bot to see it); you get a notice per customer
+{
+  "name": "cajamaster-telegram",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "bot.cajamasterpos.com", "custom_domain": true }]
+}

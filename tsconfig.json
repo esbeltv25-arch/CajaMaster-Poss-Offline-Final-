@@ -23,5 +23,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["node_modules", "dist", "android", "promo", "email-worker"]
+  "exclude": ["node_modules", "dist", "android", "promo", "email-worker", "telegram-bot"]
 }
