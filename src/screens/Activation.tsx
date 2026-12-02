@@ -81,8 +81,8 @@ export function ActivationScreen({
   };
 
   const handleSendTelegram = () => {
-    const message = `Hola, necesito la clave de activación para CajaMaster POS.\n\n📱 Mi Device ID es:\n*${cleanDeviceId}*\n\nQuedo a la espera de la licencia.`;
-    contactSalesTelegram(message);
+    // The bot (@CajaMaster_POSBot) receives the device ID in the link and answers at once
+    contactSalesTelegram(`lic_${cleanDeviceId}`);
   };
 
   return (
