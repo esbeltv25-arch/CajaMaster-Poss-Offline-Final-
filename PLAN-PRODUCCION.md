@@ -68,5 +68,44 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 ## Fase 3 — Lanzamiento
 
 1. **Apklis** (tienda cubana): darse de alta y subir la APK.
-2. **Redes sociales** de CajaMaster (Facebook, Instagram, TikTok, canal de Telegram…) y publicaciones con los vídeos que ya tenemos.
+2. **Redes sociales**: ver la Fase 4.
 3. *(Opcional, de pago)* Cloudflare **Workers Paid** (5 USD/mes) para que la respuesta automática del correo llegue también a Yahoo y similares.
+
+---
+
+## Fase 4 — Redes sociales: Facebook, Instagram y TikTok
+
+**A quién nos dirigimos:**
+- **Dueños de negocios en Cuba:** cafeterías, restaurantes, tiendas, MIPYMES y TCP. Usan sobre todo **Facebook** y **WhatsApp**.
+- **Cubanos fuera de Cuba** (Miami, España, México…) que tienen o financian un negocio allí. Para ellos el gancho es el **dueño a distancia**: «controla tu negocio en Cuba desde donde estés». Usan **Instagram**, **TikTok** y Facebook.
+
+### 4.1 Crear las cuentas (gratis)
+- [ ] **Un mismo nombre en todas** (comprobar que esté libre): por ejemplo `@cajamasterpos`, igual que el dominio.
+- [ ] **Página de Facebook** de empresa: categoría «Software», con el logo, la portada, la web, WhatsApp y el correo.
+- [ ] **Instagram** como cuenta de empresa, vinculada a la página de Facebook. Así se gestionan juntas desde **Meta Business Suite** (gratis), que permite programar publicaciones en las dos a la vez.
+- [ ] **TikTok** como cuenta de empresa (TikTok Business, gratis).
+- [ ] **Canal de Telegram** (opcional): novedades y consejos; enlaza con @CajaMaster_POSBot.
+- [ ] **Biografía** en todas, con el enlace **cajamasterpos.com** y el **botón de WhatsApp** (Facebook e Instagram lo permiten).
+
+### 4.2 Contenido para empezar (con lo que ya tenemos)
+- [ ] Los **7 vídeos promocionales** (ya llevan la web al final), adaptados a cada red: Reels, TikTok e historias.
+- [ ] **Publicaciones fijas**: «Qué es CajaMaster», «Precios y prueba gratis» y «Cómo funciona el dueño a distancia».
+- [ ] **Vídeos cortos de una sola función**, de 15 a 30 segundos: cerrar la caja en 1 minuto, cobrar en USD, sacar el IPV, vender sin internet, ver tu negocio desde Miami…
+- [ ] **Calendario sencillo**: 3 publicaciones por semana, las mismas en las tres redes.
+- [ ] **Textos y etiquetas** preparados para cada publicación (#Cuba #MIPYME #emprendedorescubanos #negociosencuba…).
+
+### 4.3 Difusión gratuita
+- [ ] **Grupos de Facebook** de emprendedores, MIPYMES y compraventa en Cuba, y de cubanos en el exterior. Respetar las normas de cada grupo.
+- [ ] **Estados de WhatsApp Business** con los vídeos.
+- [ ] **Recomendaciones**: pedir a los primeros clientes una reseña o un vídeo corto. Valorar un descuento por recomendar a otro negocio.
+
+### 4.4 Publicidad de pago (opcional, más adelante)
+- **Meta** (Facebook e Instagram) **no permite anuncios dirigidos a Cuba** por las sanciones de EE. UU., pero **sí a los cubanos de fuera** (Miami, España…). Es la vía de pago con más sentido.
+- **TikTok:** en Cuba llega poco (hace falta VPN), pero funciona bien fuera.
+- Empezar con poco presupuesto, solo cuando la APK de producción y el enlace de descarga estén listos.
+
+### Lo que preparo yo
+- Textos de las biografías y de las primeras publicaciones.
+- Versiones de los vídeos para cada red (cuadrado, vertical y con subtítulos).
+- Portada de Facebook e imágenes para las publicaciones fijas, con las capturas reales de la app.
+- Un mes de publicaciones listo para programar en Meta Business Suite y TikTok.
