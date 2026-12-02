@@ -171,6 +171,9 @@ export function ActivationScreen({
               <span>Enviar por Telegram</span>
             </button>
           </div>
+          <p className="text-[10.5px] text-white/55 leading-snug text-center" id="telegram-start-hint">
+            En Telegram se abre nuestro asistente: toca «Iniciar» y te responde al momento.
+          </p>
         </div>
 
         {/* Step 2: License Input */}

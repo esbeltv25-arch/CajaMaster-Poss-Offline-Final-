@@ -1,9 +1,9 @@
 {
-  "version": "1.6.0",
-  "versionCode": 1300,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.0.zip",
+  "version": "1.6.1",
+  "versionCode": 1310,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.1.zip",
   "mandatory": false,
-  "changelog": "Telegram: los botones de la app abren el bot @CajaMaster_POSBot, que responde al momento a tu solicitud de licencia o de CajaMaster IA, con tu ID ya incluido.",
+  "changelog": "Activación: aviso de que en Telegram se abre nuestro asistente y hay que tocar «Iniciar» para que responda.",
   "releaseDate": "2026-12-02",
   "minNativeVersionCode": 1000
 }
