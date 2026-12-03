@@ -399,6 +399,22 @@ function init() {
   });
   $("key-save").addEventListener("click", () => {
     const k = parsePrivateKey(($("key-input") as HTMLTextAreaElement).value);
+    if (k && __APP_PUBLIC_KEY__ && k.toLowerCase() === __APP_PUBLIC_KEY__.toLowerCase()) {
+      alert(
+        "⚠️ Has pegado la clave PÚBLICA de la app (empieza por " + __APP_PUBLIC_KEY__.slice(0, 8) + ").\n\n" +
+          "Pega la clave PRIVADA: el OTRO texto largo de tu archivo (el de «privateKeyHex»), el que NO empieza por " + __APP_PUBLIC_KEY__.slice(0, 8) + "."
+      );
+      return;
+    }
+    if (k && __APP_PUBLIC_KEY__ && publicKeyFromPrivate(k).toLowerCase() !== __APP_PUBLIC_KEY__.toLowerCase()) {
+      if (
+        !confirm(
+          "⚠️ Esta clave privada NO corresponde a la app (su clave pública empezaría por " + publicKeyFromPrivate(k).slice(0, 8) +
+            ", y la de la app empieza por " + __APP_PUBLIC_KEY__.slice(0, 8) + ").\n\nLas licencias que generes con ella NO funcionarán. ¿Seguro que es la clave correcta?\n\nPulsa «Cancelar» para pegar otra."
+        )
+      )
+        return;
+    }
     if (!k) {
       alert("No es una clave privada válida. Pega el contenido completo de .license/private-key.json");
       return;
