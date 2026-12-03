@@ -160,6 +160,24 @@ export type DailyClosing = {
   cashByCurrency?: CashCurrencyCount[];
   notes?: string;
   cashier?: string;
+  /** Movimiento del inventario en el turno (había, entradas, vendido, mermas, ajustes, queda). */
+  inventoryFlow?: InventoryFlowItem[];
+};
+
+export type InventoryFlowItem = {
+  productId: string;
+  name: string;
+  unit: string;
+  inicial: number;
+  entradas: number;
+  vendido: number;
+  mermas: number;
+  ajustes: number;
+  final: number;
+  /** Conteo físico, si se contó ese producto en el cierre */
+  contado?: number;
+  /** true si tuvo entradas, ventas, mermas o ajustes en el turno */
+  moved: boolean;
 };
 
 export type Category = {

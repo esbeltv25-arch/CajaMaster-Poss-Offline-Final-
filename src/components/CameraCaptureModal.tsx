@@ -429,6 +429,8 @@ export function CameraCaptureModal({
           allowEditing: false,
           resultType: CameraResultType.DataUrl,
           source: CameraSource.Camera,
+          // Never copy the photo to the phone's gallery: it only lives inside CajaMaster
+          saveToGallery: false,
         });
         clearProductDraft();
 

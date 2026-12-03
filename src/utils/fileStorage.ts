@@ -206,7 +206,8 @@ export async function saveFileWithDestination(
  */
 export async function saveToInternalOrDownload(
   blob: Blob,
-  filename: string
+  filename: string,
+  opts: { silent?: boolean } = {}
 ): Promise<{ nativeSaved: boolean }> {
   if (isCapacitorNative()) {
     try {
@@ -217,6 +218,9 @@ export async function saveToInternalOrDownload(
         directory: Directory.Documents,
         recursive: true,
       });
+      // Automatic copies (e.g. the backup made when closing the cash register) are saved quietly:
+      // no share sheet popping up in front of the user.
+      if (opts.silent) return { nativeSaved: true };
       // Also trigger native share so Android shows the user the file and allows opening/sharing it
       await universalShare({
         title: filename,
@@ -227,6 +231,7 @@ export async function saveToInternalOrDownload(
       return { nativeSaved: true };
     } catch (e) {
       console.warn("Capacitor Filesystem write failed, attempting universal share fallback", e);
+      if (opts.silent) throw e;
       try {
         await universalShare({
           title: filename,

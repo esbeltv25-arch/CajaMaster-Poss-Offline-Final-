@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { readStoredState, saveState, onStorageError, clearStoredState } from "./services/stateStorage";
 import type {
   AppState,
   Category,
@@ -35,7 +36,6 @@ import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
 import { logAudit } from "./services/auditLog";
 
-const STORAGE_KEY = "cajamaster_state_v3";
 
 export const BUSINESS_PROFILE_STORAGE_KEY = "cajamaster_business_profile_v1";
 
@@ -402,9 +402,9 @@ function loadState(): AppState {
       }
     } catch {}
 
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
+    // Loaded from IndexedDB (or localStorage) before the app started: see services/stateStorage
+    const parsed = readStoredState();
+    {
       if (parsed && typeof parsed === "object") {
         const base = buildCleanState();
         const accounts =
@@ -509,7 +509,7 @@ function loadState(): AppState {
     console.error("Error loading state:", err);
   }
   const s = buildCleanState();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  void saveState(s);
   return s;
 }
 
@@ -519,34 +519,32 @@ const listeners = new Set<() => void>();
 let storageWarningShown = false;
 
 /**
- * Writes the whole state to localStorage. The state includes product photos (data URLs),
- * so serialising it can take a noticeable time: it is done shortly AFTER the screen has
- * been updated (see schedulePersist), not inside every tap.
+ * Saves the whole state (see services/stateStorage: IndexedDB, photos apart). Serialising can
+ * take a moment with many photos, so it is done shortly AFTER the screen has been updated
+ * (see schedulePersist), not inside every tap.
  */
 function persistNow() {
   if (persistTimer !== null) {
     clearTimeout(persistTimer);
     persistTimer = null;
   }
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(_state));
-  } catch (err) {
-    console.error("Error saving state to localStorage:", err);
-    // Storage full: data would be lost on restart. Tell the user once per session.
-    if (!storageWarningShown && typeof window !== "undefined") {
-      storageWarningShown = true;
-      setTimeout(() => {
-        try {
-          window.alert(
-            "⚠️ ALMACENAMIENTO LLENO: los últimos cambios NO se están guardando.\n\n" +
-              "Haz ahora una copia de seguridad (Ajustes → Copia de seguridad) y luego reduce datos: " +
-              "quita fotos de productos o archiva/borra ventas antiguas tras un cierre."
-          );
-        } catch {}
-      }, 0);
-    }
-  }
+  void saveState(_state);
 }
+
+// Saving failed (storage full or broken): data would be lost on restart. Tell the user once.
+onStorageError(() => {
+  if (storageWarningShown || typeof window === "undefined") return;
+  storageWarningShown = true;
+  setTimeout(() => {
+    try {
+      window.alert(
+        "⚠️ NO SE PUDIERON GUARDAR LOS ÚLTIMOS CAMBIOS.\n\n" +
+          "Puede que el teléfono esté sin espacio libre. Haz ahora una copia de seguridad (Ajustes → Copia de seguridad) " +
+          "y libera espacio en el teléfono (fotos, vídeos o apps que no uses)."
+      );
+    } catch {}
+  }, 0);
+});
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 /** Groups quick successive changes (several taps) into one save, ~0.25 s later. */
@@ -654,6 +652,13 @@ export function getRigSettings(): RigSettings {
   const r = _state.rigSettings;
   if (!r) return DEFAULT_RIG_SETTINGS;
   return { ...DEFAULT_RIG_SETTINGS, ...r, taxes: Array.isArray(r.taxes) ? r.taxes : DEFAULT_RIG_SETTINGS.taxes };
+}
+
+/** Tax regime chosen by the user (Gastos → RIG), to print it on receipts. Empty if never chosen. */
+export function getFiscalRegimeLabel(): string {
+  const r = _state.rigSettings;
+  if (!r || !r.profile || r.profile === "personalizado") return "";
+  return RIG_PROFILES[r.profile as Exclude<RigProfile, "personalizado">]?.label || "";
 }
 
 function mergeExpenses(local: Expense[] = [], remote: Expense[] = []): Expense[] {
@@ -1651,7 +1656,7 @@ export const actions = {
 
   resetData(businessType: "gastronomia" | "retail" | "servicios" | "general" | "clean" = "general") {
     logAudit("datos_reiniciados", `Plantilla: ${businessType} · se borraron ${_state.sales.length} ventas`, currentUserName("Administrador"));
-    localStorage.removeItem(STORAGE_KEY);
+    void clearStoredState();
     _state = buildCleanState(businessType);
     emit();
     syncService.broadcastFullStateSnapshot(_state);

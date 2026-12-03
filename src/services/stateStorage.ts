@@ -1,0 +1,346 @@
+/**
+ * Where the business data lives on the phone.
+ *
+ * Up to 1.6.3 everything (products with their photos, sales, closings…) was one JSON text in
+ * localStorage, which holds only about 5 MB. Now it is kept in IndexedDB, the phone's internal
+ * database for apps, which has no practical limit (it can use a good part of the free space):
+ *
+ *   store "kv"     → key "state": the whole state WITHOUT product photos (plain object)
+ *   store "images" → key = product id, value = the photo (data URL)
+ *
+ * Photos are stored apart so that a change in a sale does not rewrite every photo again:
+ * only photos that are new or changed are written.
+ *
+ * Start-up: `hydrateStateStorage()` runs BEFORE the app modules load (see main.tsx) and leaves
+ * the data in memory, so the store can still read it synchronously (`readStoredState`).
+ *
+ * Safety rules:
+ * - First start with this version: the localStorage data is copied to IndexedDB, read back and
+ *   checked; only then is the old copy removed (that frees the 5 MB).
+ * - If localStorage holds data at start-up it is newer than IndexedDB (an older app version,
+ *   or a start where IndexedDB failed, wrote it): it wins and is migrated again, keeping the
+ *   photos already in IndexedDB.
+ * - If IndexedDB cannot be opened, the app keeps working with localStorage as before.
+ */
+export const LEGACY_STATE_KEY = "cajamaster_state_v3";
+const DB_NAME = "cajamaster";
+const DB_VERSION = 1;
+const KV = "kv";
+const IMAGES = "images";
+const STATE_ID = "state";
+const OPEN_TIMEOUT_MS = 4000;
+
+export type StorageBackend = "indexeddb" | "localStorage";
+
+let db: IDBDatabase | null = null;
+let backend: StorageBackend = "localStorage";
+let cached: any = null; // state read at start-up (with photos), consumed by the store
+/** Photos as they are in IndexedDB right now (product id → data URL), to write only changes */
+const storedImages = new Map<string, string>();
+let migratedFromLocal = false;
+
+export function getStorageBackend(): StorageBackend {
+  return backend;
+}
+export function wasMigratedThisStart(): boolean {
+  return migratedFromLocal;
+}
+
+function req<T>(r: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("transaction aborted"));
+  });
+}
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") return reject(new Error("IndexedDB no disponible"));
+    const timer = setTimeout(() => reject(new Error("IndexedDB no responde")), OPEN_TIMEOUT_MS);
+    let r: IDBOpenDBRequest;
+    try {
+      r = indexedDB.open(DB_NAME, DB_VERSION);
+    } catch (e) {
+      clearTimeout(timer);
+      return reject(e);
+    }
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains(KV)) d.createObjectStore(KV);
+      if (!d.objectStoreNames.contains(IMAGES)) d.createObjectStore(IMAGES);
+    };
+    r.onsuccess = () => {
+      clearTimeout(timer);
+      const d = r.result;
+      // Another tab upgrading the database: let it, this one will reload
+      d.onversionchange = () => d.close();
+      resolve(d);
+    };
+    r.onerror = () => {
+      clearTimeout(timer);
+      reject(r.error);
+    };
+    r.onblocked = () => {
+      clearTimeout(timer);
+      reject(new Error("IndexedDB bloqueado"));
+    };
+  });
+}
+
+const isPhoto = (v: unknown): v is string => typeof v === "string" && v.startsWith("data:");
+
+/** Splits the state: the state without photos, and the photos by product id. */
+function split(state: any): { lean: any; images: Map<string, string> } {
+  const images = new Map<string, string>();
+  const products = Array.isArray(state?.products)
+    ? state.products.map((p: any) => {
+        if (p && p.id && isPhoto(p.image)) {
+          images.set(String(p.id), p.image);
+          const { image: _img, ...rest } = p;
+          return { ...rest, image: undefined, _hasImage: true };
+        }
+        return p;
+      })
+    : state?.products;
+  return { lean: { ...state, products }, images };
+}
+
+function join(lean: any, images: Map<string, string>): any {
+  if (!lean || !Array.isArray(lean.products)) return lean;
+  return {
+    ...lean,
+    products: lean.products.map((p: any) => {
+      if (!p || !p._hasImage) return p;
+      const { _hasImage, ...rest } = p;
+      const img = images.get(String(p.id));
+      return img ? { ...rest, image: img } : rest;
+    }),
+  };
+}
+
+async function readAll(d: IDBDatabase): Promise<{ lean: any; images: Map<string, string> }> {
+  const tx = d.transaction([KV, IMAGES], "readonly");
+  const lean = await req(tx.objectStore(KV).get(STATE_ID));
+  const images = new Map<string, string>();
+  const store = tx.objectStore(IMAGES);
+  const [keys, values] = await Promise.all([req(store.getAllKeys()), req(store.getAll())]);
+  keys.forEach((k, i) => {
+    if (isPhoto(values[i])) images.set(String(k), values[i] as string);
+  });
+  return { lean, images };
+}
+
+/**
+ * Writes the state. Photos: only the new/changed ones are written and the ones of deleted
+ * products are removed. Everything in ONE transaction: either all is saved or nothing.
+ */
+async function writeAll(d: IDBDatabase, state: any): Promise<void> {
+  const { lean, images } = split(state);
+  lean._savedAt = Date.now();
+  const tx = d.transaction([KV, IMAGES], "readwrite");
+  const imgStore = tx.objectStore(IMAGES);
+  const written: Array<[string, string]> = [];
+  const removed: string[] = [];
+  images.forEach((img, id) => {
+    if (storedImages.get(id) !== img) {
+      imgStore.put(img, id);
+      written.push([id, img]);
+    }
+  });
+  storedImages.forEach((_img, id) => {
+    if (!images.has(id)) {
+      imgStore.delete(id);
+      removed.push(id);
+    }
+  });
+  tx.objectStore(KV).put(lean, STATE_ID);
+  await done(tx);
+  written.forEach(([id, img]) => storedImages.set(id, img));
+  removed.forEach((id) => storedImages.delete(id));
+}
+
+function readLegacy(): any | null {
+  try {
+    const raw = localStorage.getItem(LEGACY_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+const count = (s: any, k: string) => (Array.isArray(s?.[k]) ? s[k].length : 0);
+
+/** Loads the saved data into memory. Call once, before the app modules are imported. */
+export async function hydrateStateStorage(): Promise<void> {
+  const legacy = readLegacy();
+  try {
+    db = await openDb();
+    const { lean, images } = await readAll(db);
+    images.forEach((v, k) => storedImages.set(k, v));
+    const fromDb = lean ? join(lean, images) : null;
+
+    // Which copy is the good one when both exist?
+    // - No data in IndexedDB yet: first start of this version → migrate localStorage.
+    // - localStorage written by THIS code (fallback start, has _savedAt) and newer → it wins.
+    // - localStorage written by an OLDER app version (no _savedAt): it started empty after a
+    //   downgrade, so it only wins if it holds at least as many records; otherwise it is kept
+    //   aside in IndexedDB (never thrown away) and the IndexedDB data stays.
+    const records = (s: any) => count(s, "sales") + count(s, "closings") + count(s, "products") + count(s, "movements");
+    let legacyWins = false;
+    if (legacy) {
+      if (!lean) legacyWins = true;
+      else if (typeof legacy._savedAt === "number") legacyWins = legacy._savedAt > (lean._savedAt || 0);
+      else legacyWins = records(legacy) >= records(fromDb);
+      if (!legacyWins) {
+        const tx = db.transaction([KV], "readwrite");
+        tx.objectStore(KV).put({ ...legacy, _keptAsideAt: Date.now() }, `aside_${Date.now()}`);
+        await done(tx).catch(() => {});
+        try {
+          localStorage.removeItem(LEGACY_STATE_KEY);
+        } catch {
+          /* ignore */
+        }
+        console.warn("[Storage] Copia antigua de localStorage guardada aparte; se mantienen los datos de IndexedDB.");
+      }
+    }
+
+    if (legacy && legacyWins) {
+      // Data in localStorage is newer (first start of this version, or written by an older
+      // version / a start without IndexedDB). Keep the photos IndexedDB already has.
+      const merged = {
+        ...legacy,
+        products: Array.isArray(legacy.products)
+          ? legacy.products.map((p: any) => (p && !isPhoto(p.image) && images.has(String(p.id)) && p.image === undefined ? { ...p, image: images.get(String(p.id)) } : p))
+          : legacy.products,
+      };
+      await writeAll(db, merged);
+      // Read back and check before removing the old copy
+      const check = await readAll(db);
+      const back = join(check.lean, check.images);
+      const ok =
+        back &&
+        count(back, "products") === count(merged, "products") &&
+        count(back, "sales") === count(merged, "sales") &&
+        count(back, "closings") === count(merged, "closings") &&
+        (back.products || []).filter((p: any) => isPhoto(p?.image)).length ===
+          (merged.products || []).filter((p: any) => isPhoto(p?.image)).length;
+      if (!ok) throw new Error("La comprobación de la copia en IndexedDB no coincide");
+      try {
+        localStorage.removeItem(LEGACY_STATE_KEY);
+      } catch {
+        /* ignore */
+      }
+      migratedFromLocal = true;
+      cached = merged;
+      console.info(
+        `[Storage] Datos pasados a IndexedDB: ${count(merged, "products")} productos, ${count(merged, "sales")} ventas.`
+      );
+    } else {
+      cached = fromDb;
+    }
+    backend = "indexeddb";
+    // Ask the browser not to clear this data when the phone is short of space
+    try {
+      void navigator.storage?.persist?.();
+    } catch {
+      /* ignore */
+    }
+  } catch (err) {
+    console.warn("[Storage] IndexedDB no disponible; se usa localStorage:", err);
+    db = null;
+    backend = "localStorage";
+    cached = legacy;
+  }
+}
+
+/** The state loaded at start-up (with photos), or null if there is none. */
+export function readStoredState(): any | null {
+  const s = cached;
+  cached = null; // free the memory: the store keeps its own copy
+  if (s && typeof s === "object") {
+    const { _savedAt, ...rest } = s;
+    return rest;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Saving: one write at a time; changes made meanwhile are saved right after.
+// ---------------------------------------------------------------------------
+let writing = false;
+let pending: any = null;
+let onError: ((err: unknown) => void) | null = null;
+
+export function onStorageError(fn: (err: unknown) => void) {
+  onError = fn;
+}
+
+async function drain() {
+  if (writing) return;
+  writing = true;
+  try {
+    while (pending) {
+      const s = pending;
+      pending = null;
+      if (db) {
+        try {
+          await writeAll(db, s);
+        } catch (err) {
+          console.error("[Storage] Error guardando en IndexedDB:", err);
+          onError?.(err);
+        }
+      }
+    }
+  } finally {
+    writing = false;
+  }
+}
+
+/** Saves the whole state (photos included). Returns when it is on disk. */
+export function saveState(state: any): Promise<void> {
+  if (backend === "indexeddb" && db) {
+    pending = state;
+    return drain();
+  }
+  try {
+    localStorage.setItem(LEGACY_STATE_KEY, JSON.stringify({ ...state, _savedAt: Date.now() }));
+  } catch (err) {
+    onError?.(err);
+  }
+  return Promise.resolve();
+}
+
+/** Deletes all saved business data (Ajustes → reiniciar datos). */
+export async function clearStoredState(): Promise<void> {
+  try {
+    localStorage.removeItem(LEGACY_STATE_KEY);
+  } catch {
+    /* ignore */
+  }
+  if (db) {
+    const tx = db.transaction([KV, IMAGES], "readwrite");
+    tx.objectStore(KV).delete(STATE_ID);
+    tx.objectStore(IMAGES).clear();
+    await done(tx).catch(() => {});
+    storedImages.clear();
+  }
+}
+
+/** Approximate space used by the app's data (IndexedDB + localStorage), in bytes. */
+export async function storageUsage(): Promise<{ usage: number | null; quota: number | null }> {
+  try {
+    const est = await navigator.storage?.estimate?.();
+    return { usage: est?.usage ?? null, quota: est?.quota ?? null };
+  } catch {
+    return { usage: null, quota: null };
+  }
+}

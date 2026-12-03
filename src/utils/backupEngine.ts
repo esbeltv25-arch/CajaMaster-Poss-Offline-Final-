@@ -204,7 +204,7 @@ export async function performAutomaticClosingBackup(
     const blob = new Blob([jsonString], { type: "application/json" });
 
     // Guardar en almacenamiento interno / descargas del teléfono o PC
-    await saveToInternalOrDownload(blob, payload.metadata.filename);
+    await saveToInternalOrDownload(blob, payload.metadata.filename, { silent: true });
     recordBackupInHistory(payload.metadata);
 
     console.info(`[AutoBackup] Respaldo automático de cierre Z generado con éxito: ${payload.metadata.filename}`);

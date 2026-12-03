@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initDeviceIdentity } from './utils/licenseSecurity';
+import { hydrateStateStorage } from './services/stateStorage';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { Capacitor } from '@capacitor/core';
@@ -50,10 +51,10 @@ if (Capacitor.isNativePlatform()) {
   });
 }
 
-// The device identity (used by licensing and multi-device sync) must be resolved
-// BEFORE the app modules load, so App is imported only afterwards.
-initDeviceIdentity()
-  .catch(() => undefined)
+// The device identity (used by licensing and multi-device sync) and the saved business data
+// (IndexedDB, see services/stateStorage) must be ready BEFORE the app modules load, so App is
+// imported only afterwards.
+Promise.all([initDeviceIdentity().catch(() => undefined), hydrateStateStorage().catch(() => undefined)])
   .then(() => import('./App.tsx'))
   .then(({ default: App }) => {
     createRoot(document.getElementById('root')!).render(

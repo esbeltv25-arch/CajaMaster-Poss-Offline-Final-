@@ -5,7 +5,9 @@
  */
 
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
-import { formatCurrency, cashByCurrencyLines } from "./currency";
+import { formatCurrency } from "./currency";
+import { zReportBodyLines } from "./zReport";
+import { receiptHeaderText } from "./receiptHeader";
 import { openTelegramWithText } from "./nativeBridge";
 
 /**
@@ -75,12 +77,17 @@ export function generateTelegramTicketText(
     `🏢 *${biz.name || "CajaMaster POS"}*`,
   ];
 
-  if (biz.address) lines.push(`📍 ${biz.address}`);
-  if (biz.phone) lines.push(`📞 ${biz.phone}`);
+  if (biz.headerSubtitle) lines.push(biz.headerSubtitle);
+  receiptHeaderText(biz).forEach((l) => lines.push(l));
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
   lines.push(`*Ticket:* #${sale.ticketNumber || sale.id.slice(-6)}`);
   lines.push(`*Fecha:* ${dateStr}`);
+  if ((sale as any).sellerName) lines.push(`*Atendido por:* ${(sale as any).sellerName}`);
+  if (sale.paymentStatus === "CANCELADO" && sale.annulledAt) {
+    lines.push(`❌ *VENTA ANULADA* (${new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })})`);
+    if (sale.annulReason) lines.push(`Motivo: ${sale.annulReason}`);
+  }
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
   lines.push(`*DETALLE DE PRODUCTOS:*`);
 
@@ -144,8 +151,6 @@ export function generateTelegramZReportText(
     hour: "2-digit",
     minute: "2-digit",
   });
-  const expectedCash = closing.expectedCash ?? (closing.openingCash + closing.cashSales);
-
   const lines: string[] = [
     `📊 *INFORME Z - CIERRE DE CAJA*`,
     `🏢 *${biz.name || "CajaMaster POS"}*`,
@@ -157,50 +162,10 @@ export function generateTelegramZReportText(
   }
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-  lines.push(`*RESUMEN FINANCIERO:*`);
-  lines.push(`• *Fondo Inicial de Caja:* CUP ${closing.openingCash.toFixed(2)}`);
-  lines.push(`• *Ventas en Efectivo:* CUP ${closing.cashSales.toFixed(2)}`);
-  lines.push(`• *Ventas por Transferencia:* CUP ${closing.transferSales.toFixed(2)}`);
-  lines.push(`• 💵 *VENTAS TOTALES DEL DÍA:* CUP ${closing.totalSales.toFixed(2)}`);
-  lines.push(`• 🧾 *Tickets Emitidos:* ${closing.totalTickets}`);
-  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-  lines.push(`🎯 *Efectivo Esperado (Teórico):* CUP ${expectedCash.toFixed(2)}`);
-  lines.push(`💵 *Efectivo Real Contado:* CUP ${closing.countedCash.toFixed(2)}`);
-  cashByCurrencyLines(closing.cashByCurrency).forEach((l) => lines.push(`   ◦ ${l}`));
-
-  const diff = closing.cashDiscrepancy;
-  if (Math.abs(diff) < 0.01) {
-    lines.push(`🟢 *CUADRE EXACTO:* $0.00 CUP`);
-  } else if (diff > 0) {
-    lines.push(`🟡 *SOBRANTE DE CAJA:* +CUP ${diff.toFixed(2)}`);
-  } else {
-    lines.push(`🔴 *FALTANTE DE CAJA:* -CUP ${Math.abs(diff).toFixed(2)}`);
-  }
-
-  if (closing.billCounts && Object.keys(closing.billCounts).length > 0) {
-    const activeBills = Object.entries(closing.billCounts)
-      .map(([val, cnt]) => ({ value: Number(val), count: Number(cnt) }))
-      .filter((b) => b.count > 0)
-      .sort((a, b) => b.value - a.value);
-
-    if (activeBills.length > 0) {
-      lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-      lines.push(`💵 *DESGLOSE DE BILLETES (CUP):*`);
-      activeBills.forEach((b) => {
-        const sub = b.count * b.value;
-        const tag = b.value >= 10000 ? " *(Nuevo)*" : "";
-        lines.push(`• ${b.count}x ${b.value.toLocaleString("es-ES")} CUP${tag} = CUP ${sub.toLocaleString("es-ES")}`);
-      });
-    }
-  }
-
-  if (closing.notes) {
-    lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-    lines.push(`📝 *Observaciones:* ${closing.notes}`);
-  }
+  lines.push(...zReportBodyLines(closing, rates, "━━━━━━━━━━━━━━━━━━━━━"));
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-  lines.push(`_Reporte certificado y auditado por CajaMaster POS_`);
+  lines.push(`_Emitido con CajaMaster POS_`);
 
   return lines.join("\n");
 }

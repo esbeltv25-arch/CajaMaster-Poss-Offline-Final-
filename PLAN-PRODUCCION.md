@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.4**: Ajustes debe mostrar «1.6.4». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [ ] **Venta en efectivo** con cambio; el recibo se ve bien.
@@ -23,7 +23,9 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 - [ ] **Aviso de stock bajo**.
 
 ### Cierre, informes y ONAT
-- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF.
+- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
+- [ ] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**.
+- [ ] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda).
 - [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
@@ -32,9 +34,11 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 ### Seguridad y datos
 - [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
-- [ ] **Datos fiscales** (NIT, cuenta fiscal, licencia) salen en el recibo.
+- [ ] **Datos fiscales** (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
+- [ ] **Paso a la base de datos interna (1.6.4)**: al actualizar, todos tus productos, fotos, ventas y cierres siguen ahí; «Información del equipo» → «Almacén de datos» dice «Base de datos interna». **Haz una copia de seguridad antes de actualizar.**
 - [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.
+- [ ] **Información del equipo** (Ajustes): se ve el modelo y Android; «WhatsApp» la envía. Pídesela a cada persona que pruebe en otro teléfono.
 - [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes.
 
 ### Funciones con internet
@@ -47,6 +51,7 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 - [ ] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito.
 - [ ] **«Enviar por Telegram»** abre @CajaMaster_POSBot y el bot responde con tu ID.
 - [ ] Pegar una **licencia nueva** activa la app; al caducar vuelve a la activación **sin perder datos**.
+- [ ] **Aviso de renovación de CajaMaster**: con una licencia que vence en pocos días (Generador → «Otra fecha»), aparece el aviso morado con «Renovar por WhatsApp / Telegram».
 
 ### Canales de venta
 - [ ] **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo.
@@ -63,7 +68,9 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
 4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
 5. **Mover los servidores de la IA y del dueño a distancia** de Vercel (que no permite uso comercial en el plan gratuito) a Cloudflare. Para CajaMaster IA: tu clave de Z.ai en el servidor y la base de datos gratuita para contar consultas.
-6. **Limpieza técnica:** el `vite` duplicado en `package.json`, y la caché de npm del Mac que apunta al disco CajaBuild.
+6. ~~**Guardar los datos en un almacén más grande.**~~ Hecho en la 1.6.4: datos y fotos en la base de datos interna del teléfono (sin el límite de 5 MB).
+7. **Probar en 2–3 teléfonos distintos**, al menos uno barato o antiguo sin Play Store, mirando la «Información del equipo» de cada uno.
+8. **Limpieza técnica:** el `vite` duplicado en `package.json`, y la caché de npm del Mac que apunta al disco CajaBuild.
 
 ## Fase 3 — Lanzamiento
 

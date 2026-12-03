@@ -380,6 +380,8 @@ export function QrScannerModal({
           correctOrientation: true,
           resultType: CameraResultType.DataUrl,
           source: CameraSource.Camera,
+          // Never copy the photo to the phone's gallery: it only lives inside CajaMaster
+          saveToGallery: false,
         });
 
         if (photo?.dataUrl) {
