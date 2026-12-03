@@ -16,7 +16,33 @@ const PK_STORAGE = "cm_vendor_private_key";
 const REG_STORAGE = "cm_vendor_registry";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type Entry = { date: string; deviceId: string; expires: string; client: string; license: string };
+type PlanId = "trial" | "mensual" | "semestral" | "anual" | "siempre" | "fecha";
+type Entry = { date: string; deviceId: string; expires: string; client: string; license: string; plan?: PlanId; kind?: "lic" | "ia" };
+
+/** Plans shown as big coloured cards (same names as on the website). */
+const PLANS: Record<PlanId, { icon: string; name: string; days: number | null; color: string; note: string }> = {
+  trial: { icon: "🎁", name: "Prueba gratis", days: 15, color: "#38bdf8", note: "15 días" },
+  mensual: { icon: "📅", name: "Mensual", days: 30, color: "#60a5fa", note: "30 días" },
+  semestral: { icon: "🗓️", name: "6 meses", days: 180, color: "#a78bfa", note: "180 días" },
+  anual: { icon: "⭐", name: "Anual", days: 365, color: "#fbbf24", note: "365 días" },
+  siempre: { icon: "♾️", name: "Para siempre", days: null, color: "#34d399", note: "Sin caducidad" },
+  fecha: { icon: "✏️", name: "Otra fecha", days: null, color: "#94a3b8", note: "Tú eliges el día" },
+};
+let selectedPlan: PlanId | "" = "";
+
+function planTag(plan: PlanId | undefined, kind?: string): string {
+  if (!plan || !PLANS[plan]) return kind === "ia" ? '<span class="tag" style="--c:#f472b6">✨ IA</span>' : "";
+  const p = PLANS[plan];
+  return `<span class="tag" style="--c:${p.color}">${p.icon} ${p.name}</span>${kind === "ia" ? ' <span class="tag" style="--c:#f472b6">✨ IA</span>' : ""}`;
+}
+
+function selectPlan(plan: PlanId) {
+  selectedPlan = plan;
+  document.querySelectorAll<HTMLButtonElement>(".plan").forEach((b) => b.classList.toggle("on", b.dataset.plan === plan));
+  $("until-wrap").hidden = plan !== "fecha";
+  const p = PLANS[plan];
+  $("plan-chosen").innerHTML = `Has elegido: ${planTag(plan)} <span class="muted">${p.days ? `caduca el ${new Date(Date.now() + p.days * 86400000).toLocaleDateString("es-ES")}` : plan === "siempre" ? "no caduca nunca" : "elige la fecha abajo"}</span>`;
+}
 
 /*
  * The private key is kept ENCRYPTED in this browser (AES-256-GCM, key derived from the owner's
@@ -202,19 +228,18 @@ function renderRegistry() {
     .slice(0, 50)
     .map(
       (r) =>
-        `<tr><td>${r.date.slice(0, 10)}</td><td class="mono">${r.deviceId}</td><td>${r.expires}</td><td>${r.client.replace(/</g, "&lt;")}</td></tr>`
+        `<tr><td>${r.date.slice(0, 10)}</td><td>${planTag(r.plan, r.kind)}</td><td class="mono">${r.deviceId}</td><td>${r.expires}</td><td>${r.client.replace(/</g, "&lt;")}</td></tr>`
     )
     .join("");
 }
 
 function expiryFromForm(): Date | null {
-  const v = ($("duration") as HTMLSelectElement).value;
-  if (v === "perm") return null;
-  if (v === "date") {
+  if (!selectedPlan || selectedPlan === "siempre") return null;
+  if (selectedPlan === "fecha") {
     const d = ($("until") as HTMLInputElement).value;
     return d ? new Date(d + "T12:00:00Z") : null;
   }
-  return new Date(Date.now() + Number(v) * 86400000);
+  return new Date(Date.now() + (PLANS[selectedPlan].days as number) * 86400000);
 }
 
 function generate() {
@@ -226,11 +251,16 @@ function generate() {
     return;
   }
   const key = getKey();
+  if (!selectedPlan) {
+    alert("Elige primero el plan (Prueba gratis, Mensual, 6 meses, Anual o Para siempre).");
+    return;
+  }
   const expires = expiryFromForm();
-  if (($("duration") as HTMLSelectElement).value === "date" && !expires) {
+  if (selectedPlan === "fecha" && !expires) {
     alert("Elige la fecha de caducidad.");
     return;
   }
+  const plan = PLANS[selectedPlan];
   const isAi = ($("kind") as HTMLSelectElement).value === "ia";
   const quota = Math.max(0, Math.min(65535, Math.round(Number(($("quota") as HTMLInputElement).value) || 0)));
   const pub = __APP_PUBLIC_KEY__ || publicKeyFromPrivate(key);
@@ -247,20 +277,26 @@ function generate() {
     expires: formatLicenseExpiry(check.expiresAt),
     client: isAi ? `IA ${quota ? quota + "/mes" : "sin límite"} ${client}`.trim() : client,
     license,
+    plan: selectedPlan,
+    kind: isAi ? "ia" : "lic",
   };
   try {
     localStorage.setItem(REG_STORAGE, JSON.stringify([entry, ...registry()]));
   } catch {}
   out.hidden = false;
   $("license").textContent = license;
+  ($("license") as HTMLElement).style.borderColor = plan.color;
+  ($("license") as HTMLElement).style.color = plan.color;
+  $("lic-plan").innerHTML =
+    `<div class="big-tag" style="--c:${plan.color}">${plan.icon} ${isAi ? "CajaMaster IA · " : "Licencia "}${plan.name.toUpperCase()}</div>` +
+    `<div class="big-sub">${check.expiresAt ? "Válida hasta el <b>" + formatLicenseExpiry(check.expiresAt) + "</b> (inclusive)" : "<b>Permanente</b>: no caduca nunca"}</div>`;
   $("lic-info").textContent =
-    (isAi ? `CajaMaster IA · ${quota ? quota + " consultas al mes" : "consultas sin límite"} · ` : "") +
-    `Dispositivo ${deviceId} · ${check.expiresAt ? "válida hasta el " + formatLicenseExpiry(check.expiresAt) + " (inclusive)" : "permanente"}`;
+    (isAi ? `${quota ? quota + " consultas al mes" : "Consultas sin límite"} · ` : "") + `Dispositivo ${deviceId}${client ? " · " + client : ""}`;
   const msg = isAi
-    ? `Código de «CajaMaster IA» para el dispositivo ${deviceId}` +
+    ? `Código de «CajaMaster IA» (${plan.name}) para el dispositivo ${deviceId}` +
       (check.expiresAt ? ` (válido hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
       `:\n\n${license}\n\nEn la app: Ajustes → Inteligencia Artificial → «CajaMaster IA» → pega el código y pulsa «Probar Conexión».`
-    : `Licencia de CajaMaster POS para el dispositivo ${deviceId}` +
+    : `Licencia de CajaMaster POS · ${plan.name} · para el dispositivo ${deviceId}` +
       (check.expiresAt ? ` (válida hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
       `:\n\n${license}\n\nCópiala completa y pégala en la app con el botón «Pegar clave».`;
   ($("wa") as HTMLAnchorElement).href = "https://wa.me/?text=" + encodeURIComponent(msg);
@@ -271,8 +307,10 @@ function generate() {
 function exportCsv() {
   const rows = registry();
   const csv =
-    "fecha,dispositivo,caduca,cliente,licencia\n" +
-    rows.map((r) => `${r.date},${r.deviceId},${r.expires},"${r.client.replace(/"/g, "'")}",${r.license}`).join("\n");
+    "fecha,plan,tipo,dispositivo,caduca,cliente,licencia\n" +
+    rows
+      .map((r) => `${r.date},${r.plan ? PLANS[r.plan]?.name || r.plan : ""},${r.kind === "ia" ? "IA" : "Licencia"},${r.deviceId},${r.expires},"${r.client.replace(/"/g, "'")}",${r.license}`)
+      .join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "licencias-emitidas.csv";
@@ -299,7 +337,7 @@ async function importRegistry(file: File) {
   let added = 0;
   for (const e of ok) {
     if (!byLicense.has(e.license)) {
-      byLicense.set(e.license, { date: e.date, deviceId: e.deviceId, expires: String(e.expires || ""), client: String(e.client || ""), license: e.license });
+      byLicense.set(e.license, { date: e.date, deviceId: e.deviceId, expires: String(e.expires || ""), client: String(e.client || ""), license: e.license, plan: e.plan, kind: e.kind });
       added++;
     }
   }
@@ -328,7 +366,8 @@ function init() {
     const ia = ($("kind") as HTMLSelectElement).value === "ia";
     $("quota-wrap").hidden = !ia;
     ($("gen") as HTMLButtonElement).textContent = ia ? "Generar código de IA" : "Generar licencia";
-    if (ia && ($("duration") as HTMLSelectElement).value === "perm") ($("duration") as HTMLSelectElement).value = "30";
+    document.querySelector<HTMLButtonElement>('.plan[data-plan="trial"]')!.hidden = ia;
+    if (ia && (selectedPlan === "siempre" || selectedPlan === "trial")) selectPlan("mensual");
   });
   $("key-create").addEventListener("click", () => {
     if (
@@ -381,9 +420,8 @@ function init() {
       renderKeyState();
     }
   });
-  $("duration").addEventListener("change", () => {
-    $("until-wrap").hidden = ($("duration") as HTMLSelectElement).value !== "date";
-  });
+  document.querySelectorAll<HTMLButtonElement>(".plan").forEach((b) => b.addEventListener("click", () => selectPlan(b.dataset.plan as PlanId)));
+  $("until").addEventListener("change", () => selectedPlan === "fecha" && selectPlan("fecha"));
   $("gen").addEventListener("click", generate);
   $("copy").addEventListener("click", () => {
     navigator.clipboard.writeText($("license").textContent || "");

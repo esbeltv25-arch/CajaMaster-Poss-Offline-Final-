@@ -45,7 +45,7 @@ const html = `<!doctype html>
 <title>Generador CajaMaster</title>
 <style>
   :root { --bg:#0b1a16; --card:#12271f; --ink:#e8f3ee; --muted:#8fb3a5; --accent:#fbbf24; --ok:#34d399; --bad:#fb7185; --line:#24463a; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; } [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
   main { max-width:720px; margin:0 auto; padding:20px 16px 48px; }
   h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 10px; color:var(--accent); }
@@ -61,6 +61,14 @@ const html = `<!doctype html>
   #license { font-size:13px; background:#07120e; border:1px dashed var(--accent); padding:12px; border-radius:10px; color:var(--accent); }
   .warn { color:var(--bad); font-size:13px; font-weight:700; } .muted { color:var(--muted); font-size:12px; }
   table { width:100%; border-collapse:collapse; font-size:12px; } td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
+  .plans { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:4px; } @media (max-width:520px){ .plans{ grid-template-columns:repeat(2,1fr); } }
+  .plan { text-align:left; background:#0a1813; color:var(--ink); border:2px solid var(--line); border-left:6px solid var(--c); padding:10px 12px; border-radius:12px; font-weight:700; }
+  .plan b { display:block; font-size:16px; } .plan small { color:var(--muted); font-weight:600; }
+  .plan.on { border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, #0a1813); box-shadow:0 0 0 2px var(--c) inset; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; color:#0b1a16; background:var(--c); }
+  .big-tag { display:inline-block; padding:8px 14px; border-radius:12px; font-size:18px; font-weight:900; letter-spacing:.02em; color:#0b1a16; background:var(--c); }
+  .big-sub { margin:8px 0 10px; font-size:14px; }
+  #plan-chosen { margin-top:8px; font-size:13px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .grid{ grid-template-columns:1fr; } }
 </style>
 </head>
@@ -117,19 +125,25 @@ const html = `<!doctype html>
     </select>
     <label for="device">ID del dispositivo del cliente</label>
     <input id="device" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" />
+    <label>Plan</label>
+    <div class="plans">
+      <button type="button" class="plan" data-plan="trial" style="--c:#38bdf8">🎁 <b>Prueba gratis</b><small>15 días</small></button>
+      <button type="button" class="plan" data-plan="mensual" style="--c:#60a5fa">📅 <b>Mensual</b><small>30 días</small></button>
+      <button type="button" class="plan" data-plan="semestral" style="--c:#a78bfa">🗓️ <b>6 meses</b><small>180 días</small></button>
+      <button type="button" class="plan" data-plan="anual" style="--c:#fbbf24">⭐ <b>Anual</b><small>365 días</small></button>
+      <button type="button" class="plan" data-plan="siempre" style="--c:#34d399">♾️ <b>Para siempre</b><small>Sin caducidad</small></button>
+      <button type="button" class="plan" data-plan="fecha" style="--c:#94a3b8">✏️ <b>Otra fecha</b><small>Tú eliges el día</small></button>
+    </div>
+    <div id="plan-chosen" class="muted">Elige un plan.</div>
     <div class="grid">
-      <div><label for="duration">Duración</label>
-        <select id="duration">
-          <option value="perm">Permanente</option><option value="30">30 días</option><option value="90">90 días</option>
-          <option value="180">6 meses</option><option value="365">1 año</option><option value="date">Hasta una fecha…</option>
-        </select></div>
       <div id="until-wrap" hidden><label for="until">Fecha de caducidad</label><input type="date" id="until" /></div>
       <div id="quota-wrap" hidden><label for="quota">Consultas de IA al mes (0 = sin límite)</label><input type="number" id="quota" min="0" max="65535" value="300" /></div>
     </div>
     <label for="client">Cliente (opcional, solo para tu registro)</label><input id="client" placeholder="Nombre del negocio" />
     <div class="row"><button class="primary" id="gen">Generar licencia</button></div>
     <div id="result" hidden style="margin-top:14px">
-      <div class="muted" id="lic-info"></div>
+      <div id="lic-plan"></div>
+      <div class="muted" id="lic-info" style="margin-bottom:6px"></div>
       <div id="license" class="mono"></div>
       <div class="row">
         <button class="primary" id="copy">Copiar licencia</button>
