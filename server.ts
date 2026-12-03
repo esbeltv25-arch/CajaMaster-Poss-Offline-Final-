@@ -8,7 +8,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { handleAiRelay, RELAY_CORS_HEADERS } from "./src/relay/aiRelayCore";
 import { ownerGet, ownerPost, OWNER_CORS_HEADERS } from "./src/relay/ownerRelayCore";
-import { eltoqueProxy } from "./src/relay/eltoqueRelayCore";
+import { eltoqueProxy, eltoqueServerKeyStatus } from "./src/relay/eltoqueRelayCore";
 
 interface ServerSaleRecord {
   id: string;
@@ -334,7 +334,12 @@ async function startServer() {
   // elTOQUE rates for the web version (same handler as api/eltoque.ts on Vercel)
   app.get("/api/eltoque", async (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-store");
-    const r = await eltoqueProxy(req.headers.authorization);
+    if (req.query.check) {
+      const c = eltoqueServerKeyStatus(process.env);
+      res.status(c.status).json(c.body);
+      return;
+    }
+    const r = await eltoqueProxy(req.headers.authorization, process.env);
     res.status(r.status).json(r.body);
   });
 
