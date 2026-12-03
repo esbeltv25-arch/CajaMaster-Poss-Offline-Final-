@@ -10,6 +10,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { getRunningVersion } from "../services/otaUpdateService";
+import { getStorageBackend, storageUsage } from "../services/stateStorage";
 import { getLicenseStatus, formatLicenseExpiry } from "./licenseSecurity";
 
 export type DeviceInfoRow = { label: string; value: string; warn?: string };
@@ -85,6 +86,15 @@ export async function collectDeviceInfo(state: {
   const lic = getLicenseStatus();
   const docs = await canWriteDocuments();
   const saved = savedDataBytes();
+  const backend = getStorageBackend();
+  const usage = await storageUsage();
+  // Size of the business data itself (photos included); the browser's own figure is not reliable
+  let dataBytes = 0;
+  try {
+    dataBytes = JSON.stringify(state).length;
+  } catch {
+    /* ignore */
+  }
   const products = state.products || [];
   const withPhoto = products.filter((x) => typeof x.image === "string" && x.image.startsWith("data:")).length;
   const photoBytes = products.reduce((a, x) => a + (typeof x.image === "string" && x.image.startsWith("data:") ? x.image.length * 2 : 0), 0);
@@ -95,7 +105,15 @@ export async function collectDeviceInfo(state: {
       ? "es antigua; actualiza «Android System WebView» (o «Chrome») para que la app vaya bien."
       : undefined;
   // localStorage holds about 5 MB in Android WebView: warn from 3.5 MB
-  const storageWarn = saved.total > 3.5 * 1024 * 1024 ? "casi lleno; haz una copia de seguridad y quita fotos que no uses." : undefined;
+  // Old storage (localStorage, ~5 MB) only when the phone's database could not be opened
+  const storageWarn =
+    backend === "localStorage"
+      ? saved.total > 3.5 * 1024 * 1024
+        ? "casi lleno; haz una copia de seguridad y quita fotos que no uses."
+        : "se usa el almacén pequeño (unos 5 MB) porque la base de datos del teléfono no respondió."
+      : usage.quota && usage.usage && usage.quota - usage.usage < 50 * 1024 * 1024
+        ? "queda poco espacio libre en el teléfono."
+        : undefined;
 
   return [
     {
@@ -129,7 +147,14 @@ export async function collectDeviceInfo(state: {
     {
       title: "Datos y almacenamiento",
       rows: [
-        { label: "Datos guardados de la app", value: `${kb(saved.total)} de unos 5 MB`, warn: storageWarn },
+        {
+          label: "Almacén de datos",
+          value:
+            backend === "indexeddb"
+              ? `Base de datos interna · ${kb(dataBytes)} · sin límite práctico`
+              : `Almacén pequeño · ${kb(saved.total)} de unos 5 MB`,
+          warn: storageWarn,
+        },
         { label: "Fotos de productos", value: `${withPhoto} de ${products.length} productos · ${kb(photoBytes)}` },
         { label: "Ventas / cierres guardados", value: `${(state.sales || []).length} / ${(state.closings || []).length}` },
         {

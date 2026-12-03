@@ -1,9 +1,9 @@
 {
-  "version": "1.6.3",
-  "versionCode": 1330,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.3.zip",
+  "version": "1.6.4",
+  "versionCode": 1340,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.4.zip",
   "mandatory": false,
-  "changelog": "Nuevo en Ajustes: «Información del equipo» (modelo, Android, WebView, versión, espacio usado) para enviarla a soporte por WhatsApp o correo. Las fotos de productos nunca se copian a la galería. Incluye las correcciones de la 1.6.2 (cierre de caja, recibos y aviso de renovación).",
+  "changelog": "Los datos y las fotos se guardan ahora en la base de datos interna del teléfono: sin el límite de 5 MB, para tiendas con cientos de productos con foto y miles de ventas. Se pasan solos la primera vez, sin perder nada. Incluye «Información del equipo», las correcciones del cierre de caja y de los recibos, y el aviso de renovación.",
   "releaseDate": "2026-12-03",
   "minNativeVersionCode": 1000
 }
