@@ -1,0 +1,77 @@
+/**
+ * One single source for the money lines of the Informe Z, so the screen, WhatsApp, Telegram,
+ * e-mail and PDF all show exactly the same figures in the same order:
+ *
+ *   Fondo inicial + Ventas en efectivo − Gastos pagados de la caja = Debe haber en la caja
+ */
+import type { DailyClosing, ExchangeRates } from "../types";
+import { cashByCurrencyLines, formatCurrency, roundCurrency } from "./currency";
+import { inventoryFlowTextLines } from "./inventoryFlow";
+
+export function zExpectedCash(c: DailyClosing): number {
+  return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0));
+}
+
+export type ZRow = { label: string; value: string; strong?: boolean };
+
+/** Sales of the shift (all payment methods). */
+export function zSalesRows(c: DailyClosing, rates?: ExchangeRates): ZRow[] {
+  const f = (n: number) => formatCurrency(n, "CUP", rates);
+  return [
+    { label: "Ventas en efectivo", value: f(c.cashSales) },
+    { label: "Ventas por transferencia", value: f(c.transferSales) },
+    { label: "TOTAL VENDIDO", value: f(c.totalSales), strong: true },
+    { label: "Tickets emitidos", value: String(c.totalTickets) },
+  ];
+}
+
+/** The cash drawer, step by step. */
+export function zCashRows(c: DailyClosing, rates?: ExchangeRates): ZRow[] {
+  const f = (n: number) => formatCurrency(n, "CUP", rates);
+  const rows: ZRow[] = [
+    { label: "Fondo inicial (había al abrir)", value: f(c.openingCash) },
+    { label: "+ Ventas en efectivo", value: f(c.cashSales) },
+  ];
+  if (c.cashExpenses) rows.push({ label: "- Gastos pagados de la caja", value: f(c.cashExpenses) });
+  rows.push({ label: "= Debe haber en la caja", value: f(zExpectedCash(c)), strong: true });
+  rows.push({ label: `Contado${c.cashByCurrency?.length ? " (equiv. CUP)" : ""}`, value: f(c.countedCash) });
+  rows.push({ label: "Diferencia", value: zDiscrepancyText(c, rates), strong: true });
+  return rows;
+}
+
+export function zDiscrepancyText(c: DailyClosing, rates?: ExchangeRates): string {
+  const d = roundCurrency(c.cashDiscrepancy);
+  if (Math.abs(d) < 0.01) return `${formatCurrency(0, "CUP", rates)} (cuadra)`;
+  return `${d > 0 ? "+" : "-"}${formatCurrency(Math.abs(d), "CUP", rates)} (${d > 0 ? "sobra" : "falta"})`;
+}
+
+/** Body lines shared by the WhatsApp/e-mail and Telegram texts (Markdown-style bold with *). */
+export function zReportBodyLines(c: DailyClosing, rates?: ExchangeRates, sep = "--------------------------------"): string[] {
+  const row = (r: ZRow) => (r.strong ? `• *${r.label}:* ${r.value}` : `• ${r.label}: ${r.value}`);
+  const lines: string[] = [`💰 *VENTAS DEL TURNO:*`, ...zSalesRows(c, rates).map(row), sep, `💵 *CAJA (EFECTIVO):*`, ...zCashRows(c, rates).map(row)];
+  cashByCurrencyLines(c.cashByCurrency).forEach((l) => lines.push(`   ◦ ${l}`));
+
+  if (c.billCounts && Object.keys(c.billCounts).length > 0) {
+    const bills = Object.entries(c.billCounts)
+      .map(([v, n]) => ({ value: Number(v), count: Number(n) }))
+      .filter((b) => b.count > 0)
+      .sort((a, b) => b.value - a.value);
+    if (bills.length) {
+      lines.push(sep, `💵 *BILLETES CONTADOS (CUP):*`);
+      bills.forEach((b) => lines.push(`• ${b.count} × ${b.value.toLocaleString("es-ES")} = ${formatCurrency(b.count * b.value, "CUP", rates)}`));
+    }
+  }
+
+  const flow = inventoryFlowTextLines(c.inventoryFlow);
+  if (flow.length) lines.push(sep, ...flow);
+
+  if (c.counts && c.counts.length > 0) {
+    lines.push(sep, `📦 *CONTEO FÍSICO DEL INVENTARIO:*`);
+    lines.push(`• Unidades contadas: ${c.inventoryUnitsCounted}`);
+    lines.push(`• Valor al costo: ${formatCurrency(c.inventoryTotalCost, "CUP", rates)}`);
+    lines.push(`• Valor a la venta: ${formatCurrency(c.inventoryTotalValue, "CUP", rates)}`);
+  }
+
+  if (c.notes) lines.push(sep, `📝 *Observaciones:* ${c.notes}`);
+  return lines;
+}

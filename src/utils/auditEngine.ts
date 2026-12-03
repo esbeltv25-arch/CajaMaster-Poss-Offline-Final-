@@ -317,6 +317,7 @@ export function sanitizeClosingData(
     cashByCurrency: closing.cashByCurrency,
     notes: closing.notes || "",
     cashier: closing.cashier,
+    ...(closing.inventoryFlow ? { inventoryFlow: closing.inventoryFlow } : {}),
   };
 }
 

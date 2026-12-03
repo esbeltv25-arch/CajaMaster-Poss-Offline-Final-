@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.2**: Ajustes debe mostrar «1.6.2». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [ ] **Venta en efectivo** con cambio; el recibo se ve bien.
@@ -23,7 +23,9 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 - [ ] **Aviso de stock bajo**.
 
 ### Cierre, informes y ONAT
-- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF.
+- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
+- [ ] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**.
+- [ ] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda).
 - [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
@@ -32,7 +34,7 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 ### Seguridad y datos
 - [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
-- [ ] **Datos fiscales** (NIT, cuenta fiscal, licencia) salen en el recibo.
+- [ ] **Datos fiscales** (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
 - [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.
 - [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes.
@@ -47,6 +49,7 @@ Hazla en la **versión 1.6.0**: Ajustes debe mostrar «1.6.0». Si no, cierra la
 - [ ] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito.
 - [ ] **«Enviar por Telegram»** abre @CajaMaster_POSBot y el bot responde con tu ID.
 - [ ] Pegar una **licencia nueva** activa la app; al caducar vuelve a la activación **sin perder datos**.
+- [ ] **Aviso de renovación de CajaMaster**: con una licencia que vence en pocos días (Generador → «Otra fecha»), aparece el aviso morado con «Renovar por WhatsApp / Telegram».
 
 ### Canales de venta
 - [ ] **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo.

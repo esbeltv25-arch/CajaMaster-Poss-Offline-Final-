@@ -3,6 +3,11 @@ import type { Sale, DailyClosing, BusinessInfo, ExchangeRates, Product, Movement
 import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
 import { sanitizeClosingData, auditReportData } from "./auditEngine";
+import { zCashRows, zSalesRows } from "./zReport";
+import { receiptHeaderLines } from "./receiptHeader";
+import { inventoryFlowTotals } from "./inventoryFlow";
+
+const col2LeftHeader = (pageWidth: number) => pageWidth / 2 + 6;
 import {
   runIPVSentinel,
   runInventoryCatalogSentinel,
@@ -122,7 +127,7 @@ export function buildTicketPdfPayload(
   const saleRates =
     saleCur !== "CUP" && (sale as any).exchangeRate ? { ...rates, [saleCur]: (sale as any).exchangeRate } : rates;
   // 80mm thermal width equivalent in points (~226pt width, dynamic height)
-  const estimatedHeight = Math.max(320, 220 + sale.items.length * 28);
+  const estimatedHeight = Math.max(320, 300 + sale.items.length * 28);
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "pt",
@@ -150,13 +155,26 @@ export function buildTicketPdfPayload(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
 
-  if (biz.address) {
-    doc.text(cleanCorruptCharacters(biz.address), pageWidth / 2, y, { align: "center" });
-    y += 10;
+  for (const l of receiptHeaderLines(biz)) {
+    const txt = cleanCorruptCharacters(l.key === "address" || l.key === "web" ? l.value : `${l.label}: ${l.value}`);
+    const wrapped: string[] = doc.splitTextToSize(txt, pageWidth - 24);
+    wrapped.forEach((w) => {
+      doc.text(w, pageWidth / 2, y, { align: "center" });
+      y += 9.5;
+    });
   }
-  if (biz.phone) {
-    doc.text(`Tel: ${cleanCorruptCharacters(biz.phone)}`, pageWidth / 2, y, { align: "center" });
-    y += 10;
+  if (sale.paymentStatus === "CANCELADO" && sale.annulledAt) {
+    y += 2;
+    doc.setDrawColor(225, 29, 72);
+    doc.setLineWidth(1.2);
+    doc.rect(14, y - 8, pageWidth - 28, sale.annulReason ? 24 : 14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(225, 29, 72);
+    doc.text(`VENTA ANULADA · ${new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}`, pageWidth / 2, y + 1, { align: "center" });
+    if (sale.annulReason) doc.text(cleanCorruptCharacters(`Motivo: ${sale.annulReason}`).slice(0, 60), pageWidth / 2, y + 11, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(51, 65, 85);
+    y += sale.annulReason ? 24 : 14;
   }
 
   const dateStr = new Date(sale.ts).toLocaleString("es-ES", {
@@ -366,15 +384,15 @@ export function buildZReportPdfPayload(
   y += 18;
 
   // SECTION 1: BALANCE DE CAJA Y VENTAS
-  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales);
-
+  const section1H = 38 + 6 * 17 + 4;
   doc.setFillColor(248, 250, 252);
-  doc.roundedRect(36, y, pageWidth - 72, 114, 6, 6, "FD");
+  doc.roundedRect(36, y, pageWidth - 72, section1H, 6, 6, "FD");
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
   doc.setTextColor(15, 23, 42);
-  doc.text("1. RESUMEN DE VENTAS Y BALANCE DE EFECTIVO", 48, y + 20);
+  doc.text("1. VENTAS DEL TURNO", 48, y + 20);
+  doc.text("CAJA (EFECTIVO)", col2LeftHeader(pageWidth), y + 20);
 
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
@@ -402,24 +420,15 @@ export function buildZReportPdfPayload(
     doc.setFontSize(9);
   };
 
-  row("Fondo de Caja Inicial:", formatCurrency(closing.openingCash, "CUP", rates), 48, col1Right, y + 38);
-  row("Ventas en Efectivo:", formatCurrency(closing.cashSales, "CUP", rates), 48, col1Right, y + 54);
-  row("Ventas por Transferencia:", formatCurrency(closing.transferSales, "CUP", rates), 48, col1Right, y + 70);
-  row("Total Ventas de la Jornada:", formatCurrency(closing.totalSales, "CUP", rates), 48, col1Right, y + 90, true);
-
-  // Column 2
-  row("Tickets Emitidos:", String(closing.totalTickets), col2Left, col2Right, y + 38);
-  row("Efectivo Esperado (Teórico):", formatCurrency(expectedCash, "CUP", rates), col2Left, col2Right, y + 54, true);
-  row("Efectivo Físico Contado:", formatCurrency(closing.countedCash, "CUP", rates), col2Left, col2Right, y + 70);
-  if (closing.cashDiscrepancy === 0) {
-    row("Descuadre / Diferencia:", "CUP 0.00 (Cuadrada)", col2Left, col2Right, y + 90, true, [16, 185, 129]);
-  } else if (closing.cashDiscrepancy > 0) {
-    row("Descuadre / Diferencia:", `+${formatCurrency(closing.cashDiscrepancy, "CUP", rates)} (Sobrante)`, col2Left, col2Right, y + 90, true, [37, 99, 235]);
-  } else {
-    row("Descuadre / Diferencia:", `${formatCurrency(closing.cashDiscrepancy, "CUP", rates)} (Faltante)`, col2Left, col2Right, y + 90, true, [225, 29, 72]);
-  }
-
-  y += 128;
+  // Same rows, same order as the screen and the WhatsApp text (see utils/zReport.ts)
+  zSalesRows(closing, rates).forEach((r, i) => row(`${r.label}:`, r.value, 48, col1Right, y + 38 + i * 17, !!r.strong));
+  const cashRows = zCashRows(closing, rates);
+  const diffColor: [number, number, number] =
+    Math.abs(closing.cashDiscrepancy) < 0.01 ? [16, 185, 129] : closing.cashDiscrepancy > 0 ? [37, 99, 235] : [225, 29, 72];
+  cashRows.forEach((r, i) =>
+    row(`${r.label}:`, r.value, col2Left, col2Right, y + 38 + i * 17, !!r.strong, i === cashRows.length - 1 ? diffColor : undefined)
+  );
+  y += section1H + 14;
 
   // Cash count by currency (only when something was charged in USD/EUR/MLC)
   const byCurrency = cashByCurrencyLines(closing.cashByCurrency);
@@ -458,8 +467,84 @@ export function buildZReportPdfPayload(
 
   y += 74;
 
+  const ensureSpace = (h: number) => {
+    if (y + h > 806) {
+      doc.addPage();
+      y = 40;
+    }
+  };
+
+  // SECTION 3: movement of the inventory during the shift
+  const flowRows = (closing.inventoryFlow || []).filter((r) => r.moved);
+  if (closing.inventoryFlow && closing.inventoryFlow.length > 0) {
+    ensureSpace(60);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text("3. MOVIMIENTO DEL INVENTARIO EN EL TURNO", 40, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text("Había + Entradas - Vendido - Mermas +/- Ajustes = Queda (existencia del sistema al cerrar)", 40, y + 11);
+    y += 18;
+    const q = (n: number) => formatQuantity(n);
+    const cols = [
+      { t: "HABÍA", x: 300 },
+      { t: "ENTRÓ", x: 350 },
+      { t: "VENDIDO", x: 405 },
+      { t: "MERMA", x: 455 },
+      { t: "AJUSTE", x: 505 },
+      { t: "QUEDA", x: pageWidth - 44 },
+    ];
+    const header = () => {
+      doc.setFillColor(15, 23, 42);
+      doc.rect(36, y, pageWidth - 72, 16, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text("PRODUCTO", 44, y + 11);
+      cols.forEach((c) => doc.text(c.t, c.x, y + 11, { align: "right" }));
+      y += 16;
+    };
+    if (flowRows.length === 0) {
+      doc.setFontSize(8);
+      doc.setTextColor(71, 85, 105);
+      doc.text("Sin entradas, ventas ni mermas en este turno.", 44, y + 6);
+      y += 16;
+    } else {
+      header();
+      const t = inventoryFlowTotals(closing.inventoryFlow);
+      const lines: Array<{ name: string; v: string[]; bold?: boolean }> = flowRows.map((r) => ({
+        name:
+          (r.name.length > 40 ? r.name.substring(0, 38) + "..." : r.name) +
+          (r.contado !== undefined && r.contado !== r.final ? `  (contado ${q(r.contado)})` : ""),
+        v: [q(r.inicial), r.entradas ? "+" + q(r.entradas) : "-", r.vendido ? "-" + q(r.vendido) : "-", r.mermas ? "-" + q(r.mermas) : "-", r.ajustes ? (r.ajustes > 0 ? "+" : "") + q(r.ajustes) : "-", `${q(r.final)} ${r.unit}`],
+      }));
+      lines.push({ name: "TOTAL", v: [q(t.inicial), "+" + q(t.entradas), "-" + q(t.vendido), "-" + q(t.mermas), (t.ajustes > 0 ? "+" : "") + q(t.ajustes), q(t.final)], bold: true });
+      lines.forEach((ln, idx) => {
+        if (y + 14 > 806) {
+          doc.addPage();
+          y = 40;
+          header();
+        }
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(36, y, pageWidth - 72, 14, "F");
+        }
+        doc.setFont("helvetica", ln.bold ? "bold" : "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(cleanCorruptCharacters(ln.name), 44, y + 10);
+        ln.v.forEach((v, i) => doc.text(v, cols[i].x, y + 10, { align: "right" }));
+        y += 14;
+      });
+    }
+    y += 12;
+  }
+
   // Detailed count table if counts exist
   if (closing.counts && closing.counts.length > 0) {
+    ensureSpace(60);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(15, 23, 42);
@@ -482,6 +567,10 @@ export function buildZReportPdfPayload(
     // Rows (render up to max 12 items to stay within 1 clean page)
     const itemsToRender = closing.counts.slice(0, 14);
     itemsToRender.forEach((item, idx) => {
+      if (y + 14 > 806) {
+        doc.addPage();
+        y = 40;
+      }
       if (idx % 2 === 1) {
         doc.setFillColor(248, 250, 252);
         doc.rect(36, y, pageWidth - 72, 14, "F");
@@ -533,7 +622,11 @@ export function buildZReportPdfPayload(
   }
 
   // Signatures
-  y = Math.max(y + 20, 720);
+  if (y + 60 > 806) {
+    doc.addPage();
+    y = 60;
+  }
+  y = Math.max(y + 30, doc.getNumberOfPages() > 1 ? y + 30 : 720);
   doc.setDrawColor(148, 163, 184);
   doc.setLineWidth(0.75);
 

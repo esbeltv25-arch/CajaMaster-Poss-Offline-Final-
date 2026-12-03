@@ -656,6 +656,13 @@ export function getRigSettings(): RigSettings {
   return { ...DEFAULT_RIG_SETTINGS, ...r, taxes: Array.isArray(r.taxes) ? r.taxes : DEFAULT_RIG_SETTINGS.taxes };
 }
 
+/** Tax regime chosen by the user (Gastos → RIG), to print it on receipts. Empty if never chosen. */
+export function getFiscalRegimeLabel(): string {
+  const r = _state.rigSettings;
+  if (!r || !r.profile || r.profile === "personalizado") return "";
+  return RIG_PROFILES[r.profile as Exclude<RigProfile, "personalizado">]?.label || "";
+}
+
 function mergeExpenses(local: Expense[] = [], remote: Expense[] = []): Expense[] {
   const map = new Map<string, Expense>();
   for (const e of local) map.set(e.id, e);

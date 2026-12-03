@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { receiptHeaderLines } from "../utils/receiptHeader";
 import { BleClient, type BleDevice } from "@capacitor-community/bluetooth-le";
 import type {
   PrinterDevice,
@@ -719,24 +720,11 @@ export function buildSaleReceiptText(
   if (biz.headerSubtitle) {
     lines.push(centerText(biz.headerSubtitle, cols));
   }
-  if (biz.address) {
-    lines.push(centerText(biz.address, cols));
-  }
-  if (biz.phone) {
-    lines.push(centerText(`Tel: ${biz.phone}`, cols));
-  }
-  if (biz.taxId) {
-    lines.push(centerText(`NIT: ${biz.taxId}`, cols));
-  }
-  if (biz.licenseNumber) {
-    lines.push(centerText(`Licencia: ${biz.licenseNumber}`, cols));
-  }
-  if (biz.bankAccount) {
-    lines.push(centerText(`Cta. fiscal: ${biz.bankAccount}`, cols));
-  }
-  if (biz.website) {
-    lines.push(centerText(biz.website, cols));
-  }
+  receiptHeaderLines(biz).forEach((l) => {
+    const txt = l.key === "address" || l.key === "web" ? l.value : `${l.label}: ${l.value}`;
+    // Long lines (address, account) are wrapped instead of cut off
+    for (let i = 0; i < txt.length; i += cols) lines.push(centerText(txt.slice(i, i + cols), cols));
+  });
 
   lines.push(divider("=", cols));
   const ticketNum = sale.ticketNumber || String(sale.id).slice(-4);
@@ -839,8 +827,8 @@ export function buildZReportText(
   lines.push(divider("=", cols));
   lines.push(padLine("FECHA:", closing.date, cols));
   lines.push(padLine("HORA CIERRE:", new Date(closing.closedAt).toLocaleTimeString("es-ES"), cols));
-  if (biz.owner) {
-    lines.push(padLine("RESPONSABLE:", biz.owner, cols));
+  if (closing.cashier || biz.owner) {
+    lines.push(padLine("RESPONSABLE:", closing.cashier || biz.owner || "", cols));
   }
   lines.push(divider("-", cols));
 
@@ -854,7 +842,11 @@ export function buildZReportText(
   lines.push(padLine("TOTAL TICKETS:", String(closing.totalTickets), cols));
   lines.push(divider("-", cols));
 
-  lines.push(padLine("EFECTIVO ESPERADO:", formatCurrency(expectedCash, "CUP", rates), cols));
+  lines.push("CAJA (EFECTIVO):");
+  lines.push(padLine("FONDO INICIAL:", formatCurrency(closing.openingCash, "CUP", rates), cols));
+  lines.push(padLine("+ VENTAS EFECTIVO:", formatCurrency(closing.cashSales, "CUP", rates), cols));
+  if (closing.cashExpenses) lines.push(padLine("- GASTOS DE CAJA:", formatCurrency(closing.cashExpenses, "CUP", rates), cols));
+  lines.push(padLine("= DEBE HABER:", formatCurrency(expectedCash, "CUP", rates), cols));
   lines.push(padLine("EFECTIVO CONTADO:", formatCurrency(closing.countedCash, "CUP", rates), cols));
   const diff = closing.cashDiscrepancy;
   const diffLabel = diff === 0 ? "CUADRADO (0.00)" : diff > 0 ? `SOBRANTE (+${diff.toFixed(2)})` : `FALTANTE (${diff.toFixed(2)})`;
@@ -887,6 +879,19 @@ export function buildZReportText(
   }
 
   lines.push(divider("-", cols));
+  const flowMoved = (closing.inventoryFlow || []).filter((r) => r.moved);
+  if (flowMoved.length) {
+    const q = (n: number) => String(+n.toFixed(3));
+    lines.push(centerText("INVENTARIO DEL TURNO", cols));
+    lines.push("HABÍA +ENTRÓ -VENDIDO -MERMA = QUEDA");
+    flowMoved.slice(0, 40).forEach((r) => {
+      lines.push(r.name.slice(0, cols));
+      const adj = r.ajustes ? ` ${r.ajustes > 0 ? "+" : ""}${q(r.ajustes)}aj` : "";
+      lines.push(padLine(`  ${q(r.inicial)} +${q(r.entradas)} -${q(r.vendido)} -${q(r.mermas)}${adj}`, `= ${q(r.final)}`, cols));
+    });
+    if (flowMoved.length > 40) lines.push(`... y ${flowMoved.length - 40} más`);
+    lines.push(divider("-", cols));
+  }
   lines.push(padLine("ITEMS INVENTARIO:", String(closing.inventoryUnitsCounted), cols));
   lines.push(padLine("VALOR STOCK TIENDA:", formatCurrency(closing.inventoryTotalValue, "CUP", rates), cols));
 

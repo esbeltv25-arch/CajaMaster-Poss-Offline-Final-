@@ -15,6 +15,7 @@ import { ThemeProvider } from "./themeContext";
 import { ThemeSelectorModal } from "./components/ThemeSelectorModal";
 import { NotificationBanner } from "./components/NotificationBanner";
 import { ComplianceBanner } from "./components/ComplianceBanner";
+import { AppLicenseBanner } from "./components/AppLicenseBanner";
 import { QuickStartGuideModal, type GuideSection } from "./components/QuickStartGuideModal";
 import {
   checkOtaUpdate,
@@ -322,6 +323,9 @@ function AppContent() {
 
         {/* Licence / permit renewal reminder */}
         <ComplianceBanner onOpenSettings={() => setView({ kind: "tab", tab: "ajustes" })} />
+
+        {/* CajaMaster licence renewal reminder (last 7 days) */}
+        <AppLicenseBanner />
 
         {/* In-App Stock Notification Banner stays strictly inside the frame */}
         <NotificationBanner onOpenInventory={() => setView({ kind: "tab", tab: "inventario" })} />

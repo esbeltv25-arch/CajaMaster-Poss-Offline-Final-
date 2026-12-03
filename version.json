@@ -1,9 +1,9 @@
 {
-  "version": "1.6.1",
-  "versionCode": 1310,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.1.zip",
+  "version": "1.6.2",
+  "versionCode": 1320,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.2.zip",
   "mandatory": false,
-  "changelog": "Activación: aviso de que en Telegram se abre nuestro asistente y hay que tocar «Iniciar» para que responda.",
-  "releaseDate": "2026-12-02",
+  "changelog": "Cierre de caja: la copia de seguridad se guarda sin abrir «compartir»; el informe Z (pantalla, WhatsApp, Telegram, PDF, Excel e impresora) muestra los gastos pagados de la caja y el movimiento del inventario del turno. Recibos con todos los datos de la empresa y fiscales. Aviso para renovar la licencia de CajaMaster 7 días antes.",
+  "releaseDate": "2026-12-03",
   "minNativeVersionCode": 1000
 }

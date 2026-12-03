@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { receiptHeaderLines, receiptHeaderText } from "../utils/receiptHeader";
 import { motion } from "motion/react";
 import {
   IconPrinter,
@@ -90,8 +91,16 @@ export function ReceiptModal({
       timeStyle: "short",
     });
     let text = `🧾 *${(biz.name || "CAJAMASTER POS").toUpperCase()}*\n`;
-    text += `*Comprobante de Venta #${ticketNum}*\n`;
-    text += `📅 ${dateStr}\n\n`;
+    if (biz.headerSubtitle) text += `${biz.headerSubtitle}\n`;
+    receiptHeaderText(biz).forEach((l) => (text += `${l}\n`));
+    text += `\n*Comprobante de Venta #${ticketNum}*\n`;
+    text += `📅 ${dateStr}\n`;
+    if ((sale as any).sellerName) text += `👤 Atendido por: ${(sale as any).sellerName}\n`;
+    if (sale.paymentStatus === "CANCELADO" && sale.annulledAt) {
+      text += `\n❌ *VENTA ANULADA* (${new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })})\n`;
+      if (sale.annulReason) text += `Motivo: ${sale.annulReason}\n`;
+    }
+    text += `\n`;
     text += `*Artículos:*\n`;
     sale.items.forEach((it) => {
       text += `• ${it.qty} ${it.unit || "u"} x ${it.name} = ${formatCurrency(it.qty * it.price, saleCurrency, saleRates)}\n`;
@@ -261,18 +270,14 @@ export function ReceiptModal({
             <div className="font-black text-base tracking-wider uppercase text-slate-950">
               {biz.name || "CAJAMASTER POS"}
             </div>
-            {biz.address && (
-              <div className="text-[10.5px] text-slate-600 font-sans">{biz.address}</div>
-            )}
-            {biz.phone && (
-              <div className="text-[10.5px] text-slate-600 font-sans">Tel: {biz.phone}</div>
-            )}
-            {(biz.taxId || biz.licenseNumber) && (
-              <div className="text-[10px] text-slate-600 font-sans" id="receipt-fiscal">
-                {[biz.taxId && `NIT: ${biz.taxId}`, biz.licenseNumber && `Lic.: ${biz.licenseNumber}`].filter(Boolean).join(" · ")}
-              </div>
-            )}
-            {biz.bankAccount && <div className="text-[10px] text-slate-600 font-sans">Cta. fiscal: {biz.bankAccount}</div>}
+            {biz.headerSubtitle && <div className="text-[10.5px] text-slate-600 font-sans italic">{biz.headerSubtitle}</div>}
+            <div className="text-[10px] text-slate-600 font-sans leading-snug" id="receipt-fiscal">
+              {receiptHeaderLines(biz).map((l) => (
+                <div key={l.key} data-receipt-line={l.key}>
+                  {l.key === "address" ? l.value : `${l.label}: ${l.value}`}
+                </div>
+              ))}
+            </div>
             {sale.paymentStatus === "CANCELADO" && sale.annulledAt && (
               <div className="mt-1 rounded-lg border-2 border-rose-500 text-rose-600 font-black text-[11px] py-1 font-sans" id="receipt-annulled">
                 VENTA ANULADA · {new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} · {sale.annulledBy}

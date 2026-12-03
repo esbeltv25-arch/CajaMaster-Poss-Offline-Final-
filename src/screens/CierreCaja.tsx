@@ -24,7 +24,7 @@ import {
   IconShieldCheck,
   IconScale,
 } from "../components/Icons";
-import { formatCurrency, roundCurrency, cashByCurrencyLines } from "../utils/currency";
+import { formatCurrency, roundCurrency } from "../utils/currency";
 import { useUserSession, getSession, endShift } from "../services/userSession";
 
 /** Cash portion of a sale. Same rule as the IPVE report (Reportes.tsx). */
@@ -59,6 +59,8 @@ import { openTelegramShare, generateTelegramZReportText } from "../utils/telegra
 import { openWhatsAppUniversal, openTelegramUniversal, universalShare } from "../utils/universalShare";
 import { openExternalUrl } from "../utils/nativeBridge";
 import { performAutomaticClosingBackup } from "../utils/backupEngine";
+import { zCashRows, zSalesRows, zReportBodyLines } from "../utils/zReport";
+import { computeInventoryFlow, inventoryFlowTotals } from "../utils/inventoryFlow";
 import jsPDF from "jspdf";
 
 export function generateZReportShareText(
@@ -66,73 +68,20 @@ export function generateZReportShareText(
   biz: BusinessInfo,
   rates: ExchangeRates
 ): string {
-  const dateStr = closing.date;
-  const timeStr = new Date(closing.closedAt).toLocaleTimeString("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const timeStr = new Date(closing.closedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   const bizName = biz.name || "ESTABLECIMIENTO COMERCIAL";
-  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales);
-
-  let statusText = "✅ Caja Cuadrada Perfecta (0.00 CUP)";
-  if (closing.cashDiscrepancy > 0) {
-    statusText = `🔵 Sobrante en Caja: +${closing.cashDiscrepancy.toFixed(2)} CUP`;
-  } else if (closing.cashDiscrepancy < 0) {
-    statusText = `🔴 Faltante en Caja: ${closing.cashDiscrepancy.toFixed(2)} CUP`;
-  }
-
   const lines = [
-    `📊 *INFORME Z - CIERRE DIARIO*`,
+    `📊 *INFORME Z - CIERRE DE CAJA*`,
     `🏢 *${bizName.toUpperCase()}*`,
     closing.cashier || biz.owner ? `👤 Responsable: ${closing.cashier || biz.owner}` : "",
     biz.phone ? `📞 Tel: ${biz.phone}` : "",
     biz.address ? `📍 Dirección: ${biz.address}` : "",
-    `📅 Fecha: ${dateStr} • ⏰ Hora: ${timeStr}`,
+    `📅 Fecha: ${closing.date} • ⏰ Hora: ${timeStr}`,
     `--------------------------------`,
-    `💰 *BALANCE DE CAJA & VENTAS:*`,
-    `• Fondo Inicial: ${closing.openingCash.toFixed(2)} CUP`,
-    `• Ventas en Efectivo: ${closing.cashSales.toFixed(2)} CUP`,
-    `• Ventas por Transferencia: ${closing.transferSales.toFixed(2)} CUP`,
-    `• 💵 *TOTAL VENTAS DEL DÍA:* ${closing.totalSales.toFixed(2)} CUP`,
-    `• 🧾 Tickets Emitidos: ${closing.totalTickets}`,
-    `• 🎯 *Efectivo Esperado (Teórico):* ${expectedCash.toFixed(2)} CUP`,
-    `• 💵 Efectivo Contado (Físico): ${closing.countedCash.toFixed(2)} CUP`,
-    ...cashByCurrencyLines(closing.cashByCurrency).map((l) => `   ◦ ${l}`),
-    `• ⚖️ *Descuadre / Diferencia:* ${closing.cashDiscrepancy === 0 ? "0.00 CUP (Cuadrada)" : (closing.cashDiscrepancy > 0 ? "+" : "") + closing.cashDiscrepancy.toFixed(2) + " CUP"}`,
-    `• ${statusText}`,
+    ...zReportBodyLines(closing, rates),
+    `--------------------------------`,
+    `Emitido con CajaMaster POS 📱`,
   ];
-
-  if (closing.billCounts && Object.keys(closing.billCounts).length > 0) {
-    const activeBills = Object.entries(closing.billCounts)
-      .map(([val, cnt]) => ({ value: Number(val), count: Number(cnt) }))
-      .filter((b) => b.count > 0)
-      .sort((a, b) => b.value - a.value);
-
-    if (activeBills.length > 0) {
-      lines.push(`--------------------------------`);
-      lines.push(`💵 *DESGLOSE DE BILLETES (CUP):*`);
-      activeBills.forEach((b) => {
-        const sub = b.count * b.value;
-        const tag = b.value >= 10000 ? " *(Nuevo)*" : "";
-        lines.push(`• ${b.count}x ${b.value.toLocaleString("es-ES")} CUP${tag} = CUP ${sub.toLocaleString("es-ES")}`);
-      });
-    }
-  }
-
-  lines.push(`--------------------------------`);
-  lines.push(`📦 *BALANCE FÍSICO DE INVENTARIO:*`);
-  lines.push(`• Total Unidades Contadas: ${closing.inventoryUnitsCounted} u`);
-  lines.push(`• Valoración a Costo: ${closing.inventoryTotalCost.toFixed(2)} CUP`);
-  lines.push(`• Valoración a Venta: ${closing.inventoryTotalValue.toFixed(2)} CUP`);
-
-  if (closing.notes) {
-    lines.push(`--------------------------------`);
-    lines.push(`📝 *Observaciones:* ${closing.notes}`);
-  }
-
-  lines.push(`--------------------------------`);
-  lines.push(`Emitido con CajaMaster Pro POS 📱`);
-
   return lines.filter(Boolean).join("\n");
 }
 
@@ -427,6 +376,8 @@ export function CierreCajaScreen() {
       counts: countItems,
       billCounts: Object.keys(billCounts).length > 0 ? billCounts : undefined,
       cashByCurrency,
+      // Before the count adjusts the stock: «queda» is the system stock, «contado» what was counted
+      inventoryFlow: computeInventoryFlow(state, periodStart, Date.now(), physicalCounts),
       cashier: session?.userName,
       notes: notes.trim() || undefined,
     });
@@ -438,7 +389,7 @@ export function CierreCajaScreen() {
     performAutomaticClosingBackup(state, closing)
       .then((res) => {
         if (res.success) {
-          setCopyToast(`💾 Respaldo automático JSON guardado: ${res.filename}`);
+          setCopyToast(`💾 Copia de seguridad guardada en Documentos (${res.filename})`);
           setTimeout(() => setCopyToast(null), 4500);
         }
       })
@@ -1565,40 +1516,34 @@ function ZReportModal({
           </div>
 
           <div className="space-y-1.5 border-b border-dashed border-slate-300 pb-3 text-xs">
-            <div className="font-bold text-slate-800 mb-1">BALANCE DE CAJA:</div>
-            <div className="flex justify-between">
-              <span>Fondo Inicial:</span>
-              <span>{formatCurrency(closing.openingCash, "CUP", state.rates)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Ventas en Efectivo:</span>
-              <span>{formatCurrency(closing.cashSales, "CUP", state.rates)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Ventas por Transferencia:</span>
-              <span>{formatCurrency(closing.transferSales, "CUP", state.rates)}</span>
-            </div>
-            <div className="flex justify-between font-extrabold pt-1 border-t border-slate-200">
-              <span>TOTAL VENTAS DEL DÍA:</span>
-              <span>{formatCurrency(closing.totalSales, "CUP", state.rates)}</span>
-            </div>
-            <div className="flex justify-between text-slate-500">
-              <span>Tickets Emitidos:</span>
-              <span>{closing.totalTickets}</span>
-            </div>
-
-            {/* LÍNEA CLAVE: EFECTIVO ESPERADO (TEÓRICO) */}
-            <div className="flex justify-between font-extrabold pt-1.5 pb-1 border-t border-slate-300 text-slate-950 bg-amber-50 px-2 py-0.5 rounded-lg">
-              <span>Efectivo Esperado (Teórico):</span>
-              <span className="font-black text-amber-950">
-                {formatCurrency(closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales), "CUP", state.rates)}
-              </span>
-            </div>
-
-            <div className="flex justify-between font-semibold pt-0.5">
-              <span>Efectivo Contado (Físico){closing.cashByCurrency?.length ? " (equiv. CUP)" : ""}:</span>
-              <span>{formatCurrency(closing.countedCash, "CUP", state.rates)}</span>
-            </div>
+            <div className="font-bold text-slate-800 mb-1">VENTAS DEL TURNO:</div>
+            {zSalesRows(closing, state.rates).map((r) => (
+              <div key={r.label} className={`flex justify-between gap-2 ${r.strong ? "font-extrabold pt-1 border-t border-slate-200" : ""}`}>
+                <span>{r.label}:</span>
+                <span className="text-right">{r.value}</span>
+              </div>
+            ))}
+            <div className="font-bold text-slate-800 mb-1 pt-2" id="z-cash-title">CAJA (EFECTIVO):</div>
+            {zCashRows(closing, state.rates).map((r, i, all) => {
+              const isDiff = i === all.length - 1;
+              const tone = isDiff
+                ? Math.abs(closing.cashDiscrepancy) < 0.01
+                  ? "text-emerald-700"
+                  : closing.cashDiscrepancy > 0
+                    ? "text-blue-700"
+                    : "text-rose-700"
+                : "";
+              return (
+                <div
+                  key={r.label}
+                  data-z-row={r.label}
+                  className={`flex justify-between gap-2 ${r.label.startsWith("=") ? "font-extrabold border-t border-slate-300 bg-amber-50 px-2 py-0.5 rounded-lg text-slate-950" : ""} ${isDiff ? "font-black pt-1 border-t border-dashed border-slate-200" : ""}`}
+                >
+                  <span>{r.label}:</span>
+                  <span className={`text-right ${tone}`}>{r.value}</span>
+                </div>
+              );
+            })}
 
             {closing.cashByCurrency && closing.cashByCurrency.length > 0 && (
               <div className="pt-1 space-y-0.5" id="z-cash-by-currency">
@@ -1616,15 +1561,6 @@ function ZReportModal({
                 ))}
               </div>
             )}
-
-            <div className="flex justify-between font-black text-xs pt-1 border-t border-dashed border-slate-200">
-              <span>Descuadre / Diferencia:</span>
-              <span className={closing.cashDiscrepancy === 0 ? "text-emerald-700" : closing.cashDiscrepancy > 0 ? "text-blue-700 font-black" : "text-rose-700 font-black"}>
-                {closing.cashDiscrepancy === 0
-                  ? "0.00 CUP"
-                  : (closing.cashDiscrepancy > 0 ? "+" : "") + formatCurrency(closing.cashDiscrepancy, "CUP", state.rates) + (closing.cashDiscrepancy > 0 ? " (Sobrante)" : " (Faltante)")}
-              </span>
-            </div>
 
             {closing.billCounts && Object.keys(closing.billCounts).length > 0 && (
               <div className="pt-2 border-t border-dotted border-slate-300 space-y-1">
@@ -1651,8 +1587,63 @@ function ZReportModal({
             )}
           </div>
 
+          {closing.inventoryFlow && closing.inventoryFlow.length > 0 && (() => {
+            const flow = closing.inventoryFlow!;
+            const moved = flow.filter((r) => r.moved);
+            const t = inventoryFlowTotals(flow);
+            const n = (v: number) => String(+v.toFixed(3));
+            return (
+              <div className="space-y-1.5 border-b border-dashed border-slate-300 pb-3 text-xs" id="z-inventory-flow">
+                <div className="font-bold text-slate-800 mb-1">MOVIMIENTO DEL INVENTARIO EN EL TURNO:</div>
+                <div className="text-[10.5px] text-slate-600 font-sans">
+                  Había + Entradas − Vendido − Mermas ± Ajustes = Queda
+                </div>
+                {moved.length === 0 ? (
+                  <div className="text-[11px] text-slate-500">Sin entradas, ventas ni mermas en este turno.</div>
+                ) : (
+                  <table className="w-full text-[10.5px] border-collapse">
+                    <thead>
+                      <tr className="text-slate-500 border-b border-slate-200">
+                        <th className="text-left font-bold py-0.5">Producto</th>
+                        <th className="text-right font-bold">Había</th>
+                        <th className="text-right font-bold">Entró</th>
+                        <th className="text-right font-bold">Vend.</th>
+                        <th className="text-right font-bold">Merma</th>
+                        <th className="text-right font-bold">Queda</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {moved.map((r) => (
+                        <tr key={r.productId} className="border-b border-dotted border-slate-200">
+                          <td className="py-0.5 pr-1 break-words">
+                            {r.name}
+                            {r.ajustes !== 0 && <span className="text-slate-500"> (ajuste {r.ajustes > 0 ? "+" : ""}{n(r.ajustes)})</span>}
+                            {r.contado !== undefined && r.contado !== r.final && <span className="text-amber-800"> · contado {n(r.contado)}</span>}
+                          </td>
+                          <td className="text-right">{n(r.inicial)}</td>
+                          <td className="text-right text-emerald-700">{r.entradas ? "+" + n(r.entradas) : "—"}</td>
+                          <td className="text-right">{r.vendido ? "−" + n(r.vendido) : "—"}</td>
+                          <td className="text-right text-rose-700">{r.mermas ? "−" + n(r.mermas) : "—"}</td>
+                          <td className="text-right font-extrabold">{n(r.final)}</td>
+                        </tr>
+                      ))}
+                      <tr className="font-extrabold">
+                        <td className="py-0.5">Total</td>
+                        <td className="text-right">{n(t.inicial)}</td>
+                        <td className="text-right">+{n(t.entradas)}</td>
+                        <td className="text-right">−{n(t.vendido)}</td>
+                        <td className="text-right">−{n(t.mermas)}</td>
+                        <td className="text-right">{n(t.final)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            );
+          })()}
+
           <div className="space-y-1.5 border-b border-dashed border-slate-300 pb-3 text-xs">
-            <div className="font-bold text-slate-800 mb-1">BALANCE FÍSICO DE INVENTARIO:</div>
+            <div className="font-bold text-slate-800 mb-1">CONTEO FÍSICO DEL INVENTARIO:</div>
             <div className="flex justify-between">
               <span>Unidades Físicas Contadas:</span>
               <span>{closing.inventoryUnitsCounted} u</span>

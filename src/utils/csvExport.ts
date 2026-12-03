@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import type { IPVRow } from "./ipv";
 import { sanitizeClosingData } from "./auditEngine";
+import { inventoryFlowTotals } from "./inventoryFlow";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
 import type { FileExportPayload } from "./fileStorage";
 import { universalShare } from "./universalShare";
@@ -714,7 +715,8 @@ export function exportDailyClosingToCsv(
     [escapeCsv("Ventas por Transferencia"), escapeCsv(closing.transferSales.toFixed(2))].join(","),
     [escapeCsv("Total de Ventas de la Jornada"), escapeCsv(closing.totalSales.toFixed(2))].join(","),
     [escapeCsv("Tickets / Facturas Emitidos"), escapeCsv(closing.totalTickets)].join(","),
-    [escapeCsv("Efectivo Esperado (Teórico)"), escapeCsv((closing.expectedCash ?? (closing.openingCash + closing.cashSales)).toFixed(2))].join(","),
+    ...(closing.cashExpenses ? [[escapeCsv("Gastos pagados con dinero de la caja (-)"), escapeCsv(closing.cashExpenses.toFixed(2))].join(",")] : []),
+    [escapeCsv("Debe haber en la caja (Fondo + Efectivo - Gastos)"), escapeCsv((closing.expectedCash ?? (closing.openingCash + closing.cashSales - (closing.cashExpenses || 0))).toFixed(2))].join(","),
     [escapeCsv("Efectivo Contado (Físico)"), escapeCsv(closing.countedCash.toFixed(2))].join(","),
     [escapeCsv("Descuadre / Diferencia en Caja"), escapeCsv(closing.cashDiscrepancy.toFixed(2))].join(","),
     [escapeCsv("Estado del Arqueo"), escapeCsv(statusText)].join(","),
@@ -772,6 +774,23 @@ export function exportDailyClosingToCsv(
     );
   } else {
     sections.push([escapeCsv("Sin desglose físico registrado")].join(","));
+  }
+
+  if (closing.inventoryFlow && closing.inventoryFlow.length > 0) {
+    sections.push("");
+    sections.push([escapeCsv("3. MOVIMIENTO DEL INVENTARIO EN EL TURNO")].join(","));
+    sections.push(
+      ["Producto", "Unidad", "Había al empezar", "Entradas (+)", "Vendido (-)", "Mermas (-)", "Ajustes (+/-)", "Queda (sistema)", "Contado"].map(escapeCsv).join(",")
+    );
+    const flowRows = closing.inventoryFlow.filter((r) => r.moved);
+    flowRows.forEach((r) =>
+      sections.push(
+        [r.name, r.unit, r.inicial, r.entradas, r.vendido, r.mermas, r.ajustes, r.final, r.contado ?? ""].map(escapeCsv).join(",")
+      )
+    );
+    const t = inventoryFlowTotals(closing.inventoryFlow);
+    sections.push(["TOTAL", "-", t.inicial, t.entradas, t.vendido, t.mermas, t.ajustes, t.final, ""].map(escapeCsv).join(","));
+    if (flowRows.length === 0) sections.push([escapeCsv("Sin entradas, ventas ni mermas en este turno")].join(","));
   }
 
   const csvContent = sections.join("\r\n");
