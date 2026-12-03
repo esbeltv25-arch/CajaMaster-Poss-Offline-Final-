@@ -4,3 +4,7 @@
   Cache-Control: public, max-age=2592000
 /video/*
   Cache-Control: public, max-age=2592000
+/generador/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache

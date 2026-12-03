@@ -18,12 +18,86 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 type Entry = { date: string; deviceId: string; expires: string; client: string; license: string };
 
-function getKey(): string {
+/*
+ * The private key is kept ENCRYPTED in this browser (AES-256-GCM, key derived from the owner's
+ * password with PBKDF2-SHA256). It is only decrypted in memory after typing the password, and the
+ * generator locks itself after a few minutes without use.
+ */
+const VAULT_STORAGE = "cm_vendor_vault_v1";
+const LOCK_AFTER_MS = 5 * 60 * 1000;
+const PBKDF2_ITERATIONS = 310_000;
+let unlockedKey = ""; // decrypted private key, in memory only
+let lockTimer: number | undefined;
+
+type Vault = { v: 1; salt: string; iv: string; ct: string };
+
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function sealKey(privateKeyHex: string, password: string): Promise<Vault> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await deriveKey(password, salt);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(privateKeyHex)));
+  return { v: 1, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+}
+
+async function openVault(v: Vault, password: string): Promise<string | null> {
+  try {
+    const k = await deriveKey(password, unb64(v.salt));
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, k, unb64(v.ct));
+    const hex = new TextDecoder().decode(pt);
+    return /^[0-9a-f]{64}$/i.test(hex) ? hex : null;
+  } catch {
+    return null; // wrong password
+  }
+}
+
+function getVault(): Vault | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(VAULT_STORAGE) || "null");
+    return v && v.v === 1 && v.ct ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Key saved WITHOUT encryption by older versions of this generator (migrated to the vault). */
+function getLegacyKey(): string {
   try {
     return localStorage.getItem(PK_STORAGE) || "";
   } catch {
     return "";
   }
+}
+
+function getKey(): string {
+  return unlockedKey;
+}
+
+function lockNow() {
+  unlockedKey = "";
+  window.clearTimeout(lockTimer);
+  $("license").textContent = "";
+  $("result").hidden = true;
+  render();
+}
+
+function touch() {
+  if (!unlockedKey) return;
+  window.clearTimeout(lockTimer);
+  lockTimer = window.setTimeout(lockNow, LOCK_AFTER_MS);
 }
 
 function parsePrivateKey(text: string): string | null {
@@ -43,28 +117,82 @@ function registry(): Entry[] {
   }
 }
 
-function renderKeyState() {
-  const key = getKey();
-  const ok = $("key-ok");
-  const setup = $("key-setup");
-  const gen = $("gen-card");
-  if (!key) {
-    ok.hidden = true;
-    setup.hidden = false;
-    gen.hidden = true;
-    return;
-  }
-  const pub = publicKeyFromPrivate(key);
+let pendingKey = ""; // key just created/loaded, waiting for a password
+
+function show(id: string, on: boolean) {
+  $(id).hidden = !on;
+}
+
+/** Shows the right screen: set password, unlock, load/create key, or the generator. */
+function render() {
+  const vault = getVault();
+  const needsPassword = !!pendingKey || (!vault && !!getLegacyKey());
+  const locked = !!vault && !unlockedKey && !needsPassword;
+  const empty = !vault && !getLegacyKey() && !pendingKey;
+  show("pass-setup", needsPassword);
+  $("pass-why").textContent = pendingKey
+    ? "Elige una contraseña para proteger tu clave en este dispositivo."
+    : "Tu clave estaba guardada sin protección en este navegador. Ponle una contraseña: se guardará cifrada y se borrará la copia sin cifrar.";
+  show("lock-card", locked);
+  show("key-setup", empty);
+  const open = !!unlockedKey;
+  show("key-ok", open);
+  show("gen-card", open);
+  show("reg-card", open);
+  if (!open) return;
+  const pub = publicKeyFromPrivate(unlockedKey);
   const match = !__APP_PUBLIC_KEY__ || __APP_PUBLIC_KEY__.toLowerCase() === pub.toLowerCase();
-  ok.hidden = false;
-  setup.hidden = true;
-  gen.hidden = false;
   $("key-pub").textContent = pub;
   $("key-warn").textContent = !__APP_PUBLIC_KEY__
     ? "👉 Paso siguiente: copia tu CLAVE PÚBLICA (botón de abajo) y envíasela a quien compila la app para que la incluya. Hasta entonces la app no acepta licencias."
     : match
       ? ""
       : "❌ Esta clave privada NO corresponde a la clave pública de la app: las licencias no funcionarán.";
+  renderRegistry();
+}
+
+const renderKeyState = render;
+
+async function savePassword() {
+  const p1 = ($("pass1") as HTMLInputElement).value;
+  const p2 = ($("pass2") as HTMLInputElement).value;
+  if (p1.length < 8) return alert("La contraseña debe tener al menos 8 caracteres.");
+  if (p1 !== p2) return alert("Las dos contraseñas no coinciden.");
+  const key = pendingKey || getLegacyKey();
+  if (!/^[0-9a-f]{64}$/i.test(key)) return alert("No hay ninguna clave para proteger.");
+  ($("pass-save") as HTMLButtonElement).disabled = true;
+  try {
+    localStorage.setItem(VAULT_STORAGE, JSON.stringify(await sealKey(key, p1)));
+    localStorage.removeItem(PK_STORAGE); // never keep an unencrypted copy
+    unlockedKey = key;
+    pendingKey = "";
+    ($("pass1") as HTMLInputElement).value = "";
+    ($("pass2") as HTMLInputElement).value = "";
+    touch();
+    render();
+  } finally {
+    ($("pass-save") as HTMLButtonElement).disabled = false;
+  }
+}
+
+async function unlock() {
+  const vault = getVault();
+  const input = $("unlock-pass") as HTMLInputElement;
+  if (!vault) return render();
+  ($("unlock-btn") as HTMLButtonElement).disabled = true;
+  $("unlock-msg").textContent = "Comprobando…";
+  const key = await openVault(vault, input.value);
+  ($("unlock-btn") as HTMLButtonElement).disabled = false;
+  if (!key) {
+    $("unlock-msg").textContent = "❌ Contraseña incorrecta.";
+    input.select();
+    return;
+  }
+  input.value = "";
+  $("unlock-msg").textContent = "";
+  unlockedKey = key;
+  touch();
+  render();
 }
 
 function renderRegistry() {
@@ -151,6 +279,36 @@ function exportCsv() {
   a.click();
 }
 
+function exportRegistry() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "CajaMaster POS", kind: "license-registry", entries: registry() }, null, 1)], { type: "application/json" }));
+  a.download = `historial-licencias-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+async function importRegistry(file: File) {
+  let data: any;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    return alert("El archivo no es un historial válido.");
+  }
+  const incoming: Entry[] = Array.isArray(data?.entries) ? data.entries : Array.isArray(data) ? data : [];
+  const ok = incoming.filter((e) => e && typeof e.license === "string" && typeof e.deviceId === "string" && typeof e.date === "string");
+  const byLicense = new Map(registry().map((e) => [e.license, e]));
+  let added = 0;
+  for (const e of ok) {
+    if (!byLicense.has(e.license)) {
+      byLicense.set(e.license, { date: e.date, deviceId: e.deviceId, expires: String(e.expires || ""), client: String(e.client || ""), license: e.license });
+      added++;
+    }
+  }
+  const merged = [...byLicense.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  localStorage.setItem(REG_STORAGE, JSON.stringify(merged));
+  renderRegistry();
+  alert(`✅ Historial importado: ${added} licencias nuevas (${ok.length - added} ya estaban).`);
+}
+
 function downloadPrivateKey(privateKeyHex: string, publicKeyHex: string) {
   const json = JSON.stringify(
     { app: "CajaMaster POS", privateKeyHex, publicKeyHex, createdAt: new Date().toISOString() },
@@ -181,13 +339,13 @@ function init() {
     )
       return;
     const { privateKeyHex, publicKeyHex } = generateKeyPair();
-    localStorage.setItem(PK_STORAGE, privateKeyHex);
+    pendingKey = privateKeyHex;
     downloadPrivateKey(privateKeyHex, publicKeyHex);
     alert(
       "✅ Claves creadas.\n\n" +
         "Se ha descargado el archivo «private-key.json»: es tu CLAVE PRIVADA. Guárdalo en un lugar seguro " +
         "(por ejemplo un USB) y no se lo envíes a nadie.\n\n" +
-        "Ahora copia tu CLAVE PÚBLICA con el botón «Copiar clave pública»."
+        "Ahora elige una contraseña para protegerla en este dispositivo, y después copia tu CLAVE PÚBLICA."
     );
     renderKeyState();
   });
@@ -206,8 +364,9 @@ function init() {
       alert("No es una clave privada válida. Pega el contenido completo de .license/private-key.json");
       return;
     }
-    localStorage.setItem(PK_STORAGE, k);
+    pendingKey = k;
     ($("key-input") as HTMLTextAreaElement).value = "";
+    ($("key-file") as HTMLInputElement).value = "";
     renderKeyState();
   });
   $("key-file").addEventListener("change", async (e) => {
@@ -215,8 +374,10 @@ function init() {
     if (f) ($("key-input") as HTMLTextAreaElement).value = await f.text();
   });
   $("key-forget").addEventListener("click", () => {
-    if (confirm("¿Borrar la clave privada de ESTE navegador? (tu archivo .license/private-key.json no se toca)")) {
+    if (confirm("¿Borrar la clave privada de ESTE dispositivo? (tu archivo private-key.json no se toca)")) {
       localStorage.removeItem(PK_STORAGE);
+      localStorage.removeItem(VAULT_STORAGE);
+      unlockedKey = "";
       renderKeyState();
     }
   });
@@ -230,6 +391,21 @@ function init() {
     setTimeout(() => ($("copy").textContent = "Copiar licencia"), 1500);
   });
   $("csv").addEventListener("click", exportCsv);
+  $("reg-export").addEventListener("click", exportRegistry);
+  $("reg-import").addEventListener("change", (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) void importRegistry(f);
+    (e.target as HTMLInputElement).value = "";
+  });
+  $("pass-save").addEventListener("click", () => void savePassword());
+  $("pass-cancel").addEventListener("click", () => {
+    pendingKey = "";
+    render();
+  });
+  $("unlock-btn").addEventListener("click", () => void unlock());
+  $("unlock-pass").addEventListener("keydown", (e) => (e as KeyboardEvent).key === "Enter" && void unlock());
+  $("lock-btn").addEventListener("click", lockNow);
+  for (const ev of ["click", "keydown", "touchstart"]) document.addEventListener(ev, touch, { passive: true });
   $("app-pub").textContent = __APP_PUBLIC_KEY__ || "(sin configurar)";
   renderKeyState();
   renderRegistry();
