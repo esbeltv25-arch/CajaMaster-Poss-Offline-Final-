@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NumericInput } from "./NumericInput";
 import { useStore, actions } from "../store";
 import { IconCoins, IconRefreshCw } from "./Icons";
@@ -12,6 +12,7 @@ import {
   updateRatesFromElToque,
   getEffectiveToken,
   hasBuiltInToken,
+  hasServerToken,
   ELTOQUE_TOKEN_FORM_URL,
   ELTOQUE_PAGE_URL,
 } from "../services/eltoqueRates";
@@ -36,7 +37,16 @@ export function ExchangeRatesCard() {
   const [showToken, setShowToken] = useState(false);
 
   const last = sync.last;
-  const tokenReady = Boolean(getEffectiveToken(sync));
+  // Web version: the CajaMaster server may hold the key, so nobody has to type one
+  const [serverKey, setServerKey] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    hasServerToken().then((v) => alive && setServerKey(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const tokenReady = Boolean(getEffectiveToken(sync)) || serverKey;
 
   const preview = (c: RateCurrency): number => {
     if (sync.modes[c] === "eltoque" && last?.values[c]) {
@@ -222,11 +232,16 @@ export function ExchangeRatesCard() {
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold text-slate-700">Clave de la API de elTOQUE</span>
           <button type="button" className="text-[11px] font-bold text-amber-700 underline cursor-pointer" onClick={() => setShowToken((v) => !v)}>
-            {showToken ? "Ocultar" : sync.token ? "Cambiar" : hasBuiltInToken() ? "Usar otra" : "Configurar"}
+            {showToken ? "Ocultar" : sync.token ? "Cambiar" : hasBuiltInToken() || serverKey ? "Usar otra" : "Configurar"}
           </button>
         </div>
         {hasBuiltInToken() && !sync.token && (
           <p className="text-[10.5px] text-emerald-700 font-semibold">✓ Esta versión de la app ya incluye una clave.</p>
+        )}
+        {serverKey && !sync.token && !hasBuiltInToken() && (
+          <p className="text-[10.5px] text-emerald-700 font-semibold" id="eltoque-server-key-note">
+            ✓ No hace falta clave: CajaMaster consulta elTOQUE por ti. Si tienes una propia, puedes usarla.
+          </p>
         )}
         {!tokenReady && (
           <p className="text-[10.5px] text-slate-500 leading-snug">

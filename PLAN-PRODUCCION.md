@@ -70,7 +70,8 @@ Hazla en la **versión 1.6.4**: Ajustes debe mostrar «1.6.4». Si no, cierra la
 5. **Mover de Vercel a Cloudflare** (Vercel no permite uso comercial en el plan gratuito):
    - Los servidores de la **IA** (`/api/ai/chat`), del **dueño a distancia** (`/api/owner`) y de las **tasas de elTOQUE para la versión web** (`/api/eltoque`). Los tres ya están escritos aparte (`src/relay/…Core.ts`) para llevarlos a un Worker sin reescribirlos. Para CajaMaster IA: tu clave de Z.ai en el servidor y la base de datos gratuita para contar consultas.
    - La **versión de escritorio** (la web de la app), por ejemplo a `app.cajamasterpos.com`.
-   - **Ojo con los datos del escritorio:** el navegador guarda los datos por dirección web. En la dirección nueva la app empezará vacía y sin la clave de elTOQUE. Antes de cambiar: **copia de seguridad en la versión de Vercel → restaurarla en la nueva** y volver a pegar la clave de elTOQUE. Los teléfonos no se ven afectados.
+   - **Clave de elTOQUE del servidor:** en Vercel está guardada como secreto `ELTOQUE_TOKEN`; en Cloudflare hay que guardarla igual (como secreto, nunca en el chat ni en el código).
+   - **Ojo con los datos del escritorio:** el navegador guarda los datos por dirección web. En la dirección nueva la app empezará vacía. Antes de cambiar: **copia de seguridad en la versión de Vercel → restaurarla en la nueva**. Los teléfonos no se ven afectados.
 6. ~~**Guardar los datos en un almacén más grande.**~~ Hecho en la 1.6.4: datos y fotos en la base de datos interna del teléfono (sin el límite de 5 MB).
 7. **Probar en 2–3 teléfonos distintos**, al menos uno barato o antiguo sin Play Store, mirando la «Información del equipo» de cada uno.
 8. **Limpieza técnica:** el `vite` duplicado en `package.json`, y la caché de npm del Mac que apunta al disco CajaBuild.

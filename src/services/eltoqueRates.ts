@@ -76,6 +76,22 @@ export function getEffectiveToken(settings = getRateSyncSettings()): string {
   return (settings.token || built || "").trim();
 }
 
+/**
+ * Web/desktop version: does our server hold its own elTOQUE key? (secret ELTOQUE_TOKEN)
+ * Then the rates can be updated without typing a key. Checked once per session.
+ */
+let serverKeyCache: Promise<boolean> | null = null;
+export function hasServerToken(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) return Promise.resolve(false);
+  if (!serverKeyCache) {
+    serverKeyCache = fetch(`${ELTOQUE_WEB_PROXY}?check=1`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => Boolean(d && d.serverKey === true))
+      .catch(() => false);
+  }
+  return serverKeyCache;
+}
+
 export function hasBuiltInToken(): boolean {
   return Boolean(((import.meta as any).env?.VITE_ELTOQUE_TOKEN || "").trim());
 }
@@ -113,11 +129,15 @@ export interface FetchResult {
 
 /** Calls the elTOQUE API. Never throws. */
 export async function fetchElToqueRates(token = getEffectiveToken()): Promise<FetchResult> {
-  if (!token) return { ok: false, error: "Falta la clave de la API de elTOQUE (Ajustes → Moneda y tipos de cambio)." };
+  // Without a key of its own, the web version can use the server's key
+  const useServerKey = !token && (await hasServerToken());
+  if (!token && !useServerKey) return { ok: false, error: "Falta la clave de la API de elTOQUE (Ajustes → Moneda y tipos de cambio)." };
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return { ok: false, error: "Sin conexión a internet. Se mantienen las últimas tasas." };
   }
-  const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+  const headers: Record<string, string> = useServerKey
+    ? { Accept: "application/json" }
+    : { Authorization: `Bearer ${token}`, Accept: "application/json" };
   try {
     let status = 0;
     let data: any = null;
@@ -132,14 +152,18 @@ export async function fetchElToqueRates(token = getEffectiveToken()): Promise<Fe
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
         let res = await fetch(ELTOQUE_WEB_PROXY, { headers, signal: controller.signal, cache: "no-store" }).catch(() => null);
-        if (!res || res.status === 404 || res.status === 405 || !(res.headers.get("content-type") || "").includes("json")) {
+        if (!useServerKey && (!res || res.status === 404 || res.status === 405 || !(res.headers.get("content-type") || "").includes("json"))) {
           res = await fetch(ELTOQUE_API_URL, { headers, signal: controller.signal, cache: "no-store" });
         }
+        if (!res) throw new Error("sin respuesta");
         status = res.status;
         data = await res.json().catch(() => null);
       } finally {
         clearTimeout(timer);
       }
+    }
+    if (useServerKey && (status === 401 || status === 403 || status === 422)) {
+      return { ok: false, error: "La clave de elTOQUE del servidor de CajaMaster no es válida. Avisa a soporte o pega tu propia clave." };
     }
     if (status === 401 || status === 403 || status === 422) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado." };
     if (status === 429) return { ok: false, error: "Demasiadas consultas a elTOQUE. Inténtalo en un minuto." };
@@ -188,7 +212,7 @@ export async function updateRatesFromElToque(
     if (!settings.autoUpdate) return { ok: false, skipped: true };
     if (!RATE_CURRENCIES.some((c) => settings.modes[c] === "eltoque")) return { ok: false, skipped: true };
     if (settings.last && Date.now() - settings.last.fetchedAt < AUTO_INTERVAL_MS) return { ok: false, skipped: true };
-    if (!getEffectiveToken(settings)) return { ok: false, skipped: true };
+    if (!getEffectiveToken(settings) && !(await hasServerToken())) return { ok: false, skipped: true };
   }
   const res = await fetchElToqueRates(getEffectiveToken(settings));
   if (!res.ok || !res.values) return res;
