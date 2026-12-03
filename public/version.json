@@ -1,9 +1,9 @@
 {
-  "version": "1.6.4",
-  "versionCode": 1340,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.4.zip",
+  "version": "1.6.5",
+  "versionCode": 1350,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.5.zip",
   "mandatory": false,
-  "changelog": "Los datos y las fotos se guardan ahora en la base de datos interna del teléfono: sin el límite de 5 MB, para tiendas con cientos de productos con foto y miles de ventas. Se pasan solos la primera vez, sin perder nada. Incluye «Información del equipo», las correcciones del cierre de caja y de los recibos, y el aviso de renovación.",
+  "changelog": "Versión de escritorio (web): las tasas de elTOQUE ya se actualizan, a través del servidor de CajaMaster. Incluye los datos sin límite de 5 MB, «Información del equipo», las correcciones del cierre de caja y de los recibos, y el aviso de renovación.",
   "releaseDate": "2026-12-03",
   "minNativeVersionCode": 1000
 }

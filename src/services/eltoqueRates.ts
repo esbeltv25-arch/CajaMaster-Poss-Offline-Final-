@@ -19,6 +19,8 @@ export type RateCurrency = "USD" | "EUR" | "MLC";
 export const RATE_CURRENCIES: RateCurrency[] = ["USD", "EUR", "MLC"];
 
 export const ELTOQUE_API_URL = "https://tasas.eltoque.com/v1/trmi";
+/** Same-site server route that calls elTOQUE for the web version (see src/relay/eltoqueRelayCore). */
+export const ELTOQUE_WEB_PROXY = "/api/eltoque";
 export const ELTOQUE_TOKEN_FORM_URL = "https://tasas-token.eltoque.com/";
 export const ELTOQUE_PAGE_URL = "https://eltoque.com/tasas-de-cambio-cuba";
 const AUTO_INTERVAL_MS = 3 * 60 * 60 * 1000; // every 3 hours
@@ -124,17 +126,22 @@ export async function fetchElToqueRates(token = getEffectiveToken()): Promise<Fe
       status = res.status;
       data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
     } else {
+      // Browser (web/desktop): elTOQUE blocks direct calls (CORS), so ask our own server,
+      // which makes the call (api/eltoque.ts). Direct call only if that route does not exist.
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const res = await fetch(ELTOQUE_API_URL, { headers, signal: controller.signal, cache: "no-store" });
+        let res = await fetch(ELTOQUE_WEB_PROXY, { headers, signal: controller.signal, cache: "no-store" }).catch(() => null);
+        if (!res || res.status === 404 || res.status === 405 || !(res.headers.get("content-type") || "").includes("json")) {
+          res = await fetch(ELTOQUE_API_URL, { headers, signal: controller.signal, cache: "no-store" });
+        }
         status = res.status;
         data = await res.json().catch(() => null);
       } finally {
         clearTimeout(timer);
       }
     }
-    if (status === 401 || status === 403) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado." };
+    if (status === 401 || status === 403 || status === 422) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado." };
     if (status === 429) return { ok: false, error: "Demasiadas consultas a elTOQUE. Inténtalo en un minuto." };
     if (status < 200 || status >= 300) return { ok: false, error: `elTOQUE respondió con error ${status}.` };
     const parsed = parseElToqueResponse(data);
@@ -145,7 +152,7 @@ export async function fetchElToqueRates(token = getEffectiveToken()): Promise<Fe
     return {
       ok: false,
       error: web
-        ? "El navegador bloquea la consulta directa a elTOQUE (CORS). La actualización automática funciona en la app Android."
+        ? "No se pudo consultar elTOQUE desde la versión web. Revisa la conexión e inténtalo de nuevo; en la app Android funciona directamente."
         : "No se pudo conectar con elTOQUE. Se mantienen las últimas tasas.",
     };
   }
