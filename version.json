@@ -1,9 +1,9 @@
 {
-  "version": "1.6.2",
-  "versionCode": 1320,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.2.zip",
+  "version": "1.6.3",
+  "versionCode": 1330,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.3.zip",
   "mandatory": false,
-  "changelog": "Cierre de caja: la copia de seguridad se guarda sin abrir «compartir»; el informe Z (pantalla, WhatsApp, Telegram, PDF, Excel e impresora) muestra los gastos pagados de la caja y el movimiento del inventario del turno. Recibos con todos los datos de la empresa y fiscales. Aviso para renovar la licencia de CajaMaster 7 días antes.",
+  "changelog": "Nuevo en Ajustes: «Información del equipo» (modelo, Android, WebView, versión, espacio usado) para enviarla a soporte por WhatsApp o correo. Las fotos de productos nunca se copian a la galería. Incluye las correcciones de la 1.6.2 (cierre de caja, recibos y aviso de renovación).",
   "releaseDate": "2026-12-03",
   "minNativeVersionCode": 1000
 }

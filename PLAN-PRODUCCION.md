@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.2**: Ajustes debe mostrar «1.6.2». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.3**: Ajustes debe mostrar «1.6.3». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [ ] **Venta en efectivo** con cambio; el recibo se ve bien.
@@ -37,6 +37,7 @@ Hazla en la **versión 1.6.2**: Ajustes debe mostrar «1.6.2». Si no, cierra la
 - [ ] **Datos fiscales** (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
 - [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.
+- [ ] **Información del equipo** (Ajustes): se ve el modelo y Android; «WhatsApp» la envía. Pídesela a cada persona que pruebe en otro teléfono.
 - [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes.
 
 ### Funciones con internet
@@ -66,7 +67,9 @@ Hazla en la **versión 1.6.2**: Ajustes debe mostrar «1.6.2». Si no, cierra la
 3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
 4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
 5. **Mover los servidores de la IA y del dueño a distancia** de Vercel (que no permite uso comercial en el plan gratuito) a Cloudflare. Para CajaMaster IA: tu clave de Z.ai en el servidor y la base de datos gratuita para contar consultas.
-6. **Limpieza técnica:** el `vite` duplicado en `package.json`, y la caché de npm del Mac que apunta al disco CajaBuild.
+6. **Guardar los datos en un almacén más grande.** Hoy todo (también las fotos) va en un espacio de unos 5 MB: da para unos 60–100 productos con foto más miles de ventas. Antes de vender a negocios grandes, pasar las fotos y el historial a la base de datos interna del teléfono (sin límite práctico).
+7. **Probar en 2–3 teléfonos distintos**, al menos uno barato o antiguo sin Play Store, mirando la «Información del equipo» de cada uno.
+8. **Limpieza técnica:** el `vite` duplicado en `package.json`, y la caché de npm del Mac que apunta al disco CajaBuild.
 
 ## Fase 3 — Lanzamiento
 

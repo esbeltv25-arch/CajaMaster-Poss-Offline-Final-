@@ -85,6 +85,7 @@ import { clearNativeAppCache } from "../utils/nativeBridge";
 import { ConfirmationModal } from "../components/ConfirmationModal";
 import { ExchangeRatesCard } from "../components/ExchangeRatesCard";
 import { UsersCard } from "../components/UsersCard";
+import { DeviceInfoCard } from "../components/DeviceInfoCard";
 
 export function AjustesScreen({
   deviceId,
@@ -1285,6 +1286,9 @@ export function AjustesScreen({
             </button>
           </div>
         </div>
+
+        {/* Phone and app details to send to support */}
+        <DeviceInfoCard />
 
         {/* Self-Hosted OTA & ZIP Updates Card */}
         <div className="card p-4 rounded-3xl border border-slate-200 bg-slate-50 space-y-3 shadow-xs">
