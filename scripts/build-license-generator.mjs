@@ -34,11 +34,18 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="robots" content="noindex" />
-<title>Generador de Licencias</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<!-- The page never talks to any server: the private key cannot be sent anywhere -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+<meta name="theme-color" content="#0b1a16" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Generador CajaMaster</title>
 <style>
   :root { --bg:#0b1a16; --card:#12271f; --ink:#e8f3ee; --muted:#8fb3a5; --accent:#fbbf24; --ok:#34d399; --bad:#fb7185; --line:#24463a; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; } [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
   main { max-width:720px; margin:0 auto; padding:20px 16px 48px; }
   h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 10px; color:var(--accent); }
@@ -54,6 +61,14 @@ const html = `<!doctype html>
   #license { font-size:13px; background:#07120e; border:1px dashed var(--accent); padding:12px; border-radius:10px; color:var(--accent); }
   .warn { color:var(--bad); font-size:13px; font-weight:700; } .muted { color:var(--muted); font-size:12px; }
   table { width:100%; border-collapse:collapse; font-size:12px; } td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
+  .plans { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:4px; } @media (max-width:520px){ .plans{ grid-template-columns:repeat(2,1fr); } }
+  .plan { text-align:left; background:#0a1813; color:var(--ink); border:2px solid var(--line); border-left:6px solid var(--c); padding:10px 12px; border-radius:12px; font-weight:700; }
+  .plan b { display:block; font-size:16px; } .plan small { color:var(--muted); font-weight:600; }
+  .plan.on { border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, #0a1813); box-shadow:0 0 0 2px var(--c) inset; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; color:#0b1a16; background:var(--c); }
+  .big-tag { display:inline-block; padding:8px 14px; border-radius:12px; font-size:18px; font-weight:900; letter-spacing:.02em; color:#0b1a16; background:var(--c); }
+  .big-sub { margin:8px 0 10px; font-size:14px; }
+  #plan-chosen { margin-top:8px; font-size:13px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .grid{ grid-template-columns:1fr; } }
 </style>
 </head>
@@ -61,6 +76,24 @@ const html = `<!doctype html>
 <main>
   <h1>🔑 CajaMaster POS · Generador de Licencias</h1>
   <p class="sub">Solo para el propietario. Funciona sin internet. Cada licencia queda firmada para un único dispositivo.</p>
+
+  <section class="card" id="lock-card" hidden>
+    <h2>🔒 Generador bloqueado</h2>
+    <p class="muted">Escribe tu contraseña para usar tu clave. Se vuelve a bloquear sola a los 5 minutos sin usarlo.</p>
+    <label for="unlock-pass">Contraseña</label>
+    <input type="password" id="unlock-pass" autocomplete="current-password" />
+    <div class="row"><button class="primary" id="unlock-btn">Desbloquear</button></div>
+    <p class="warn" id="unlock-msg"></p>
+  </section>
+
+  <section class="card" id="pass-setup" hidden>
+    <h2>🔐 Protege tu clave con una contraseña</h2>
+    <p class="muted" id="pass-why"></p>
+    <p class="muted">Usa una contraseña <b>distinta</b> de la del teléfono o del ordenador, de al menos 8 caracteres. Si la olvidas, solo tienes que volver a cargar tu archivo <span class="mono">private-key.json</span>.</p>
+    <label for="pass1">Nueva contraseña</label><input type="password" id="pass1" autocomplete="new-password" />
+    <label for="pass2">Repite la contraseña</label><input type="password" id="pass2" autocomplete="new-password" />
+    <div class="row"><button class="primary" id="pass-save">Guardar protegida</button><button class="ghost" id="pass-cancel">Cancelar</button></div>
+  </section>
 
   <section class="card" id="key-setup" hidden>
     <h2>¿Primera vez? Crea tus claves</h2>
@@ -71,7 +104,7 @@ const html = `<!doctype html>
     <p class="muted">Abre el archivo <span class="mono">.license/private-key.json</span> (creado con <span class="mono">npm run license:keygen</span>) o pega su contenido. Se guarda solo en este navegador.</p>
     <label for="key-file">Archivo</label><input type="file" id="key-file" accept=".json,.txt" />
     <label for="key-input">o pega el contenido</label><textarea id="key-input" placeholder='{"privateKeyHex": "..."}'></textarea>
-    <div class="row"><button class="primary" id="key-save">Guardar clave en este navegador</button></div>
+    <div class="row"><button class="primary" id="key-save">Continuar</button></div>
   </section>
 
   <section class="card" id="key-ok" hidden>
@@ -80,7 +113,7 @@ const html = `<!doctype html>
     <div class="row"><button class="primary" id="pub-copy">Copiar clave pública</button><button class="ghost" id="key-download">Volver a descargar private-key.json</button></div>
     <div class="muted" style="margin-top:6px">Clave pública de la app:</div><div class="mono muted" id="app-pub"></div>
     <p class="warn" id="key-warn"></p>
-    <div class="row"><button class="ghost" id="key-forget">Olvidar clave en este navegador</button></div>
+    <div class="row"><button class="primary" id="lock-btn">🔒 Bloquear ahora</button><button class="ghost" id="key-forget">Olvidar clave en este dispositivo</button></div>
   </section>
 
   <section class="card" id="gen-card" hidden>
@@ -92,19 +125,25 @@ const html = `<!doctype html>
     </select>
     <label for="device">ID del dispositivo del cliente</label>
     <input id="device" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" />
+    <label>Plan</label>
+    <div class="plans">
+      <button type="button" class="plan" data-plan="trial" style="--c:#38bdf8">🎁 <b>Prueba gratis</b><small>15 días</small></button>
+      <button type="button" class="plan" data-plan="mensual" style="--c:#60a5fa">📅 <b>Mensual</b><small>30 días</small></button>
+      <button type="button" class="plan" data-plan="semestral" style="--c:#a78bfa">🗓️ <b>6 meses</b><small>180 días</small></button>
+      <button type="button" class="plan" data-plan="anual" style="--c:#fbbf24">⭐ <b>Anual</b><small>365 días</small></button>
+      <button type="button" class="plan" data-plan="siempre" style="--c:#34d399">♾️ <b>Para siempre</b><small>Sin caducidad</small></button>
+      <button type="button" class="plan" data-plan="fecha" style="--c:#94a3b8">✏️ <b>Otra fecha</b><small>Tú eliges el día</small></button>
+    </div>
+    <div id="plan-chosen" class="muted">Elige un plan.</div>
     <div class="grid">
-      <div><label for="duration">Duración</label>
-        <select id="duration">
-          <option value="perm">Permanente</option><option value="30">30 días</option><option value="90">90 días</option>
-          <option value="180">6 meses</option><option value="365">1 año</option><option value="date">Hasta una fecha…</option>
-        </select></div>
       <div id="until-wrap" hidden><label for="until">Fecha de caducidad</label><input type="date" id="until" /></div>
       <div id="quota-wrap" hidden><label for="quota">Consultas de IA al mes (0 = sin límite)</label><input type="number" id="quota" min="0" max="65535" value="300" /></div>
     </div>
     <label for="client">Cliente (opcional, solo para tu registro)</label><input id="client" placeholder="Nombre del negocio" />
     <div class="row"><button class="primary" id="gen">Generar licencia</button></div>
     <div id="result" hidden style="margin-top:14px">
-      <div class="muted" id="lic-info"></div>
+      <div id="lic-plan"></div>
+      <div class="muted" id="lic-info" style="margin-bottom:6px"></div>
       <div id="license" class="mono"></div>
       <div class="row">
         <button class="primary" id="copy">Copiar licencia</button>
@@ -114,10 +153,15 @@ const html = `<!doctype html>
     </div>
   </section>
 
-  <section class="card">
-    <h2>Licencias emitidas en este navegador (<span id="reg-count">0</span>)</h2>
+  <section class="card" id="reg-card" hidden>
+    <h2>Licencias emitidas en este dispositivo (<span id="reg-count">0</span>)</h2>
     <table><tbody id="reg-body"></tbody></table>
-    <div class="row"><button class="ghost" id="csv">Exportar registro (CSV)</button></div>
+    <div class="row">
+      <button class="ghost" id="csv">Exportar a Excel (CSV)</button>
+      <button class="ghost" id="reg-export">Exportar historial</button>
+      <label class="btn ghost" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)">Importar historial<input type="file" id="reg-import" accept=".json" hidden /></label>
+    </div>
+    <p class="muted">Para juntar lo creado en el móvil y en el ordenador: «Exportar historial» en uno e «Importar historial» en el otro.</p>
   </section>
 </main>
 <script>${js}</script>
@@ -128,4 +172,33 @@ const html = `<!doctype html>
 const out = path.join(root, "Generador_CajaMaster_POS.html");
 fs.writeFileSync(out, html);
 console.log(`✅ Generador creado: Generador_CajaMaster_POS.html (${Math.round(html.length / 1024)} KB)`);
+
+// Installable copy on the website: https://cajamasterpos.com/generador/ (no private key in it; noindex)
+const webDir = path.join(root, "web", "generador");
+fs.mkdirSync(webDir, { recursive: true });
+fs.writeFileSync(path.join(webDir, "index.html"), html);
+fs.copyFileSync(path.join(root, "public", "android-chrome-192x192.png"), path.join(webDir, "icon-192.png"));
+fs.copyFileSync(path.join(root, "public", "android-chrome-512x512.png"), path.join(webDir, "icon-512.png"));
+fs.writeFileSync(
+  path.join(webDir, "manifest.webmanifest"),
+  JSON.stringify(
+    {
+      name: "Generador CajaMaster",
+      short_name: "Generador",
+      description: "Generador de licencias de CajaMaster POS (solo para el propietario)",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      background_color: "#0b1a16",
+      theme_color: "#0b1a16",
+      icons: [
+        { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      ],
+    },
+    null,
+    2
+  ) + "\n"
+);
+console.log("✅ Copia instalable en web/generador/ (https://cajamasterpos.com/generador/)");
 console.log(publicKey ? `   Clave pública de la app: ${publicKey}` : "   ⚠️ La app aún no tiene clave pública: ejecuta antes npm run license:keygen");
