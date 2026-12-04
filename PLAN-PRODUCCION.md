@@ -45,7 +45,7 @@ Hazla en la **versión 1.6.4**: Ajustes debe mostrar «1.6.4». Si no, cierra la
 - [ ] **Varios equipos**: dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro.
 - [ ] **Dueño a distancia**: el código abre el panel en otro equipo; gráficos y «Cobrado por moneda».
 - [ ] **Analista con IA** (con tu clave de Z.ai): responde y lee en voz alta.
-- [ ] **Tasas de elTOQUE** se actualizan (si lo usas).
+- [ ] **Tasas de elTOQUE** se actualizan, **también en un teléfono en Cuba** (en Ajustes debe poner «vía servidor CajaMaster» si elTOQUE está bloqueado). En «Información del equipo» → Conexiones se ve si elTOQUE y el servidor responden.
 
 ### Activación y contacto
 - [ ] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito.
@@ -68,7 +68,8 @@ Hazla en la **versión 1.6.4**: Ajustes debe mostrar «1.6.4». Si no, cierra la
 3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
 4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
 5. **Mover de Vercel a Cloudflare** (Vercel no permite uso comercial en el plan gratuito):
-   - Los servidores de la **IA** (`/api/ai/chat`), del **dueño a distancia** (`/api/owner`) y de las **tasas de elTOQUE para la versión web** (`/api/eltoque`). Los tres ya están escritos aparte (`src/relay/…Core.ts`) para llevarlos a un Worker sin reescribirlos. Para CajaMaster IA: tu clave de Z.ai en el servidor y la base de datos gratuita para contar consultas.
+   - ✅ **Tasas de elTOQUE:** ya en Cloudflare (`api-worker/`, `api.cajamasterpos.com`, 1.6.7). La app usa primero elTOQUE directo y, si falla, este servidor; la ruta `/api/eltoque` de Vercel queda como respaldo hasta la mudanza.
+   - Pendientes: los servidores de la **IA** (`/api/ai/chat`) y del **dueño a distancia** (`/api/owner`), al mismo Worker `api.cajamasterpos.com`. Los tres ya están escritos aparte (`src/relay/…Core.ts`) para llevarlos a un Worker sin reescribirlos. Para CajaMaster IA: tu clave de Z.ai en el servidor y la base de datos gratuita para contar consultas.
    - La **versión de escritorio** (la web de la app), por ejemplo a `app.cajamasterpos.com`.
    - **Clave de elTOQUE del servidor:** en Vercel está guardada como secreto `ELTOQUE_TOKEN`; en Cloudflare hay que guardarla igual (como secreto, nunca en el chat ni en el código).
    - **Ojo con los datos del escritorio:** el navegador guarda los datos por dirección web. En la dirección nueva la app empezará vacía. Antes de cambiar: **copia de seguridad en la versión de Vercel → restaurarla en la nueva**. Los teléfonos no se ven afectados.

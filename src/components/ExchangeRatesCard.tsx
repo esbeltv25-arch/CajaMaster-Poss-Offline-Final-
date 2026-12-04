@@ -89,7 +89,7 @@ export function ExchangeRatesCard() {
         EUR: fresh.modes.EUR === "eltoque" ? applied.EUR : m.EUR,
         MLC: fresh.modes.MLC === "eltoque" ? applied.MLC : m.MLC,
       }));
-      flash("✓ Tasas actualizadas desde elTOQUE", true);
+      flash(res.via === "servidor" ? "✓ Tasas de elTOQUE actualizadas (a través del servidor de CajaMaster)" : "✓ Tasas actualizadas desde elTOQUE", true);
     } else {
       flash(res.error || "No se pudo actualizar.", false);
     }
@@ -121,6 +121,7 @@ export function ExchangeRatesCard() {
             {last ? (
               <>
                 {" "}· actualizadas {new Date(last.fetchedAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}
+                {last.via === "servidor" && <span id="eltoque-via-server"> · vía servidor CajaMaster</span>}
                 {RATE_CURRENCIES.filter((c) => last.values[c]).length > 0 && (
                   <div className="font-mono font-bold text-slate-800 pt-0.5">
                     {RATE_CURRENCIES.filter((c) => last.values[c])

@@ -11,6 +11,9 @@ import { App } from "@capacitor/app";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { getRunningVersion } from "../services/otaUpdateService";
 import { getStorageBackend, storageUsage } from "../services/stateStorage";
+import { httpGet, ELTOQUE_API_URL, CAJAMASTER_API_ELTOQUE } from "../services/eltoqueRates";
+
+const CAJAMASTER_API_HEALTH = CAJAMASTER_API_ELTOQUE.replace(/\/eltoque$/, "/health");
 import { getLicenseStatus, formatLicenseExpiry } from "./licenseSecurity";
 
 export type DeviceInfoRow = { label: string; value: string; warn?: string };
@@ -64,6 +67,26 @@ async function canWriteDocuments(): Promise<boolean | null> {
   }
 }
 
+/** Does elTOQUE answer from this phone? Any HTTP answer (even «no key») means it is reachable. */
+async function canReachElToque(native: boolean): Promise<boolean | null> {
+  if (!native) return null; // browsers cannot call it (CORS) whatever the network
+  try {
+    await httpGet(ELTOQUE_API_URL, { Accept: "application/json" }, 8000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function canReachCajaMaster(): Promise<boolean> {
+  try {
+    const r = await httpGet(CAJAMASTER_API_HEALTH, { Accept: "application/json" }, 8000);
+    return r.status === 200;
+  } catch {
+    return false;
+  }
+}
+
 export async function collectDeviceInfo(state: {
   products?: Array<{ image?: string }>;
   sales?: unknown[];
@@ -85,6 +108,7 @@ export async function collectDeviceInfo(state: {
   const running = await getRunningVersion().catch(() => null);
   const lic = getLicenseStatus();
   const docs = await canWriteDocuments();
+  const [eltoqueOk, serverOk] = await Promise.all([canReachElToque(native), canReachCajaMaster()]);
   const saved = savedDataBytes();
   const backend = getStorageBackend();
   const usage = await storageUsage();
@@ -142,6 +166,26 @@ export async function collectDeviceInfo(state: {
         },
         { label: "Idioma / hora", value: `${navigator.language} · ${Intl.DateTimeFormat().resolvedOptions().timeZone || "—"}` },
         { label: "Internet ahora", value: navigator.onLine ? "Sí" : "No" },
+      ],
+    },
+    {
+      title: "Conexiones",
+      rows: [
+        {
+          label: "elTOQUE (tasas)",
+          value: eltoqueOk === null ? "No aplica (navegador)" : eltoqueOk ? "Sí" : "NO",
+          warn:
+            eltoqueOk === false
+              ? serverOk
+                ? "no responde desde este teléfono (¿bloqueado?); las tasas llegan a través del servidor de CajaMaster."
+                : "no responde desde este teléfono (¿bloqueado?)."
+              : undefined,
+        },
+        {
+          label: "Servidor CajaMaster",
+          value: serverOk ? "Sí" : "NO",
+          warn: serverOk ? undefined : "no responde: revisa internet. Sin él, las tasas solo llegan si elTOQUE responde.",
+        },
       ],
     },
     {
