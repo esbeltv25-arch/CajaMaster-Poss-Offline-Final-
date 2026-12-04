@@ -1,9 +1,9 @@
 {
-  "version": "1.6.6",
-  "versionCode": 1360,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.6.zip",
+  "version": "1.6.7",
+  "versionCode": 1370,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.7.zip",
   "mandatory": false,
-  "changelog": "Versión de escritorio (web): las tasas de elTOQUE se actualizan solas sin pegar ninguna clave; CajaMaster consulta elTOQUE por ti. Quien tenga su propia clave puede seguir usándola.",
+  "changelog": "Tasas de elTOQUE también en Cuba: si la app no puede hablar con elTOQUE (bloqueo, sin clave o clave caducada), las pide al servidor de CajaMaster. «Información del equipo» prueba la conexión con elTOQUE y con el servidor.",
   "releaseDate": "2026-12-03",
   "minNativeVersionCode": 1000
 }

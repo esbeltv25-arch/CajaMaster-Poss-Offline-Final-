@@ -36,7 +36,7 @@ export interface RateSyncSettings {
   /** CUP added to the elTOQUE rate (negative = below the estimate). */
   offsets: Record<RateCurrency, number>;
   /** Last values received from elTOQUE. */
-  last?: { fetchedAt: number; values: Partial<Record<RateCurrency, number>>; sourceDate?: string };
+  last?: { fetchedAt: number; values: Partial<Record<RateCurrency, number>>; sourceDate?: string; via?: "elTOQUE" | "servidor" };
 }
 
 export const DEFAULT_RATE_SYNC: RateSyncSettings = {
@@ -77,19 +77,25 @@ export function getEffectiveToken(settings = getRateSyncSettings()): string {
 }
 
 /**
- * Web/desktop version: does our server hold its own elTOQUE key? (secret ELTOQUE_TOKEN)
- * Then the rates can be updated without typing a key. Checked once per session.
+ * Does a CajaMaster server hold its own elTOQUE key (secret ELTOQUE_TOKEN)? Then the rates can
+ * be updated without typing a key. Asks the same-site server (web) and api.cajamasterpos.com.
+ * A «yes» is remembered for the session; a failed check is retried next time.
  */
-let serverKeyCache: Promise<boolean> | null = null;
-export function hasServerToken(): Promise<boolean> {
-  if (Capacitor.isNativePlatform()) return Promise.resolve(false);
-  if (!serverKeyCache) {
-    serverKeyCache = fetch(`${ELTOQUE_WEB_PROXY}?check=1`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => Boolean(d && d.serverKey === true))
-      .catch(() => false);
+let serverKeyKnown = false;
+export async function hasServerToken(get: HttpGet = httpGet): Promise<boolean> {
+  if (serverKeyKnown) return true;
+  for (const base of serverBases()) {
+    try {
+      const r = await get(`${base}?check=1`, { Accept: "application/json" }, 6000);
+      if (r.status === 200 && r.data && r.data.serverKey === true) {
+        serverKeyKnown = true;
+        return true;
+      }
+    } catch {
+      /* try the next one */
+    }
   }
-  return serverKeyCache;
+  return false;
 }
 
 export function hasBuiltInToken(): boolean {
@@ -127,59 +133,117 @@ export interface FetchResult {
   error?: string;
 }
 
-/** Calls the elTOQUE API. Never throws. */
-export async function fetchElToqueRates(token = getEffectiveToken()): Promise<FetchResult> {
-  // Without a key of its own, the web version can use the server's key
-  const useServerKey = !token && (await hasServerToken());
-  if (!token && !useServerKey) return { ok: false, error: "Falta la clave de la API de elTOQUE (Ajustes → Moneda y tipos de cambio)." };
+// ---------------------------------------------------------------------------
+// Getting the rates: elTOQUE directly first; if that fails (blocked in Cuba, no key, bad key,
+// elTOQUE down…) through CajaMaster's servers, which call elTOQUE from outside Cuba.
+// ---------------------------------------------------------------------------
+
+/** CajaMaster API on Cloudflare (api-worker/). Reachable from Cuba. */
+export const CAJAMASTER_API_ELTOQUE = "https://api.cajamasterpos.com/eltoque";
+
+export type HttpGet = (url: string, headers: Record<string, string>, timeoutMs: number) => Promise<{ status: number; data: any }>;
+
+/** GET with native HTTP in the APK (no CORS) and fetch in the browser. Throws on network errors. */
+export const httpGet: HttpGet = async (url, headers, timeoutMs) => {
+  if (Capacitor.isNativePlatform()) {
+    const res = await CapacitorHttp.get({ url, headers, connectTimeout: timeoutMs, readTimeout: timeoutMs });
+    let data: any = res.data;
+    if (typeof data === "string") {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        data = null;
+      }
+    }
+    return { status: res.status, data };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { headers, signal: controller.signal, cache: "no-store" });
+    const isJson = (res.headers.get("content-type") || "").includes("json");
+    return { status: isJson ? res.status : res.status === 200 ? 404 : res.status, data: isJson ? await res.json().catch(() => null) : null };
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Our servers, in order: the site's own (web/desktop on Vercel) and Cloudflare. */
+function serverBases(): string[] {
+  return Capacitor.isNativePlatform() ? [CAJAMASTER_API_ELTOQUE] : [ELTOQUE_WEB_PROXY, CAJAMASTER_API_ELTOQUE];
+}
+
+export type RatesVia = "elTOQUE" | "servidor";
+
+export interface FetchResult {
+  ok: boolean;
+  values?: Partial<Record<RateCurrency, number>>;
+  sourceDate?: string;
+  error?: string;
+  /** Where the rates came from: elTOQUE directly or a CajaMaster server */
+  via?: RatesVia;
+}
+
+type Attempt = { kind: "ok"; values: Partial<Record<RateCurrency, number>>; sourceDate?: string } | { kind: "auth" | "nokey" | "limit" | "net" | "bad" };
+
+async function attempt(get: HttpGet, url: string, token: string | null, timeoutMs: number): Promise<Attempt> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let r: { status: number; data: any };
+  try {
+    r = await get(url, headers, timeoutMs);
+  } catch {
+    return { kind: "net" };
+  }
+  if (r.status === 401 || r.status === 403 || r.status === 422) return { kind: "auth" };
+  if (r.status === 400) return { kind: "nokey" };
+  if (r.status === 429) return { kind: "limit" };
+  if (r.status < 200 || r.status >= 300) return { kind: "net" };
+  const parsed = parseElToqueResponse(r.data);
+  if (!Object.keys(parsed.values).length) return { kind: "bad" };
+  return { kind: "ok", ...parsed };
+}
+
+/**
+ * Gets the rates. Never throws. Order:
+ *  1. elTOQUE directly with the key (APK only: browsers are blocked by CORS).
+ *  2. CajaMaster servers with THEIR key (no key leaves the phone).
+ *  3. CajaMaster servers with the user's key, if the server has none.
+ */
+export async function fetchElToqueRates(
+  token = getEffectiveToken(),
+  opts: { get?: HttpGet; native?: boolean } = {}
+): Promise<FetchResult> {
+  const get = opts.get || httpGet;
+  const native = opts.native ?? Capacitor.isNativePlatform();
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return { ok: false, error: "Sin conexión a internet. Se mantienen las últimas tasas." };
   }
-  const headers: Record<string, string> = useServerKey
-    ? { Accept: "application/json" }
-    : { Authorization: `Bearer ${token}`, Accept: "application/json" };
-  try {
-    let status = 0;
-    let data: any = null;
-    if (Capacitor.isNativePlatform()) {
-      const res = await CapacitorHttp.get({ url: ELTOQUE_API_URL, headers, connectTimeout: 10000, readTimeout: 10000 });
-      status = res.status;
-      data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
-    } else {
-      // Browser (web/desktop): elTOQUE blocks direct calls (CORS), so ask our own server,
-      // which makes the call (api/eltoque.ts). Direct call only if that route does not exist.
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      try {
-        let res = await fetch(ELTOQUE_WEB_PROXY, { headers, signal: controller.signal, cache: "no-store" }).catch(() => null);
-        if (!useServerKey && (!res || res.status === 404 || res.status === 405 || !(res.headers.get("content-type") || "").includes("json"))) {
-          res = await fetch(ELTOQUE_API_URL, { headers, signal: controller.signal, cache: "no-store" });
-        }
-        if (!res) throw new Error("sin respuesta");
-        status = res.status;
-        data = await res.json().catch(() => null);
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    if (useServerKey && (status === 401 || status === 403 || status === 422)) {
-      return { ok: false, error: "La clave de elTOQUE del servidor de CajaMaster no es válida. Avisa a soporte o pega tu propia clave." };
-    }
-    if (status === 401 || status === 403 || status === 422) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado." };
-    if (status === 429) return { ok: false, error: "Demasiadas consultas a elTOQUE. Inténtalo en un minuto." };
-    if (status < 200 || status >= 300) return { ok: false, error: `elTOQUE respondió con error ${status}.` };
-    const parsed = parseElToqueResponse(data);
-    if (!Object.keys(parsed.values).length) return { ok: false, error: "La respuesta de elTOQUE no contiene tasas reconocibles." };
-    return { ok: true, ...parsed };
-  } catch (e: any) {
-    const web = !Capacitor.isNativePlatform();
-    return {
-      ok: false,
-      error: web
-        ? "No se pudo consultar elTOQUE desde la versión web. Revisa la conexión e inténtalo de nuevo; en la app Android funciona directamente."
-        : "No se pudo conectar con elTOQUE. Se mantienen las últimas tasas.",
-    };
+  const tried: Attempt["kind"][] = [];
+
+  if (native && token) {
+    const a = await attempt(get, ELTOQUE_API_URL, token, 8000);
+    if (a.kind === "ok") return { ok: true, values: a.values, sourceDate: a.sourceDate, via: "elTOQUE" };
+    tried.push(a.kind);
   }
+
+  const bases = native ? [CAJAMASTER_API_ELTOQUE] : [ELTOQUE_WEB_PROXY, CAJAMASTER_API_ELTOQUE];
+  for (const base of bases) {
+    let a = await attempt(get, base, null, 10000);
+    if (a.kind === "nokey" && token) a = await attempt(get, base, token, 10000);
+    if (a.kind === "ok") return { ok: true, values: a.values, sourceDate: a.sourceDate, via: "servidor" };
+    tried.push(a.kind);
+  }
+
+  if (tried.includes("limit")) return { ok: false, error: "Demasiadas consultas a elTOQUE. Inténtalo en un minuto." };
+  if (tried.includes("auth")) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado, y el servidor de CajaMaster no pudo darte las tasas." };
+  if (!token && tried.every((k) => k === "nokey" || k === "net") && tried.includes("nokey")) {
+    return { ok: false, error: "Falta la clave de la API de elTOQUE (Ajustes → Moneda y tipos de cambio)." };
+  }
+  return {
+    ok: false,
+    error: "No se pudo conectar ni con elTOQUE ni con el servidor de CajaMaster. Revisa la conexión; se mantienen las últimas tasas.",
+  };
 }
 
 /** Rates to apply: elTOQUE value + offset for currencies in "eltoque" mode; current value otherwise. */
@@ -217,7 +281,7 @@ export async function updateRatesFromElToque(
   const res = await fetchElToqueRates(getEffectiveToken(settings));
   if (!res.ok || !res.values) return res;
   const updated = saveRateSyncSettings({
-    last: { fetchedAt: Date.now(), values: { ...(settings.last?.values || {}), ...res.values }, sourceDate: res.sourceDate },
+    last: { fetchedAt: Date.now(), values: { ...(settings.last?.values || {}), ...res.values }, sourceDate: res.sourceDate, via: res.via },
   });
   const applied = computeAppliedRates(currentRates, updated);
   apply(applied);

@@ -1,0 +1,15 @@
+// CajaMaster API (Cloudflare Worker, free plan): https://api.cajamasterpos.com
+// Today: elTOQUE exchange rates for phones and the desktop version (works from Cuba even if
+// elTOQUE is blocked there: the phone only talks to this server). Later, the AI and the
+// «dueño a distancia» servers move here too (see PLAN-PRODUCCION.md, Fase 2).
+//
+// Secret (set once, never in the repository):
+//   ELTOQUE_TOKEN   the elTOQUE API key (https://tasas-token.eltoque.com/)
+{
+  "name": "cajamaster-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.cajamasterpos.com", "custom_domain": true }]
+}

@@ -15,3 +15,6 @@ coverage/
 
 # Clave PRIVADA de licencias: nunca subir a GitHub
 .license/
+
+# Cloudflare local build folders (contain the account ID)
+.wrangler/
