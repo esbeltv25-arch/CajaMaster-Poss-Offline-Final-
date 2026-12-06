@@ -100,7 +100,11 @@ function monthKey(deviceId: string, now = new Date()) {
 }
 
 // ---- upstream -------------------------------------------------------------
-async function askUpstream(env: Env, system: string, prompt: string, json: boolean): Promise<{ text: string; model: string }> {
+/** Each model gets this long; then the next one is tried (the app waits up to 65 s in total). */
+const PER_MODEL_TIMEOUT_MS = 30000;
+
+async function askUpstream(env: Env, system: string, prompt: string, json: boolean): Promise<{ text: string; model: string; ms: number }> {
+  const started = Date.now();
   const key = env.AI_UPSTREAM_API_KEY;
   if (!key) throw Object.assign(new Error("El servicio CajaMaster IA aún no está configurado en el servidor."), { status: 503 });
   const base = (env.AI_UPSTREAM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
@@ -112,10 +116,10 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
   messages.push({ role: "user", content: prompt });
   let lastErr = "sin respuesta";
   for (const model of models) {
-    const body: any = { model, messages, temperature: 0.6, stream: false };
+    const body: any = { model, messages, temperature: 0.6, stream: false, max_tokens: 1200 };
     if (isZai && env.AI_UPSTREAM_THINKING !== "on") body.thinking = { type: "disabled" };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 55000);
+    const timer = setTimeout(() => ctrl.abort(), PER_MODEL_TIMEOUT_MS);
     try {
       const res = await fetch(`${base}/chat/completions`, {
         method: "POST",
@@ -129,7 +133,11 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
         continue; // next model
       }
       const text = String(data?.choices?.[0]?.message?.content || "").trim();
-      if (text) return { text, model };
+      if (text) {
+        const ms = Date.now() - started;
+        console.log(`[CajaMaster IA] ${model} respondió en ${ms} ms${lastErr !== "sin respuesta" ? ` (antes falló: ${lastErr})` : ""}`);
+        return { text, model, ms };
+      }
       lastErr = `${model}: respuesta vacía`;
     } catch (e: any) {
       lastErr = `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexión"}`;
@@ -196,7 +204,7 @@ export async function handleAiRelay(
     }
     try {
       const r = await askUpstream(env, String(req.system || ""), prompt, Boolean(req.json));
-      return { status: 200, body: { text: r.text, model: r.model, ...info(used) } };
+      return { status: 200, body: { text: r.text, model: r.model, ms: r.ms, ...info(used) } };
     } catch (e: any) {
       await decr(mk); // a failed answer does not count
       return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA." } };

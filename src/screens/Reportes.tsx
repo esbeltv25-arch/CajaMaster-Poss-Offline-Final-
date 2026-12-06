@@ -22,6 +22,7 @@ import {
   IconSparkles,
 } from "../components/Icons";
 import { generateIPVReport, IPVRow } from "../utils/ipv";
+import { buildAnalystExtras } from "../utils/analystContext";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity } from "../utils/currency";
 import { runIPVSentinel, normalizeUnit, toTitleCase } from "../utils/accountingSentinel";
 import { generateIPVReportPdf, buildIPVReportPdfPayload } from "../utils/pdfExport";
@@ -322,15 +323,24 @@ export function ReportesScreen() {
   const [aiAnalystError, setAiAnalystError] = useState<string | null>(null);
   const [showAiAnalystPanel, setShowAiAnalystPanel] = useState(false);
   const [aiAskedQuestion, setAiAskedQuestion] = useState("");
+  const [aiElapsed, setAiElapsed] = useState<number | null>(null);
+  const [aiWaitSecs, setAiWaitSecs] = useState(0);
+  useEffect(() => {
+    if (!isAnalyzingAI) return;
+    setAiWaitSecs(0);
+    const t0 = Date.now();
+    const id = window.setInterval(() => setAiWaitSecs(Math.round((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [isAnalyzingAI]);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [aiActionMsg, setAiActionMsg] = useState<string | null>(null);
   const [aiPdfBusy, setAiPdfBusy] = useState(false);
 
   useEffect(() => () => void stopSpeaking(), []);
 
-  const flashAiMsg = (m: string) => {
+  const flashAiMsg = (m: string, ms = 4000) => {
     setAiActionMsg(m);
-    window.setTimeout(() => setAiActionMsg((cur) => (cur === m ? null : cur)), 4000);
+    window.setTimeout(() => setAiActionMsg((cur) => (cur === m ? null : cur)), ms);
   };
 
   const aiReportText = () =>
@@ -347,7 +357,7 @@ export function ReportesScreen() {
     try {
       await speakText(aiAnalysisResult);
     } catch (e: any) {
-      flashAiMsg(e?.message || "No se pudo leer en voz alta.");
+      flashAiMsg(e?.message || "No se pudo leer en voz alta.", 15000);
     } finally {
       setAiSpeaking(false);
     }
@@ -396,6 +406,7 @@ export function ReportesScreen() {
 
     setIsAnalyzingAI(true);
     setAiAnalystError(null);
+    const askedAt = Date.now();
     try {
       const topProducts = [...ipvRows]
         .sort((a, b) => b.importeVendido - a.importeVendido)
@@ -425,14 +436,17 @@ export function ReportesScreen() {
             marginPct: r.margenPct,
             stock: r.invFinalCant,
             price: r.precioVenta,
+            cost: r.costoUnitario,
           })),
         businessName: state.business?.name,
+        extras: buildAnalystExtras(state, fromTs, toTs),
       });
 
       void stopSpeaking();
       setAiSpeaking(false);
       setAiAskedQuestion(questionToAsk);
       setAiAnalysisResult(answer);
+      setAiElapsed(Math.round((Date.now() - askedAt) / 1000));
     } catch (err: any) {
       setAiAnalystError(err.message || "Error al procesar la consulta con la IA.");
     } finally {
@@ -1049,7 +1063,7 @@ export function ReportesScreen() {
                   {isAnalyzingAI ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Analizando...</span>
+                      <span>Analizando{aiWaitSecs ? ` ${aiWaitSecs} s` : "..."}</span>
                     </>
                   ) : (
                     <>
@@ -1072,6 +1086,9 @@ export function ReportesScreen() {
                   <div className="flex items-center justify-between border-b border-purple-100 pb-1.5">
                     <span className="font-extrabold text-purple-950 flex items-center gap-1.5">
                       <span>✨ Análisis Financiero & Stock:</span>
+                      {aiElapsed !== null && (
+                        <span id="ai-elapsed" className="text-[10px] font-bold text-slate-400">⏱ {aiElapsed} s</span>
+                      )}
                     </span>
                     <button
                       type="button"

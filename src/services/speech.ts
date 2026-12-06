@@ -39,8 +39,11 @@ function chunks(text: string, max = 900): string[] {
 
 let session = 0;
 
+const OLD_APK_MSG =
+  "Tu instalador (APK) es anterior a la lectura en voz alta (llegó con la 1.4.8): las actualizaciones automáticas no pueden añadirla. Instala la APK nueva desde el enlace de descarga; tus datos se mantienen.";
+
 export function isSpeechAvailable(): boolean {
-  if (Capacitor.isNativePlatform()) return true;
+  if (Capacitor.isNativePlatform()) return Capacitor.isPluginAvailable("TextToSpeech");
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
@@ -66,6 +69,7 @@ export async function speakText(text: string): Promise<void> {
   if (!parts.length) return;
 
   if (Capacitor.isNativePlatform()) {
+    if (!Capacitor.isPluginAvailable("TextToSpeech")) throw new Error(OLD_APK_MSG);
     let lang = "es-ES";
     try {
       const { supported } = await TextToSpeech.isLanguageSupported({ lang: "es-ES" });
@@ -75,7 +79,7 @@ export async function speakText(text: string): Promise<void> {
       }
     } catch (e: any) {
       if (/not implemented|unimplemented/i.test(String(e?.message || e))) {
-        throw new Error("La lectura en voz alta necesita la versión nueva de la app (APK). Instálala desde el enlace de descarga.");
+        throw new Error(OLD_APK_MSG);
       }
     }
     for (const p of parts) {
@@ -85,7 +89,7 @@ export async function speakText(text: string): Promise<void> {
       } catch (e: any) {
         if (my !== session) return; // stopped by the user
         if (/not implemented|unimplemented/i.test(String(e?.message || e))) {
-          throw new Error("La lectura en voz alta necesita la versión nueva de la app (APK). Instálala desde el enlace de descarga.");
+          throw new Error(OLD_APK_MSG);
         }
         throw new Error("El teléfono no pudo leer el texto. Comprueba en Ajustes de Android → «Salida de texto a voz» que hay un motor de voz instalado.");
       }

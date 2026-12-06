@@ -379,6 +379,20 @@ export interface AnalystProductRow {
   marginPct: number;
   stock: number;
   price: number;
+  /** Cost of one unit (CUP), when known */
+  cost?: number;
+}
+
+/** Extra context for the analyst: how and when the shop sells, and what it spends. */
+export interface AnalystExtras {
+  salesCount?: number;
+  payments?: Array<{ label: string; total: number }>;
+  byWeekday?: Array<{ label: string; total: number; count: number }>;
+  byHour?: Array<{ label: string; total: number; count: number }>;
+  expenses?: Array<{ label: string; total: number }>;
+  totalExpenses?: number;
+  /** Same figures for the previous period of the same length, to see the trend */
+  previous?: { label: string; totalSales: number; grossProfit: number; salesCount: number };
 }
 
 export async function analyzeStockAndSales(
@@ -394,6 +408,7 @@ export async function analyzeStockAndSales(
     /** Every product of the period: sales, profit, margin and stock (for profitability / slow sellers). */
     products?: AnalystProductRow[];
     businessName?: string;
+    extras?: AnalystExtras;
   }
 ): Promise<string> {
   const fmt = (n: number) => Math.round(n).toLocaleString("es-ES");
@@ -402,38 +417,51 @@ export async function analyzeStockAndSales(
     ? rows
         .map(
           (r) =>
-            `- ${r.name}: vendidos ${r.sold} ${r.unit} · importe CUP ${fmt(r.revenue)} · ganancia CUP ${fmt(r.profit)} · margen ${r.marginPct.toFixed(1)}% · stock actual ${r.stock} ${r.unit} · precio CUP ${fmt(r.price)}`
+            `- ${r.name}: vendidos ${r.sold} ${r.unit} · importe CUP ${fmt(r.revenue)} · ganancia CUP ${fmt(r.profit)} · margen ${r.marginPct.toFixed(1)}% · stock actual ${r.stock} ${r.unit} · precio CUP ${fmt(r.price)}${r.cost ? ` · costo CUP ${fmt(r.cost)}` : ""}`
         )
         .join("\n")
     : "(sin datos por producto)";
   const unsold = rows.filter((r) => r.sold <= 0 && r.stock > 0).map((r) => `${r.name} (${r.stock} ${r.unit} en stock)`);
+  const x = summaryContext.extras || {};
+  const list = (items: Array<{ label: string; total: number; count?: number }> | undefined) =>
+    items && items.length
+      ? items.map((i) => `${i.label}: CUP ${fmt(i.total)}${i.count !== undefined ? ` (${i.count} ventas)` : ""}`).join("; ")
+      : "sin datos";
+  const net = summaryContext.grossProfit - (x.totalExpenses || 0);
+  const avgTicket = x.salesCount ? summaryContext.totalSales / x.salesCount : 0;
 
-  const prompt = `Actúa como consultor de negocios y analista financiero para el establecimiento "${summaryContext.businessName || "Comercio POS"}" (Cuba, moneda base CUP).
+  const prompt = `Eres el consultor de negocios del establecimiento "${summaryContext.businessName || "Comercio POS"}" (Cuba, moneda base CUP).
 
-Periodo analizado: ${summaryContext.periodLabel}
-- Importe total vendido: CUP ${fmt(summaryContext.totalSales)}
-- Costo total de la mercancía vendida: CUP ${fmt(summaryContext.totalCost)}
-- Ganancia bruta: CUP ${fmt(summaryContext.grossProfit)} (margen ${summaryContext.marginPercent.toFixed(1)}%)
+DATOS DEL NEGOCIO — Periodo: ${summaryContext.periodLabel}
+- Vendido: CUP ${fmt(summaryContext.totalSales)} en ${x.salesCount ?? "?"} ventas${avgTicket ? ` (ticket medio CUP ${fmt(avgTicket)})` : ""}
+- Costo de lo vendido: CUP ${fmt(summaryContext.totalCost)} · Ganancia bruta: CUP ${fmt(summaryContext.grossProfit)} (margen ${summaryContext.marginPercent.toFixed(1)}%)
+- Gastos del periodo: CUP ${fmt(x.totalExpenses || 0)}${x.expenses?.length ? ` (${list(x.expenses)})` : ""} · Resultado después de gastos: CUP ${fmt(net)}
+${x.previous ? `- Periodo anterior (${x.previous.label}): vendido CUP ${fmt(x.previous.totalSales)} en ${x.previous.salesCount} ventas · ganancia bruta CUP ${fmt(x.previous.grossProfit)}\n` : ""}- Formas de pago: ${list(x.payments)}
+- Ventas por día de la semana: ${list(x.byWeekday)}
+- Horas con más ventas: ${list(x.byHour)}
 
-Datos por producto en el periodo:
+Productos (periodo):
 ${table}
 
-Productos SIN ventas en el periodo y con stock: ${unsold.length ? unsold.join("; ") : "ninguno"}
-Productos con stock bajo: ${summaryContext.lowStockProducts?.map((p) => `${p.name} (${p.stock} ${p.unit})`).join("; ") || "ninguno"}
+Sin ventas y con stock: ${unsold.length ? unsold.join("; ") : "ninguno"}
+Stock bajo: ${summaryContext.lowStockProducts?.map((p) => `${p.name} (${p.stock} ${p.unit})`).join("; ") || "ninguno"}
 
-Pregunta del administrador:
+PREGUNTA DEL DUEÑO:
 "${userQuery}"
 
-Instrucciones:
-- Usa SOLO los datos anteriores; no inventes cifras ni productos. Si faltan datos para responder, dilo.
-- «Más rentable» = mayor ganancia total en CUP (menciona también su margen).
-- «No se vende» = sin ventas o con muy pocas ventas en el periodo, sobre todo si tiene stock inmovilizado.
-- Responde en español, claro y breve: como máximo 3 bloques o listas cortas, con emojis moderados y una recomendación práctica al final.`;
+CÓMO RESPONDER:
+- Responde EXACTAMENTE a esa pregunta, empezando por la respuesta directa. No hagas un resumen general del negocio salvo que lo pida.
+- Elige el formato según la pregunta (una lista, unos pasos, una comparación, unas ideas…). No repitas siempre la misma estructura.
+- Las cifras del negocio salen SOLO de los datos de arriba; no inventes cifras ni ventas.
+- Si la pregunta va más allá de los datos (productos nuevos, el mercado, promociones, precios de la competencia), usa tu conocimiento general del comercio en Cuba y dilo así («como idea general…»). Puedes proponer productos o acciones que no están en el inventario.
+- Si los datos son pocos para sacar conclusiones fiables (pocas ventas o pocos días), dilo en una frase.
+- «Más rentable» = mayor ganancia total en CUP. Un margen negativo significa que se vende por debajo del costo: revisa el precio o el costo registrado.
+- Español claro, breve (unas 120–200 palabras), emojis moderados.`;
 
   const response = await callGemini(
     "analyze-stock",
     prompt,
-    "Eres un analista financiero y de inventarios para pequeños y medianos comercios. Respondes en español con datos concretos."
+    "Eres un consultor práctico para pequeños comercios en Cuba. Respondes en español a la pregunta concreta, con los datos del negocio y, cuando hace falta, con ideas generales marcadas como tales."
   );
 
   return response.text;
