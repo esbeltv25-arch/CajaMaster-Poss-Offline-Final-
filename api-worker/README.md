@@ -36,11 +36,7 @@ Desde esta carpeta, con la sesión de Cloudflare iniciada:
    ```bash
    pbpaste | npx wrangler secret put ELTOQUE_TOKEN
    ```
-3. **Base de datos de CajaMaster IA (D1, gratis):**
-   ```bash
-   npx wrangler d1 create cajamaster-api-db
-   ```
-   Copia el `database_id` que muestra y ponlo en `wrangler.jsonc` en lugar de `PEGAR_AQUI_EL_ID`. No es un secreto. La tabla se crea sola con la primera consulta. Vuelve a ejecutar `npx wrangler deploy`.
+3. **Base de datos de CajaMaster IA (D1, gratis):** ya creada (`cajamaster-api-db`, su ID está en `wrangler.jsonc`). La tabla se crea sola con la primera consulta.
 4. **Clave de Z.ai como secreto** (cópiala al portapapeles):
    ```bash
    pbpaste | npx wrangler secret put AI_UPSTREAM_API_KEY
