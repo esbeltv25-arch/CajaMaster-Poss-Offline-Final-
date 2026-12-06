@@ -42,6 +42,8 @@ export interface SyncStats {
   p2pPeersCount?: number;
   mqttConnected?: boolean;
   wsConnected?: boolean;
+  /** Sales of this terminal not yet confirmed by the Caja Central */
+  pendingSales?: number;
 }
 
 type EventCallback<T = any> = (data: T) => void;
@@ -90,6 +92,17 @@ class MultiDeviceSyncService {
   
   // Message deduplication
   private processedMsgIds = new Set<string>();
+  /**
+   * Sales made on a terminal that the Caja Central has not confirmed yet («sale:ack»).
+   * A message can get lost (phone asleep, network change…); these are sent again while the
+   * Caja Central is online, until it confirms them. Kept across restarts.
+   */
+  private saleOutbox: Map<string, Sale> = MultiDeviceSyncService.loadOutbox();
+  /** Sales this Caja Central already received (to confirm resends without announcing them again). */
+  private seenSaleIds = new Set<string>();
+  private lastOutboxSend = 0;
+  /** Last time anything arrived from a Caja Central (any message, pings included). */
+  private lastPrimarySeen = 0;
   /** Message key + public room tag derived from the room key (see syncCrypto). */
   private rc: RoomCrypto | null = null;
   private warnedUnreadable = false;
@@ -224,6 +237,7 @@ class MultiDeviceSyncService {
   }
 
   public getStats(): SyncStats {
+    this.stats.pendingSales = this.saleOutbox?.size || 0;
     return {
       ...this.stats,
       p2pPeersCount: this.peerConnections.size + (this.hostConnection ? 1 : 0),
@@ -532,6 +546,7 @@ class MultiDeviceSyncService {
       if (this.config.role === "secondary") {
         setTimeout(() => {
           this.requestFullState();
+          this.resendPendingSales(true);
         }, 300);
       }
     });
@@ -612,6 +627,7 @@ class MultiDeviceSyncService {
             if (this.config.role === "secondary") {
               setTimeout(() => {
                 this.requestFullState();
+                this.resendPendingSales(true);
               }, 400);
             }
           }
@@ -729,6 +745,7 @@ class MultiDeviceSyncService {
         if (this.config.role === "secondary") {
           setTimeout(() => {
             this.requestFullState();
+            this.resendPendingSales(true);
           }, 300);
         }
       };
@@ -821,7 +838,62 @@ class MultiDeviceSyncService {
       for (const peerConn of this.peerConnections.values()) {
         this.sendPeerSingle(peerConn, pingPayload);
       }
+      this.resendPendingSales();
     }, 12000);
+  }
+
+  // ----------------------------------------------------
+  // Sales that have not reached the Caja Central yet
+  // ----------------------------------------------------
+  private static readonly OUTBOX_KEY = "cajamaster_sync_sale_outbox_v1";
+  private static readonly OUTBOX_MAX = 500;
+
+  private static loadOutbox(): Map<string, Sale> {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MultiDeviceSyncService.OUTBOX_KEY) || "[]");
+      return new Map((Array.isArray(arr) ? arr : []).filter((x: any) => x && x.id).map((x: Sale) => [x.id, x]));
+    } catch {
+      return new Map();
+    }
+  }
+
+  private saveOutbox() {
+    try {
+      if (this.saleOutbox.size === 0) localStorage.removeItem(MultiDeviceSyncService.OUTBOX_KEY);
+      else localStorage.setItem(MultiDeviceSyncService.OUTBOX_KEY, JSON.stringify([...this.saleOutbox.values()]));
+    } catch {
+      /* full storage: the sales stay in memory and are still resent */
+    }
+  }
+
+  /** Sales of this terminal still waiting for the Caja Central's confirmation. */
+  public getPendingSalesCount(): number {
+    return this.saleOutbox.size;
+  }
+
+  private primaryOnline(): boolean {
+    return Date.now() - this.lastPrimarySeen < 45000;
+  }
+
+  /** Sends again the unconfirmed sales, while a Caja Central is online (at most every 25 s). */
+  /** Is any way to the other devices open right now? */
+  private hasTransport(): boolean {
+    return Boolean(
+      (this.mqttClient && this.mqttClient.connected) ||
+        (this.ws && this.ws.readyState === WebSocket.OPEN) ||
+        (this.hostConnection && this.hostConnection.open) ||
+        this.peerConnections.size > 0
+    );
+  }
+
+  private resendPendingSales(force = false) {
+    if (!this.config.enabled || this.config.role !== "secondary" || this.saleOutbox.size === 0) return;
+    if (!this.primaryOnline() || !this.hasTransport()) return;
+    if (!force && Date.now() - this.lastOutboxSend < 25000) return;
+    this.lastOutboxSend = Date.now();
+    // A few at a time, oldest first
+    const batch = [...this.saleOutbox.values()].sort((a, b) => a.ts - b.ts).slice(0, 20);
+    for (const sale of batch) this.broadcastToAll({ type: "sale:new", sale, resend: true });
   }
 
   private startPeriodicCleanup() {
@@ -941,7 +1013,14 @@ class MultiDeviceSyncService {
     const { type, senderId, senderName, senderRole, senderMode, msgId } = msg;
 
     // Ignore self messages
-    if (senderId === getDeviceId()) return;
+    if (senderId === getDeviceId() || (!senderId && msg.deviceId === getDeviceId())) return;
+
+    // A Caja Central is online: send it right away any sale it has not confirmed
+    if ((senderRole || msg.role) === "primary") {
+      const wasAway = !this.primaryOnline();
+      this.lastPrimarySeen = Date.now();
+      if (wasAway && this.saleOutbox.size) setTimeout(() => this.resendPendingSales(true), 1500);
+    }
 
     // Deduplication check
     if (msgId) {
@@ -1074,10 +1153,28 @@ class MultiDeviceSyncService {
 
       case "sale:new": {
         if (msg.sale) {
-          this.listeners.remoteSale.forEach((cb) =>
-            cb({ sale: msg.sale, senderName: senderName || "Caja" })
-          );
-          this.emitToast(`Venta #${msg.sale.ticketNumber} registrada por ${senderName || "Caja"}`, "success");
+          const sid = msg.sale.id;
+          const repeated = sid && this.seenSaleIds.has(sid);
+          if (!repeated) {
+            if (sid) this.seenSaleIds.add(sid);
+            this.listeners.remoteSale.forEach((cb) =>
+              cb({ sale: msg.sale, senderName: senderName || "Caja" })
+            );
+            this.emitToast(`Venta #${msg.sale.ticketNumber} registrada por ${senderName || "Caja"}`, "success");
+          }
+          // The Caja Central confirms every sale it gets (also repeated ones), so the terminal stops resending it
+          if (this.config.role === "primary" && sid) {
+            this.broadcastToAll({ type: "sale:ack", saleIds: [sid], to: senderId });
+          }
+        }
+        break;
+      }
+
+      case "sale:ack": {
+        if (Array.isArray(msg.saleIds) && (!msg.to || msg.to === getDeviceId())) {
+          let changed = false;
+          for (const id of msg.saleIds) changed = this.saleOutbox.delete(id) || changed;
+          if (changed) this.saveOutbox();
         }
         break;
       }
@@ -1185,6 +1282,14 @@ class MultiDeviceSyncService {
   }
 
   public broadcastNewSale(sale: Sale) {
+    if (this.config.enabled && this.config.role === "secondary" && sale?.id) {
+      this.saleOutbox.set(sale.id, sale);
+      if (this.saleOutbox.size > MultiDeviceSyncService.OUTBOX_MAX) {
+        const oldest = [...this.saleOutbox.values()].sort((a, b) => a.ts - b.ts)[0];
+        this.saleOutbox.delete(oldest.id);
+      }
+      this.saveOutbox();
+    }
     this.broadcastToAll({
       type: "sale:new",
       sale,

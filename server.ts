@@ -236,6 +236,7 @@ async function startServer() {
           case "sync:event":
           case "order:update":
           case "sale:new":
+          case "sale:ack":
           case "stock:update":
           case "account:update":
           case "account:delete":
