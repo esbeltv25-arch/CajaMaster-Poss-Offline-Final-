@@ -88,10 +88,16 @@ function AppContent() {
     const first = setTimeout(run, 4000);
     const every = setInterval(run, 30 * 60 * 1000); // checks every 30 min; fetches at most every 3 h
     window.addEventListener("online", run);
+    // Android freezes timers while the app is in the background: check again when it comes back
+    const onVisible = () => {
+      if (document.visibilityState === "visible") run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearTimeout(first);
       clearInterval(every);
       window.removeEventListener("online", run);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [activated]);
 

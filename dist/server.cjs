@@ -30,6 +30,356 @@ var import_fs = __toESM(require("fs"), 1);
 var import_ws = require("ws");
 var import_vite = require("vite");
 var import_genai = require("@google/genai");
+
+// src/utils/licenseFormat.ts
+var import_ed25519 = require("@noble/curves/ed25519");
+var EPOCH_MS = Date.UTC(2026, 0, 1);
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function base32Decode(text) {
+  const clean = text.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1");
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (const ch of clean) {
+    const idx = B32.indexOf(ch);
+    if (idx < 0) return null;
+    value = (value << 5 | idx) & 65535;
+    bits += 5;
+    if (bits >= 8) {
+      out.push(value >>> bits - 8 & 255);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(out);
+}
+function hexToBytes(hex) {
+  const clean = hex.replace(/[^0-9a-fA-F]/g, "");
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
+  return out;
+}
+function normalizeDeviceId(deviceId) {
+  return (deviceId || "").trim().toUpperCase();
+}
+function dateFromExpiryDay(day) {
+  return day > 0 ? new Date(EPOCH_MS + (day + 1) * DAY_MS) : null;
+}
+function formatLicenseExpiry(expiresAt) {
+  if (!expiresAt) return "permanente";
+  return new Date(expiresAt.getTime() - DAY_MS).toLocaleDateString("es-ES", { timeZone: "UTC" });
+}
+var AI_CODE_VERSION = 1;
+function aiCodeMessage(deviceId, expiryDay, quota) {
+  return new TextEncoder().encode(`CAJAMASTER-AI-v1|${normalizeDeviceId(deviceId)}|${expiryDay}|${quota}`);
+}
+function verifyAiCodeWithKey(publicKeyHex, deviceId, codeText, now = Date.now()) {
+  if (!codeText || !codeText.trim()) return { valid: false, reason: "empty" };
+  if (!/^[0-9a-fA-F]{64}$/.test(publicKeyHex || "")) return { valid: false, reason: "no_public_key" };
+  let body = codeText.toUpperCase().replace(/[\s-]+/g, "");
+  if (!body.startsWith("CMIA")) return { valid: false, reason: "format" };
+  body = body.slice(4);
+  const bytes = base32Decode(body);
+  if (!bytes || bytes.length < 69 || bytes[0] !== AI_CODE_VERSION) return { valid: false, reason: "format" };
+  const expiryDay = bytes[1] << 8 | bytes[2];
+  const quota = bytes[3] << 8 | bytes[4];
+  let ok = false;
+  try {
+    ok = import_ed25519.ed25519.verify(bytes.slice(5, 69), aiCodeMessage(deviceId, expiryDay, quota), hexToBytes(publicKeyHex));
+  } catch {
+    ok = false;
+  }
+  if (!ok) return { valid: false, reason: "signature" };
+  const expiresAt = dateFromExpiryDay(expiryDay);
+  if (expiresAt && now > expiresAt.getTime()) return { valid: false, reason: "expired", expiresAt, monthlyQuota: quota };
+  return { valid: true, expiresAt, monthlyQuota: quota };
+}
+
+// src/utils/licensePublicKey.ts
+var LICENSE_PUBLIC_KEY_HEX = "7223561dfb96a71b6ff4017fb9a364b724153fd05e5167342a0a4163b86a327a";
+
+// src/relay/aiRelayCore.ts
+var MAX_PROMPT = 4e4;
+var PER_MINUTE = 8;
+var memory = /* @__PURE__ */ new Map();
+function redisConfig(env) {
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
+  return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
+}
+async function redis(env, cmd) {
+  const cfg = redisConfig(env);
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cmd)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error("contador no disponible");
+  return data.result;
+}
+async function getCount(env, key) {
+  if (redisConfig(env)) return Number(await redis(env, ["GET", key]) || 0);
+  const m = memory.get(key);
+  return m && m.exp > Date.now() ? m.n : 0;
+}
+async function incr(env, key, ttlSeconds) {
+  if (redisConfig(env)) {
+    const n = Number(await redis(env, ["INCR", key]));
+    if (n === 1) await redis(env, ["EXPIRE", key, ttlSeconds]);
+    return n;
+  }
+  const m = memory.get(key);
+  const now = Date.now();
+  const cur = m && m.exp > now ? m : { n: 0, exp: now + ttlSeconds * 1e3 };
+  cur.n++;
+  memory.set(key, cur);
+  return cur.n;
+}
+async function decr(env, key) {
+  try {
+    if (redisConfig(env)) await redis(env, ["DECR", key]);
+    else {
+      const m = memory.get(key);
+      if (m && m.n > 0) m.n--;
+    }
+  } catch {
+  }
+}
+function monthKey(deviceId, now = /* @__PURE__ */ new Date()) {
+  return `cmia:${deviceId}:${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+async function askUpstream(env, system, prompt, json) {
+  const key = env.AI_UPSTREAM_API_KEY;
+  if (!key) throw Object.assign(new Error("El servicio CajaMaster IA a\xFAn no est\xE1 configurado en el servidor."), { status: 503 });
+  const base = (env.AI_UPSTREAM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
+  const models = (env.AI_UPSTREAM_MODELS || "glm-4.7-flash,glm-4.5-flash").split(",").map((m) => m.trim()).filter(Boolean);
+  const isZai = /z\.ai|bigmodel/.test(base);
+  const messages = [];
+  const sys = (system || "") + (json ? "\nResponde SOLO con un objeto JSON v\xE1lido, sin texto adicional." : "");
+  if (sys.trim()) messages.push({ role: "system", content: sys.trim() });
+  messages.push({ role: "user", content: prompt });
+  let lastErr = "sin respuesta";
+  for (const model of models) {
+    const body = { model, messages, temperature: 0.6, stream: false };
+    if (isZai && env.AI_UPSTREAM_THINKING !== "on") body.thinking = { type: "disabled" };
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 55e3);
+    try {
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        lastErr = `${model}: ${res.status} ${String(data?.error?.message || "").slice(0, 120)}`;
+        continue;
+      }
+      const text = String(data?.choices?.[0]?.message?.content || "").trim();
+      if (text) return { text, model };
+      lastErr = `${model}: respuesta vac\xEDa`;
+    } catch (e) {
+      lastErr = `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexi\xF3n"}`;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  console.error("[CajaMaster IA] upstream failed:", lastErr);
+  throw Object.assign(new Error("El servicio de IA no respondi\xF3. Int\xE9ntalo de nuevo en un momento."), { status: 502 });
+}
+async function handleAiRelay(req, env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX) {
+  const deviceId = normalizeDeviceId(String(req.deviceId || ""));
+  const code = String(req.code || "");
+  if (!deviceId || !code) return { status: 400, body: { error: "Falta el ID del dispositivo o el c\xF3digo de CajaMaster IA." } };
+  const check = verifyAiCodeWithKey(publicKeyHex, deviceId, code);
+  if (!check.valid) {
+    const msg = check.reason === "expired" ? `Tu suscripci\xF3n a CajaMaster IA caduc\xF3 el ${formatLicenseExpiry(check.expiresAt)}. Renu\xE9vala con tu proveedor.` : check.reason === "signature" ? "El c\xF3digo de CajaMaster IA no corresponde a este dispositivo." : "El c\xF3digo de CajaMaster IA no es v\xE1lido. C\xF3pialo completo.";
+    return { status: 403, body: { error: msg, reason: check.reason } };
+  }
+  const blocked = (env.AI_BLOCKED_DEVICES || "").split(",").map((d) => normalizeDeviceId(d)).filter(Boolean);
+  if (blocked.includes(deviceId)) return { status: 403, body: { error: "Este dispositivo tiene CajaMaster IA desactivado. Contacta con tu proveedor." } };
+  const quota = check.monthlyQuota || 0;
+  const mk = monthKey(deviceId);
+  const info = (used) => ({
+    used,
+    quota,
+    remaining: quota ? Math.max(0, quota - used) : null,
+    expires: check.expiresAt ? formatLicenseExpiry(check.expiresAt) : "permanente"
+  });
+  try {
+    if (req.action === "status") {
+      return { status: 200, body: { ok: true, ...info(await getCount(env, mk)) } };
+    }
+    const prompt = String(req.prompt || "");
+    if (!prompt.trim()) return { status: 400, body: { error: "La pregunta est\xE1 vac\xEDa." } };
+    if (prompt.length > MAX_PROMPT) return { status: 413, body: { error: "La consulta es demasiado larga." } };
+    const perMin = await incr(env, `cmia:${deviceId}:min:${Math.floor(Date.now() / 6e4)}`, 120);
+    if (perMin > PER_MINUTE) return { status: 429, body: { error: "Demasiadas consultas seguidas. Espera un minuto." } };
+    const used = await incr(env, mk, 40 * 86400);
+    if (quota && used > quota) {
+      await decr(env, mk);
+      return {
+        status: 429,
+        body: { error: `Has usado las ${quota} consultas de IA de este mes. Se renuevan el d\xEDa 1 (o ampl\xEDa tu plan con tu proveedor).`, ...info(quota) }
+      };
+    }
+    try {
+      const r = await askUpstream(env, String(req.system || ""), prompt, Boolean(req.json));
+      return { status: 200, body: { text: r.text, model: r.model, ...info(used) } };
+    } catch (e) {
+      await decr(env, mk);
+      return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA." } };
+    }
+  } catch (e) {
+    console.error("[CajaMaster IA]", e);
+    return { status: 500, body: { error: "El servicio CajaMaster IA tuvo un problema. Int\xE9ntalo de nuevo." } };
+  }
+}
+var RELAY_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+
+// src/relay/ownerRelayCore.ts
+var import_mqtt = __toESM(require("mqtt"), 1);
+var OWNER_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Cache-Control": "no-store"
+};
+var MAX_BOX = 96 * 1024;
+var TAG_RE = /^[0-9a-f]{24}$/;
+var isBox = (b) => b && b.v === 2 && typeof b.iv === "string" && typeof b.d === "string" && b.iv.length < 64;
+function connect(env) {
+  const url = env.OWNER_MQTT_URL || "mqtts://broker.hivemq.com:8883";
+  return import_mqtt.default.connect(url, {
+    clientId: `cmo_h_${Math.random().toString(36).slice(2, 10)}`,
+    clean: true,
+    connectTimeout: 7e3,
+    reconnectPeriod: 0
+  });
+}
+function withClient(env, ms, run) {
+  return new Promise((resolve, reject) => {
+    const c = connect(env);
+    let over = false;
+    const end = () => {
+      over = true;
+      clearTimeout(t);
+      try {
+        c.end(true);
+      } catch {
+      }
+    };
+    const t = setTimeout(() => {
+      if (over) return;
+      end();
+      reject(new Error("timeout"));
+    }, ms);
+    c.on("error", (e) => {
+      if (over) return;
+      end();
+      reject(e);
+    });
+    c.on(
+      "connect",
+      () => run(
+        c,
+        (v) => {
+          if (over) return;
+          end();
+          resolve(v);
+        },
+        (e) => {
+          if (over) return;
+          end();
+          reject(new Error(e));
+        }
+      )
+    );
+  });
+}
+async function ownerGet(tag, env) {
+  if (!TAG_RE.test(tag)) return { status: 400, body: { error: "tag" } };
+  const topic = `cajamaster/owner/${tag}`;
+  try {
+    const box = await withClient(env, 9e3, (c, done, fail) => {
+      let quiet;
+      c.on("message", (tp, payload) => {
+        if (tp !== topic) return;
+        clearTimeout(quiet);
+        if (!payload.length) return done(null);
+        try {
+          const b = JSON.parse(payload.toString());
+          done(isBox(b) ? b : null);
+        } catch {
+          done(null);
+        }
+      });
+      c.subscribe(topic, { qos: 1 }, (err) => {
+        if (err) return fail("subscribe");
+        quiet = setTimeout(() => done(null), 2500);
+      });
+    });
+    return { status: 200, body: { box } };
+  } catch (e) {
+    return { status: 502, body: { error: "broker", detail: String(e?.message || e).slice(0, 120) } };
+  }
+}
+async function ownerPost(body, env) {
+  const tag = String(body?.tag || "");
+  const kind = body?.kind;
+  if (!TAG_RE.test(tag)) return { status: 400, body: { error: "tag" } };
+  if (kind !== "summary" && kind !== "request" && kind !== "clear") return { status: 400, body: { error: "kind" } };
+  let payload = "";
+  if (kind !== "clear") {
+    if (!isBox(body.box)) return { status: 400, body: { error: "box" } };
+    payload = JSON.stringify(body.box);
+    if (payload.length > MAX_BOX) return { status: 413, body: { error: "too_big" } };
+  }
+  const topic = kind === "request" ? `cajamaster/owner/${tag}/req` : `cajamaster/owner/${tag}`;
+  try {
+    await withClient(env, 9e3, (c, done, fail) => {
+      c.publish(topic, payload, { qos: 1, retain: kind !== "request" }, (err) => err ? fail("publish") : done());
+    });
+    return { status: 200, body: { ok: true } };
+  } catch (e) {
+    return { status: 502, body: { error: "broker", detail: String(e?.message || e).slice(0, 120) } };
+  }
+}
+
+// src/relay/eltoqueRelayCore.ts
+var ELTOQUE_UPSTREAM = "https://tasas.eltoque.com/v1/trmi";
+var serverToken = (env) => String(env?.ELTOQUE_TOKEN || "").trim();
+function eltoqueServerKeyStatus(env) {
+  return { status: 200, body: { serverKey: Boolean(serverToken(env)) } };
+}
+async function eltoqueProxy(authorization, env = {}) {
+  const sent = String(authorization || "").trim();
+  const m = /^Bearer\s+([A-Za-z0-9._~+/=-]{10,4096})$/.exec(sent);
+  const token = m ? m[1] : sent ? "" : serverToken(env);
+  if (!token) return { status: 400, body: { error: "Falta la clave de la API de elTOQUE." } };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1e4);
+  try {
+    const res = await fetch(ELTOQUE_UPSTREAM, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: controller.signal
+    });
+    const body = await res.json().catch(() => ({ error: `Respuesta no v\xE1lida de elTOQUE (${res.status}).` }));
+    return { status: res.status, body };
+  } catch {
+    return { status: 502, body: { error: "No se pudo conectar con elTOQUE desde el servidor." } };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// server.ts
 var salesDatabase = /* @__PURE__ */ new Map();
 var webhookEventLogs = [];
 var syncRooms = /* @__PURE__ */ new Map();
@@ -245,6 +595,34 @@ async function startServer() {
     ws.on("error", (err) => {
       console.error("[WS CLIENT ERROR]", err);
     });
+  });
+  app.options("/api/ai/chat", (_req, res) => {
+    res.set(RELAY_CORS_HEADERS).status(204).end();
+  });
+  app.post("/api/ai/chat", async (req, res) => {
+    const r = await handleAiRelay(req.body || {}, process.env);
+    res.set(RELAY_CORS_HEADERS).status(r.status).json(r.body);
+  });
+  app.options("/api/owner", (_req, res) => {
+    res.set(OWNER_CORS_HEADERS).status(204).end();
+  });
+  app.get("/api/owner", async (req, res) => {
+    const r = await ownerGet(String(req.query.tag || ""), process.env);
+    res.set(OWNER_CORS_HEADERS).status(r.status).json(r.body);
+  });
+  app.post("/api/owner", async (req, res) => {
+    const r = await ownerPost(req.body || {}, process.env);
+    res.set(OWNER_CORS_HEADERS).status(r.status).json(r.body);
+  });
+  app.get("/api/eltoque", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (req.query.check) {
+      const c = eltoqueServerKeyStatus(process.env);
+      res.status(c.status).json(c.body);
+      return;
+    }
+    const r = await eltoqueProxy(req.headers.authorization, process.env);
+    res.status(r.status).json(r.body);
   });
   app.get("/api/health", (_req, res) => {
     res.json({

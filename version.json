@@ -1,9 +1,9 @@
 {
-  "version": "1.6.7",
-  "versionCode": 1370,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.7.zip",
+  "version": "1.6.8",
+  "versionCode": 1380,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.8.zip",
   "mandatory": false,
-  "changelog": "Tasas de elTOQUE también en Cuba: si la app no puede hablar con elTOQUE (bloqueo, sin clave o clave caducada), las pide al servidor de CajaMaster. «Información del equipo» prueba la conexión con elTOQUE y con el servidor.",
-  "releaseDate": "2026-12-03",
+  "changelog": "Las tasas de elTOQUE se actualizan también al volver a la app desde segundo plano (antes podían quedarse con las de la noche anterior).",
+  "releaseDate": "2026-12-06",
   "minNativeVersionCode": 1000
 }
