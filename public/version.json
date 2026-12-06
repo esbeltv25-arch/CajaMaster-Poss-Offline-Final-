@@ -1,9 +1,9 @@
 {
-  "version": "1.6.10",
-  "versionCode": 1400,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.10.zip",
+  "version": "1.6.11",
+  "versionCode": 1410,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.11.zip",
   "mandatory": false,
-  "changelog": "Analista con IA: responde a la pregunta concreta (no siempre el mismo resumen) y conoce formas de pago, días y horas de venta, gastos y el periodo anterior. Aviso claro si el instalador (APK) no puede leer en voz alta.",
+  "changelog": "Sincronización: las ventas de los terminales (camareros) que se pierden por el camino se reenvían solas hasta que la caja principal las confirma. «Diagnóstico» muestra las ventas sin confirmar.",
   "releaseDate": "2026-12-06",
   "minNativeVersionCode": 1000
 }

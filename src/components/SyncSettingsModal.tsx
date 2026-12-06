@@ -824,6 +824,15 @@ export function SyncSettingsModal({
                   </div>
                 )}
 
+                {config.role === "secondary" && (
+                  <div className="flex items-center justify-between text-xs" id="sync-pending-sales">
+                    <span className="font-medium text-slate-500">Ventas sin confirmar por la caja:</span>
+                    <span className={`font-bold ${stats.pendingSales ? "text-amber-700" : "text-emerald-700"}`}>
+                      {stats.pendingSales ? `⏳ ${stats.pendingSales} (se reenvían solas)` : "✓ Ninguna"}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-slate-500">Paquetes Emitidos:</span>
                   <span className="font-mono font-bold text-slate-800">{stats.packetsSent}</span>

@@ -583,8 +583,13 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La caja principal abre un pequeño servidor dentro de la propia app (puerto 8787). Los secundarios se conectan a la dirección IP de la principal en ese Wi-Fi, la que aparece en pantalla (por ejemplo 192.168.1.35).",
           "Ventajas: no necesita internet, es muy rápido y los datos no salen del local.",
           "Requisito: la caja principal debe ser un teléfono o tablet con la app instalada (APK); un navegador no puede abrir un servidor.",
+          "Los secundarios también deben ser teléfonos o tablets con la APK. La versión de escritorio (en el navegador del ordenador) solo puede conectarse en el modo Nube / P2P.",
+          "Sin router: la caja principal puede activar su «Punto de acceso» (hotspot) y los camareros se conectan a ese Wi-Fi. No hace falta que tenga datos ni saldo.",
         ],
-        tips: ["Si el router se reinicia, la IP de la caja principal puede cambiar: vuelve a vincular los secundarios con la IP nueva."],
+        tips: [
+          "Si el router se reinicia, la IP de la caja principal puede cambiar: vuelve a vincular los secundarios con la IP nueva.",
+          "¿Ordenador + móviles? Usa el modo Nube / P2P (necesita internet), o un teléfono o tablet como caja principal en Wi-Fi local.",
+        ],
       },
       {
         title: "Modo B: Nube / P2P (por internet)",
@@ -593,6 +598,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Conexión directa entre dispositivos (WebRTC / PeerJS): un servidor público solo sirve para que se «presenten»; después los datos van directamente de un dispositivo a otro.",
           "Servidor de mensajes en la nube (MQTT): si la conexión directa falla, los mensajes pasan por este servidor público.",
           "Las dos vías funcionan a la vez. Cada mensaje lleva un identificador único, así que aunque llegue por las dos se aplica una sola vez.",
+          "Cada venta de un secundario espera la confirmación de la caja principal. Si se pierde por el camino (el teléfono se bloqueó, cambió de red o se quedó sin internet), se reenvía sola en cuanto vuelven a estar conectados. En «Diagnóstico» el secundario muestra «Ventas sin confirmar por la caja».",
           "Requisito: internet en todos los dispositivos.",
           "Los servidores públicos solo ven un código derivado de la clave y mensajes cifrados: no pueden leer tus datos ni deducir la clave.",
         ],
