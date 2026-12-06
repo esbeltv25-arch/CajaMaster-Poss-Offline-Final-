@@ -4,9 +4,7 @@
 // Secrets (set once, never in the repository):
 //   ELTOQUE_TOKEN         the elTOQUE API key (https://tasas-token.eltoque.com/)
 //   AI_UPSTREAM_API_KEY   the Z.ai key for «CajaMaster IA»
-// Database «DB» (D1, free): AI question counters. Create it once with
-//   npx wrangler d1 create cajamaster-api-db
-// and put the «database_id» it prints below.
+// Database «DB» (D1, free): AI question counters («cajamaster-api-db», created 2026-12-06).
 {
   "name": "cajamaster-api",
   "main": "src/index.ts",
@@ -14,5 +12,5 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "api.cajamasterpos.com", "custom_domain": true }],
-  "d1_databases": [{ "binding": "DB", "database_name": "cajamaster-api-db", "database_id": "PEGAR_AQUI_EL_ID" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "cajamaster-api-db", "database_id": "e7e776cf-da0e-4e99-930d-433b179ce754" }]
 }
