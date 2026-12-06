@@ -1,9 +1,9 @@
 {
-  "version": "1.6.9",
-  "versionCode": 1390,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.9.zip",
+  "version": "1.6.10",
+  "versionCode": 1400,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.10.zip",
   "mandatory": false,
-  "changelog": "CajaMaster IA y dueño a distancia pasan al servidor de CajaMaster (api.cajamasterpos.com), con el anterior como respaldo. Las tasas de elTOQUE se actualizan también al volver a la app.",
+  "changelog": "Si el instalador (APK) es antiguo y no puede leer en voz alta, la app lo explica con claridad. «Información del equipo» indica qué funciones le faltan al instalador.",
   "releaseDate": "2026-12-06",
   "minNativeVersionCode": 1000
 }

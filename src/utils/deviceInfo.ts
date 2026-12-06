@@ -22,6 +22,20 @@ export type DeviceInfoSection = { title: string; rows: DeviceInfoRow[] };
 /** WebView versions older than this tend to draw the app badly or slowly. */
 export const MIN_GOOD_WEBVIEW = 100;
 
+/** Native parts of the installer (APK) and what each one is for. OTA updates cannot add them. */
+export const NATIVE_FEATURES: Array<{ plugin: string; label: string }> = [
+  { plugin: "TextToSpeech", label: "lectura en voz alta" },
+  { plugin: "BluetoothLe", label: "impresora Bluetooth" },
+  { plugin: "Camera", label: "cámara" },
+  { plugin: "Filesystem", label: "guardar archivos" },
+  { plugin: "Share", label: "compartir" },
+  { plugin: "App", label: "datos del instalador" },
+];
+
+export function missingNativeFeatures(isAvailable: (p: string) => boolean = (p) => Capacitor.isPluginAvailable(p)): string[] {
+  return NATIVE_FEATURES.filter((f) => !isAvailable(f.plugin)).map((f) => f.label);
+}
+
 export function parseUserAgent(ua: string) {
   const android = /Android\s+([\d.]+)/i.exec(ua)?.[1] || "";
   // "Android 14; SM-S928B Build/UP1A..." → "SM-S928B"
@@ -106,6 +120,7 @@ export async function collectDeviceInfo(state: {
     }
   }
   const running = await getRunningVersion().catch(() => null);
+  const missing = native ? missingNativeFeatures() : [];
   const lic = getLicenseStatus();
   const docs = await canWriteDocuments();
   const [eltoqueOk, serverOk] = await Promise.all([canReachElToque(native), canReachCajaMaster()]);
@@ -144,7 +159,16 @@ export async function collectDeviceInfo(state: {
       title: "Aplicación",
       rows: [
         { label: "Versión de CajaMaster", value: running ? `${running.version} (${running.versionCode})` : "—" },
-        ...(native ? [{ label: "Instalador (APK)", value: apk || "—" }] : [{ label: "Funcionando en", value: "Navegador (no es la APK)" }]),
+        ...(native
+          ? [
+              { label: "Instalador (APK)", value: apk || "—" },
+              {
+                label: "Funciones del instalador",
+                value: missing.length ? `Faltan: ${missing.join(", ")}` : "Completas",
+                warn: missing.length ? "el instalador es antiguo; instala la APK nueva (tus datos se mantienen)." : undefined,
+              },
+            ]
+          : [{ label: "Funcionando en", value: "Navegador (no es la APK)" }]),
         { label: "ID del equipo", value: lic.deviceId || "—" },
         {
           label: "Licencia",

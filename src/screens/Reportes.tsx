@@ -328,9 +328,9 @@ export function ReportesScreen() {
 
   useEffect(() => () => void stopSpeaking(), []);
 
-  const flashAiMsg = (m: string) => {
+  const flashAiMsg = (m: string, ms = 4000) => {
     setAiActionMsg(m);
-    window.setTimeout(() => setAiActionMsg((cur) => (cur === m ? null : cur)), 4000);
+    window.setTimeout(() => setAiActionMsg((cur) => (cur === m ? null : cur)), ms);
   };
 
   const aiReportText = () =>
@@ -347,7 +347,7 @@ export function ReportesScreen() {
     try {
       await speakText(aiAnalysisResult);
     } catch (e: any) {
-      flashAiMsg(e?.message || "No se pudo leer en voz alta.");
+      flashAiMsg(e?.message || "No se pudo leer en voz alta.", 15000);
     } finally {
       setAiSpeaking(false);
     }
