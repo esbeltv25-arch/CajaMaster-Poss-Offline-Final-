@@ -3,7 +3,7 @@
   "versionCode": 1400,
   "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.10.zip",
   "mandatory": false,
-  "changelog": "Si el instalador (APK) es antiguo y no puede leer en voz alta, la app lo explica con claridad. «Información del equipo» indica qué funciones le faltan al instalador.",
+  "changelog": "Analista con IA: responde a la pregunta concreta (no siempre el mismo resumen) y conoce formas de pago, días y horas de venta, gastos y el periodo anterior. Aviso claro si el instalador (APK) no puede leer en voz alta.",
   "releaseDate": "2026-12-06",
   "minNativeVersionCode": 1000
 }

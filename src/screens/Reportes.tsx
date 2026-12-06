@@ -22,6 +22,7 @@ import {
   IconSparkles,
 } from "../components/Icons";
 import { generateIPVReport, IPVRow } from "../utils/ipv";
+import { buildAnalystExtras } from "../utils/analystContext";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity } from "../utils/currency";
 import { runIPVSentinel, normalizeUnit, toTitleCase } from "../utils/accountingSentinel";
 import { generateIPVReportPdf, buildIPVReportPdfPayload } from "../utils/pdfExport";
@@ -425,8 +426,10 @@ export function ReportesScreen() {
             marginPct: r.margenPct,
             stock: r.invFinalCant,
             price: r.precioVenta,
+            cost: r.costoUnitario,
           })),
         businessName: state.business?.name,
+        extras: buildAnalystExtras(state, fromTs, toTs),
       });
 
       void stopSpeaking();
