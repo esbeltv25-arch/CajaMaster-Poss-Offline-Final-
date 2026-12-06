@@ -1,9 +1,9 @@
 {
-  "version": "1.6.8",
-  "versionCode": 1380,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.8.zip",
+  "version": "1.6.9",
+  "versionCode": 1390,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.9.zip",
   "mandatory": false,
-  "changelog": "Las tasas de elTOQUE se actualizan también al volver a la app desde segundo plano (antes podían quedarse con las de la noche anterior).",
+  "changelog": "CajaMaster IA y dueño a distancia pasan al servidor de CajaMaster (api.cajamasterpos.com), con el anterior como respaldo. Las tasas de elTOQUE se actualizan también al volver a la app.",
   "releaseDate": "2026-12-06",
   "minNativeVersionCode": 1000
 }

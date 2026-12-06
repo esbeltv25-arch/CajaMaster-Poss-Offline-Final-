@@ -118,33 +118,34 @@ async function redis(env, cmd) {
   if (!res.ok || data.error) throw new Error("contador no disponible");
   return data.result;
 }
-async function getCount(env, key) {
-  if (redisConfig(env)) return Number(await redis(env, ["GET", key]) || 0);
-  const m = memory.get(key);
-  return m && m.exp > Date.now() ? m.n : 0;
-}
-async function incr(env, key, ttlSeconds) {
-  if (redisConfig(env)) {
-    const n = Number(await redis(env, ["INCR", key]));
-    if (n === 1) await redis(env, ["EXPIRE", key, ttlSeconds]);
-    return n;
-  }
-  const m = memory.get(key);
-  const now = Date.now();
-  const cur = m && m.exp > now ? m : { n: 0, exp: now + ttlSeconds * 1e3 };
-  cur.n++;
-  memory.set(key, cur);
-  return cur.n;
-}
-async function decr(env, key) {
-  try {
-    if (redisConfig(env)) await redis(env, ["DECR", key]);
-    else {
+function envCounters(env) {
+  return {
+    async get(key) {
+      if (redisConfig(env)) return Number(await redis(env, ["GET", key]) || 0);
       const m = memory.get(key);
-      if (m && m.n > 0) m.n--;
+      return m && m.exp > Date.now() ? m.n : 0;
+    },
+    async incr(key, ttlSeconds) {
+      if (redisConfig(env)) {
+        const n = Number(await redis(env, ["INCR", key]));
+        if (n === 1) await redis(env, ["EXPIRE", key, ttlSeconds]);
+        return n;
+      }
+      const m = memory.get(key);
+      const now = Date.now();
+      const cur = m && m.exp > now ? m : { n: 0, exp: now + ttlSeconds * 1e3 };
+      cur.n++;
+      memory.set(key, cur);
+      return cur.n;
+    },
+    async decr(key) {
+      if (redisConfig(env)) await redis(env, ["DECR", key]);
+      else {
+        const m = memory.get(key);
+        if (m && m.n > 0) m.n--;
+      }
     }
-  } catch {
-  }
+  };
 }
 function monthKey(deviceId, now = /* @__PURE__ */ new Date()) {
   return `cmia:${deviceId}:${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -189,7 +190,8 @@ async function askUpstream(env, system, prompt, json) {
   console.error("[CajaMaster IA] upstream failed:", lastErr);
   throw Object.assign(new Error("El servicio de IA no respondi\xF3. Int\xE9ntalo de nuevo en un momento."), { status: 502 });
 }
-async function handleAiRelay(req, env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX) {
+async function handleAiRelay(req, env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX, counters = envCounters(env)) {
+  const decr = (key) => counters.decr(key).catch(() => void 0);
   const deviceId = normalizeDeviceId(String(req.deviceId || ""));
   const code = String(req.code || "");
   if (!deviceId || !code) return { status: 400, body: { error: "Falta el ID del dispositivo o el c\xF3digo de CajaMaster IA." } };
@@ -210,16 +212,16 @@ async function handleAiRelay(req, env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX) {
   });
   try {
     if (req.action === "status") {
-      return { status: 200, body: { ok: true, ...info(await getCount(env, mk)) } };
+      return { status: 200, body: { ok: true, ...info(await counters.get(mk)) } };
     }
     const prompt = String(req.prompt || "");
     if (!prompt.trim()) return { status: 400, body: { error: "La pregunta est\xE1 vac\xEDa." } };
     if (prompt.length > MAX_PROMPT) return { status: 413, body: { error: "La consulta es demasiado larga." } };
-    const perMin = await incr(env, `cmia:${deviceId}:min:${Math.floor(Date.now() / 6e4)}`, 120);
+    const perMin = await counters.incr(`cmia:${deviceId}:min:${Math.floor(Date.now() / 6e4)}`, 120);
     if (perMin > PER_MINUTE) return { status: 429, body: { error: "Demasiadas consultas seguidas. Espera un minuto." } };
-    const used = await incr(env, mk, 40 * 86400);
+    const used = await counters.incr(mk, 40 * 86400);
     if (quota && used > quota) {
-      await decr(env, mk);
+      await decr(mk);
       return {
         status: 429,
         body: { error: `Has usado las ${quota} consultas de IA de este mes. Se renuevan el d\xEDa 1 (o ampl\xEDa tu plan con tu proveedor).`, ...info(quota) }
@@ -229,7 +231,7 @@ async function handleAiRelay(req, env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX) {
       const r = await askUpstream(env, String(req.system || ""), prompt, Boolean(req.json));
       return { status: 200, body: { text: r.text, model: r.model, ...info(used) } };
     } catch (e) {
-      await decr(env, mk);
+      await decr(mk);
       return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA." } };
     }
   } catch (e) {

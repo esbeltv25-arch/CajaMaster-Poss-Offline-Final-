@@ -7,14 +7,53 @@
  *                           With «Authorization: Bearer <key>» it uses that key (not cached).
  *   GET /eltoque?check=1    {"serverKey": true|false} — never the key itself.
  *   GET /health             {"ok": true}
+ *   POST /api/ai/chat       «CajaMaster IA» (same as the Vercel version). Secret AI_UPSTREAM_API_KEY
+ *                           (the Z.ai key); monthly counters in the free D1 database «DB».
+ *   GET|POST /api/owner     «Dueño a distancia» over HTTPS, talking MQTT to the broker over TCP.
  *
  * Phones call it with native HTTP (no Origin, CORS does not apply). Browser pages may call it
  * only from CajaMaster's own sites (see ALLOWED_ORIGIN).
  */
 import { eltoqueProxy, eltoqueServerKeyStatus } from "../../src/relay/eltoqueRelayCore";
+import { handleAiRelay, type RelayCounters } from "../../src/relay/aiRelayCore";
+import { LICENSE_PUBLIC_KEY_HEX } from "../../src/utils/licensePublicKey";
+import { d1Counters, type D1Like } from "./d1Counters";
+import { ownerGet, ownerPost, type Dial } from "./owner";
 
-interface Env {
+export interface Env {
   ELTOQUE_TOKEN?: string;
+  AI_UPSTREAM_API_KEY?: string;
+  AI_UPSTREAM_BASE_URL?: string;
+  AI_UPSTREAM_MODELS?: string;
+  AI_UPSTREAM_THINKING?: string;
+  AI_BLOCKED_DEVICES?: string;
+  /** host:port of the MQTT broker (TLS). Default broker.hivemq.com:8883 */
+  OWNER_MQTT_HOST?: string;
+  DB?: D1Like;
+}
+
+/** Things tests replace: the broker connection and the AI counters. */
+export type Deps = { dial?: Dial; counters?: RelayCounters; publicKeyHex?: string };
+
+function brokerDial(env: Env): Dial {
+  return async () => {
+    const [hostname, port] = (env.OWNER_MQTT_HOST || "broker.hivemq.com:8883").split(":");
+    // @ts-ignore — module of the Workers runtime
+    const { connect } = await import("cloudflare:sockets");
+    const socket = connect({ hostname, port: Number(port) || 8883 }, { secureTransport: "on" });
+    return { readable: socket.readable, writable: socket.writable, close: () => socket.close() };
+  };
+}
+
+const MAX_BODY = 64 * 1024;
+async function readJson(request: Request): Promise<any> {
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw Object.assign(new Error("too_big"), { status: 413 });
+  try {
+    return JSON.parse(text || "{}") || {};
+  } catch {
+    return {};
+  }
 }
 
 export const CACHE_SECONDS = 600;
@@ -28,8 +67,8 @@ function cors(origin: string | null): Record<string, string> {
   if (!origin || !ALLOWED_ORIGIN.test(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Accept",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Accept, Content-Type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -63,11 +102,48 @@ function cfCache(): RatesCache {
   };
 }
 
-export async function handle(request: Request, env: Env, cache: RatesCache = cfCache(), now = Date.now()): Promise<Response> {
+export async function handle(
+  request: Request,
+  env: Env,
+  cache: RatesCache = cfCache(),
+  now = Date.now(),
+  deps: Deps = {}
+): Promise<Response> {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
   const h = cors(origin);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+
+  if (url.pathname === "/api/ai/chat") {
+    if (request.method !== "POST") return json({ error: "Usa POST" }, 405, h);
+    if (!deps.counters && !env.DB) return json({ error: "El servicio CajaMaster IA aún no está configurado en el servidor." }, 503, h);
+    try {
+      const body = await readJson(request);
+      const counters = deps.counters || d1Counters(env.DB!);
+      const r = await handleAiRelay(body, env as any, deps.publicKeyHex || LICENSE_PUBLIC_KEY_HEX, counters);
+      return json(r.body, r.status, h);
+    } catch (e: any) {
+      return json({ error: e?.status === 413 ? "La consulta es demasiado larga." : "Error del servidor." }, e?.status || 500, h);
+    }
+  }
+
+  if (url.pathname === "/api/owner") {
+    const dial = deps.dial || brokerDial(env);
+    if (request.method === "GET") {
+      const r = await ownerGet(url.searchParams.get("tag") || "", dial);
+      return json(r.body, r.status, h);
+    }
+    if (request.method === "POST") {
+      try {
+        const r = await ownerPost(await readJson(request), dial);
+        return json(r.body, r.status, h);
+      } catch {
+        return json({ error: "too_big" }, 413, h);
+      }
+    }
+    return json({ error: "Usa GET o POST" }, 405, h);
+  }
+
   if (request.method !== "GET") return json({ error: "Usa GET" }, 405, h);
 
   if (url.pathname === "/health") return json({ ok: true }, 200, h);

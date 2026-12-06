@@ -11,6 +11,8 @@
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL / KV_REST_API_TOKEN)
  *                         monthly counters that survive restarts (optional; memory otherwise)
  *   AI_BLOCKED_DEVICES    comma separated device IDs to cut off (optional)
+ *
+ * The Cloudflare Worker (api-worker/) passes its own counters (a free D1 database) instead.
  */
 import { verifyAiCodeWithKey, normalizeDeviceId, formatLicenseExpiry } from "../utils/licenseFormat.js";
 import { LICENSE_PUBLIC_KEY_HEX } from "../utils/licensePublicKey.js";
@@ -35,6 +37,13 @@ const MAX_PROMPT = 40000;
 const PER_MINUTE = 8;
 
 // ---- counters -------------------------------------------------------------
+/** Where the per-minute and monthly counters live. */
+export interface RelayCounters {
+  get(key: string): Promise<number>;
+  incr(key: string, ttlSeconds: number): Promise<number>;
+  decr(key: string): Promise<void>;
+}
+
 const memory = new Map<string, { n: number; exp: number }>();
 
 function redisConfig(env: Env): { url: string; token: string } | null {
@@ -55,36 +64,35 @@ async function redis(env: Env, cmd: (string | number)[]): Promise<any> {
   return data.result;
 }
 
-async function getCount(env: Env, key: string): Promise<number> {
-  if (redisConfig(env)) return Number((await redis(env, ["GET", key])) || 0);
-  const m = memory.get(key);
-  return m && m.exp > Date.now() ? m.n : 0;
-}
-
-async function incr(env: Env, key: string, ttlSeconds: number): Promise<number> {
-  if (redisConfig(env)) {
-    const n = Number(await redis(env, ["INCR", key]));
-    if (n === 1) await redis(env, ["EXPIRE", key, ttlSeconds]);
-    return n;
-  }
-  const m = memory.get(key);
-  const now = Date.now();
-  const cur = m && m.exp > now ? m : { n: 0, exp: now + ttlSeconds * 1000 };
-  cur.n++;
-  memory.set(key, cur);
-  return cur.n;
-}
-
-async function decr(env: Env, key: string) {
-  try {
-    if (redisConfig(env)) await redis(env, ["DECR", key]);
-    else {
+/** Default counters: Upstash/Vercel KV if configured, memory otherwise. */
+export function envCounters(env: Env): RelayCounters {
+  return {
+    async get(key) {
+      if (redisConfig(env)) return Number((await redis(env, ["GET", key])) || 0);
       const m = memory.get(key);
-      if (m && m.n > 0) m.n--;
-    }
-  } catch {
-    /* ignore */
-  }
+      return m && m.exp > Date.now() ? m.n : 0;
+    },
+    async incr(key, ttlSeconds) {
+      if (redisConfig(env)) {
+        const n = Number(await redis(env, ["INCR", key]));
+        if (n === 1) await redis(env, ["EXPIRE", key, ttlSeconds]);
+        return n;
+      }
+      const m = memory.get(key);
+      const now = Date.now();
+      const cur = m && m.exp > now ? m : { n: 0, exp: now + ttlSeconds * 1000 };
+      cur.n++;
+      memory.set(key, cur);
+      return cur.n;
+    },
+    async decr(key) {
+      if (redisConfig(env)) await redis(env, ["DECR", key]);
+      else {
+        const m = memory.get(key);
+        if (m && m.n > 0) m.n--;
+      }
+    },
+  };
 }
 
 function monthKey(deviceId: string, now = new Date()) {
@@ -134,7 +142,13 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
 }
 
 // ---- handler --------------------------------------------------------------
-export async function handleAiRelay(req: RelayRequest, env: Env, publicKeyHex = LICENSE_PUBLIC_KEY_HEX): Promise<RelayResult> {
+export async function handleAiRelay(
+  req: RelayRequest,
+  env: Env,
+  publicKeyHex = LICENSE_PUBLIC_KEY_HEX,
+  counters: RelayCounters = envCounters(env)
+): Promise<RelayResult> {
+  const decr = (key: string) => counters.decr(key).catch(() => undefined);
   const deviceId = normalizeDeviceId(String(req.deviceId || ""));
   const code = String(req.code || "");
   if (!deviceId || !code) return { status: 400, body: { error: "Falta el ID del dispositivo o el código de CajaMaster IA." } };
@@ -163,18 +177,18 @@ export async function handleAiRelay(req: RelayRequest, env: Env, publicKeyHex = 
 
   try {
     if (req.action === "status") {
-      return { status: 200, body: { ok: true, ...info(await getCount(env, mk)) } };
+      return { status: 200, body: { ok: true, ...info(await counters.get(mk)) } };
     }
     const prompt = String(req.prompt || "");
     if (!prompt.trim()) return { status: 400, body: { error: "La pregunta está vacía." } };
     if (prompt.length > MAX_PROMPT) return { status: 413, body: { error: "La consulta es demasiado larga." } };
 
-    const perMin = await incr(env, `cmia:${deviceId}:min:${Math.floor(Date.now() / 60000)}`, 120);
+    const perMin = await counters.incr(`cmia:${deviceId}:min:${Math.floor(Date.now() / 60000)}`, 120);
     if (perMin > PER_MINUTE) return { status: 429, body: { error: "Demasiadas consultas seguidas. Espera un minuto." } };
 
-    const used = await incr(env, mk, 40 * 86400);
+    const used = await counters.incr(mk, 40 * 86400);
     if (quota && used > quota) {
-      await decr(env, mk);
+      await decr(mk);
       return {
         status: 429,
         body: { error: `Has usado las ${quota} consultas de IA de este mes. Se renuevan el día 1 (o amplía tu plan con tu proveedor).`, ...info(quota) },
@@ -184,7 +198,7 @@ export async function handleAiRelay(req: RelayRequest, env: Env, publicKeyHex = 
       const r = await askUpstream(env, String(req.system || ""), prompt, Boolean(req.json));
       return { status: 200, body: { text: r.text, model: r.model, ...info(used) } };
     } catch (e: any) {
-      await decr(env, mk); // a failed answer does not count
+      await decr(mk); // a failed answer does not count
       return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA." } };
     }
   } catch (e: any) {
