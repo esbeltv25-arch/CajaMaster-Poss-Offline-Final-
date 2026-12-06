@@ -323,6 +323,15 @@ export function ReportesScreen() {
   const [aiAnalystError, setAiAnalystError] = useState<string | null>(null);
   const [showAiAnalystPanel, setShowAiAnalystPanel] = useState(false);
   const [aiAskedQuestion, setAiAskedQuestion] = useState("");
+  const [aiElapsed, setAiElapsed] = useState<number | null>(null);
+  const [aiWaitSecs, setAiWaitSecs] = useState(0);
+  useEffect(() => {
+    if (!isAnalyzingAI) return;
+    setAiWaitSecs(0);
+    const t0 = Date.now();
+    const id = window.setInterval(() => setAiWaitSecs(Math.round((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [isAnalyzingAI]);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [aiActionMsg, setAiActionMsg] = useState<string | null>(null);
   const [aiPdfBusy, setAiPdfBusy] = useState(false);
@@ -397,6 +406,7 @@ export function ReportesScreen() {
 
     setIsAnalyzingAI(true);
     setAiAnalystError(null);
+    const askedAt = Date.now();
     try {
       const topProducts = [...ipvRows]
         .sort((a, b) => b.importeVendido - a.importeVendido)
@@ -436,6 +446,7 @@ export function ReportesScreen() {
       setAiSpeaking(false);
       setAiAskedQuestion(questionToAsk);
       setAiAnalysisResult(answer);
+      setAiElapsed(Math.round((Date.now() - askedAt) / 1000));
     } catch (err: any) {
       setAiAnalystError(err.message || "Error al procesar la consulta con la IA.");
     } finally {
@@ -1052,7 +1063,7 @@ export function ReportesScreen() {
                   {isAnalyzingAI ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Analizando...</span>
+                      <span>Analizando{aiWaitSecs ? ` ${aiWaitSecs} s` : "..."}</span>
                     </>
                   ) : (
                     <>
@@ -1075,6 +1086,9 @@ export function ReportesScreen() {
                   <div className="flex items-center justify-between border-b border-purple-100 pb-1.5">
                     <span className="font-extrabold text-purple-950 flex items-center gap-1.5">
                       <span>✨ Análisis Financiero & Stock:</span>
+                      {aiElapsed !== null && (
+                        <span id="ai-elapsed" className="text-[10px] font-bold text-slate-400">⏱ {aiElapsed} s</span>
+                      )}
                     </span>
                     <button
                       type="button"
