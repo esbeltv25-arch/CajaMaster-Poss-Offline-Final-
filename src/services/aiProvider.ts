@@ -94,9 +94,10 @@ export interface AiSettings {
   relayUrl: string;
 }
 
-/** Default address of the «CajaMaster IA» service (the owner's Vercel deployment). */
-export const DEFAULT_AI_RELAY_URL: string =
-  (import.meta as any).env?.VITE_AI_RELAY_URL || "https://cajamaster-poss-offline-final.vercel.app";
+/** Default address of the «CajaMaster IA» service (CajaMaster's Cloudflare server). */
+export const DEFAULT_AI_RELAY_URL: string = (import.meta as any).env?.VITE_AI_RELAY_URL || "https://api.cajamasterpos.com";
+/** Previous address (Vercel), used only if the main one cannot be reached, until the move is complete. */
+export const BACKUP_AI_RELAY_URL = "https://cajamaster-poss-offline-final.vercel.app";
 
 const SETTINGS_KEY = "cajamaster_ai_provider_v1";
 const WORKING_MODEL_KEY = "cajamaster_ai_working_model_v1";
@@ -363,19 +364,31 @@ export function getLastSubscriptionInfo(): AiSubscriptionInfo | null {
   }
 }
 
-function relayEndpoint(s: AiSettings): string {
-  const base = (s.relayUrl || DEFAULT_AI_RELAY_URL).trim().replace(/\/+$/, "");
-  return `${base}/api/ai/chat`;
+function relayEndpoints(s: AiSettings): string[] {
+  const custom = s.relayUrl.trim();
+  const bases = custom ? [custom] : [DEFAULT_AI_RELAY_URL, BACKUP_AI_RELAY_URL];
+  return [...new Set(bases.map((b) => b.replace(/\/+$/, "")))].map((b) => `${b}/api/ai/chat`);
 }
 
 async function relayCall(s: AiSettings, body: any, ms: number): Promise<any> {
-  const { status, data } = await postJson(
-    relayEndpoint(s),
-    {},
-    { ...body, deviceId: getPersistentDeviceId(), code: s.subscriptionCode.trim() },
-    ms,
-    "CajaMaster IA"
-  );
+  const payload = { ...body, deviceId: getPersistentDeviceId(), code: s.subscriptionCode.trim() };
+  const urls = relayEndpoints(s);
+  let status = 0;
+  let data: any = null;
+  for (let i = 0; i < urls.length; i++) {
+    const last = i === urls.length - 1;
+    try {
+      ({ status, data } = await postJson(urls[i], {}, payload, ms, "CajaMaster IA"));
+    } catch (e: any) {
+      // No connection with this server: try the next one (a timeout is not retried: too slow)
+      if (!last && /^No hay conexión/.test(String(e?.message))) continue;
+      throw e;
+    }
+    // Server not there (404) or broken without an explanation: try the next one
+    const unanswered = status === 404 || (status >= 500 && !(data && typeof data === "object" && data.error));
+    if (!last && unanswered) continue;
+    break;
+  }
   if (data && typeof data === "object" && "used" in data) {
     try {
       localStorage.setItem(SUB_INFO_KEY, JSON.stringify({ used: data.used, quota: data.quota, remaining: data.remaining, expires: data.expires }));

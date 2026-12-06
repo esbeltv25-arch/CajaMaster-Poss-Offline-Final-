@@ -2,9 +2,12 @@
   "name": "cajamaster-api-worker",
   "private": true,
   "type": "module",
-  "description": "CajaMaster API on Cloudflare: elTOQUE rates (more services will move here from Vercel)",
+  "description": "CajaMaster API on Cloudflare: elTOQUE rates, CajaMaster IA and owner relay",
   "scripts": {
     "deploy": "wrangler deploy",
-    "test": "npx -y tsx test/api.test.ts"
+    "test": "npx -y tsx test/api.test.ts && npx -y tsx test/services.test.ts"
+  },
+  "devDependencies": {
+    "aedes": "0.51.3"
   }
 }

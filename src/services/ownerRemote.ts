@@ -15,7 +15,7 @@ import { randomBytes } from "@noble/ciphers/webcrypto";
 import { buildOwnerSummary, type OwnerSummary } from "./ownerSummary";
 import { getState, subscribeStore } from "../store";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
-import { DEFAULT_AI_RELAY_URL } from "./aiProvider";
+import { DEFAULT_AI_RELAY_URL, BACKUP_AI_RELAY_URL } from "./aiProvider";
 
 const BROKER = "wss://broker.hivemq.com:8884/mqtt";
 const SETTINGS_KEY = "cajamaster_owner_remote_v1";
@@ -73,13 +73,26 @@ export function ownerLink(code: string, base = "https://cajamaster-poss-offline-
 // ---------------------------------------------------------------------------
 // HTTPS fallback (/api/owner on our own site, port 443) for networks that block the MQTT port
 // ---------------------------------------------------------------------------
-function relayBase(): string {
-  if (Capacitor.isNativePlatform() || typeof window === "undefined" || !/^https?:$/.test(window.location.protocol)) return DEFAULT_AI_RELAY_URL;
-  return window.location.origin;
+/** CajaMaster's server first; then the old one (this same web site, or Vercel from the phone). */
+function relayBases(): string[] {
+  const web = typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) && !Capacitor.isNativePlatform();
+  const old = web ? window.location.origin : BACKUP_AI_RELAY_URL;
+  return [...new Set([DEFAULT_AI_RELAY_URL, old])];
 }
 
 async function http(method: "GET" | "POST", query: string, body?: unknown): Promise<any> {
-  const url = `${relayBase()}/api/owner${query}`;
+  let err: unknown;
+  for (const base of relayBases()) {
+    try {
+      return await httpOnce(`${base}/api/owner${query}`, method, body);
+    } catch (e) {
+      err = e;
+    }
+  }
+  throw err;
+}
+
+async function httpOnce(url: string, method: "GET" | "POST", body?: unknown): Promise<any> {
   if (Capacitor.isNativePlatform()) {
     const r = await CapacitorHttp.request({ method, url, headers: { "Content-Type": "application/json" }, data: body, connectTimeout: 12000, readTimeout: 15000 });
     if (r.status >= 300) throw new Error(`HTTP ${r.status}`);
