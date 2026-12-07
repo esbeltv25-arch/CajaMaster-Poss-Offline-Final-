@@ -69,6 +69,7 @@ const html = `<!doctype html>
   .big-tag { display:inline-block; padding:8px 14px; border-radius:12px; font-size:18px; font-weight:900; letter-spacing:.02em; color:#0b1a16; background:var(--c); }
   .big-sub { margin:8px 0 10px; font-size:14px; }
   #plan-chosen { margin-top:8px; font-size:13px; }
+  .batch-item { margin-top:10px; } .batch-item .lic { font-size:12px; background:#07120e; border:1px dashed var(--line); padding:8px; border-radius:8px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .grid{ grid-template-columns:1fr; } }
 </style>
 </head>
@@ -124,7 +125,8 @@ const html = `<!doctype html>
       <option value="ia">Suscripción «CajaMaster IA» (extra de inteligencia artificial)</option>
     </select>
     <label for="device">ID del dispositivo del cliente</label>
-    <input id="device" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" />
+    <textarea id="device" rows="2" style="min-height:44px" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea>
+    <div class="muted" id="device-hint">¿Plan Negocio (varios equipos)? Pega varios ID, uno por línea: se crean todas las licencias con la misma fecha de caducidad.</div>
     <label>Plan</label>
     <div class="plans">
       <button type="button" class="plan" data-plan="trial" style="--c:#38bdf8">🎁 <b>Prueba gratis</b><small>15 días</small></button>
@@ -145,6 +147,7 @@ const html = `<!doctype html>
       <div id="lic-plan"></div>
       <div class="muted" id="lic-info" style="margin-bottom:6px"></div>
       <div id="license" class="mono"></div>
+      <div id="batch-list" hidden></div>
       <div class="row">
         <button class="primary" id="copy">Copiar licencia</button>
         <a class="btn ghost" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
