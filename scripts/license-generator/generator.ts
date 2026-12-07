@@ -242,12 +242,42 @@ function expiryFromForm(): Date | null {
   return new Date(Date.now() + (PLANS[selectedPlan].days as number) * 86400000);
 }
 
+const MAX_BATCH = 50;
+let copyText = "";
+
+/** Device IDs typed or pasted in the box: one or several (one per line, or separated by commas/spaces). */
+function readDeviceIds(): { ids: string[]; bad: string[]; dupes: number } {
+  const raw = ($("device") as HTMLTextAreaElement).value.split(/[\s,;]+/).filter(Boolean);
+  const ids: string[] = [];
+  const bad: string[] = [];
+  let dupes = 0;
+  for (const r of raw) {
+    const id = normalizeDeviceId(r);
+    if (!/^[A-Z0-9][A-Z0-9-]{5,}$/.test(id)) bad.push(r);
+    else if (ids.includes(id)) dupes++;
+    else ids.push(id);
+  }
+  return { ids, bad, dupes };
+}
+
+type Made = { deviceId: string; license: string; expiresAt: Date | null };
+
 function generate() {
-  const deviceId = normalizeDeviceId(($("device") as HTMLInputElement).value);
   const out = $("result");
-  if (!/^[A-Z0-9][A-Z0-9-]{5,}$/.test(deviceId)) {
+  const { ids, bad, dupes } = readDeviceIds();
+  if (bad.length) {
+    alert("Estos ID no parecen válidos (revísalos):\n\n" + bad.slice(0, 10).join("\n") + "\n\nUn ID es como CM-AB12-CD34-EF56.");
+    return;
+  }
+  if (!ids.length) {
     out.hidden = false;
+    $("batch-list").hidden = true;
+    $("license").hidden = false;
     $("license").textContent = "Escribe el ID del dispositivo que te envió el cliente (ej. CM-AB12-CD34-EF56).";
+    return;
+  }
+  if (ids.length > MAX_BATCH) {
+    alert(`Como máximo ${MAX_BATCH} dispositivos de una vez (has pegado ${ids.length}).`);
     return;
   }
   const key = getKey();
@@ -255,7 +285,7 @@ function generate() {
     alert("Elige primero el plan (Prueba gratis, Mensual, 6 meses, Anual o Para siempre).");
     return;
   }
-  const expires = expiryFromForm();
+  const expires = expiryFromForm(); // computed ONCE: every device of a batch gets the same date
   if (selectedPlan === "fecha" && !expires) {
     alert("Elige la fecha de caducidad.");
     return;
@@ -264,41 +294,93 @@ function generate() {
   const isAi = ($("kind") as HTMLSelectElement).value === "ia";
   const quota = Math.max(0, Math.min(65535, Math.round(Number(($("quota") as HTMLInputElement).value) || 0)));
   const pub = __APP_PUBLIC_KEY__ || publicKeyFromPrivate(key);
-  const license = isAi ? createAiCode(key, deviceId, expires, quota) : createLicense(key, deviceId, expires);
-  const check = isAi ? verifyAiCodeWithKey(pub, deviceId, license) : verifyLicenseWithKey(pub, deviceId, license);
-  if (!check.valid) {
-    alert("La licencia generada no verifica (" + check.reason + ").");
-    return;
-  }
   const client = ($("client") as HTMLInputElement).value.trim();
-  const entry: Entry = {
-    date: new Date().toISOString(),
-    deviceId,
-    expires: formatLicenseExpiry(check.expiresAt),
-    client: isAi ? `IA ${quota ? quota + "/mes" : "sin límite"} ${client}`.trim() : client,
-    license,
-    plan: selectedPlan,
-    kind: isAi ? "ia" : "lic",
+  const batch = ids.length > 1;
+
+  const made: Made[] = [];
+  for (const deviceId of ids) {
+    const license = isAi ? createAiCode(key, deviceId, expires, quota) : createLicense(key, deviceId, expires);
+    const check = isAi ? verifyAiCodeWithKey(pub, deviceId, license) : verifyLicenseWithKey(pub, deviceId, license);
+    if (!check.valid) {
+      alert(`La licencia generada para ${deviceId} no verifica (${check.reason}). No se ha guardado ninguna.`);
+      return;
+    }
+    made.push({ deviceId, license, expiresAt: check.expiresAt });
+  }
+
+  const now = new Date().toISOString();
+  const tagClient = (i: number) => {
+    const base = batch ? `${client || "Negocio"} (equipo ${i + 1}/${made.length})` : client;
+    return isAi ? `IA ${quota ? quota + "/mes" : "sin límite"} ${base}`.trim() : base;
   };
+  const entries: Entry[] = made.map((m, i) => ({
+    date: now,
+    deviceId: m.deviceId,
+    expires: formatLicenseExpiry(m.expiresAt),
+    client: tagClient(i),
+    license: m.license,
+    plan: selectedPlan as PlanId,
+    kind: isAi ? "ia" : "lic",
+  }));
   try {
-    localStorage.setItem(REG_STORAGE, JSON.stringify([entry, ...registry()]));
+    localStorage.setItem(REG_STORAGE, JSON.stringify([...entries, ...registry()]));
   } catch {}
+
+  const expiresAt = made[0].expiresAt;
+  const validity = expiresAt ? ` (válida${batch ? "s" : ""} hasta el ${formatLicenseExpiry(expiresAt)} inclusive)` : "";
   out.hidden = false;
-  $("license").textContent = license;
-  ($("license") as HTMLElement).style.borderColor = plan.color;
-  ($("license") as HTMLElement).style.color = plan.color;
   $("lic-plan").innerHTML =
-    `<div class="big-tag" style="--c:${plan.color}">${plan.icon} ${isAi ? "CajaMaster IA · " : "Licencia "}${plan.name.toUpperCase()}</div>` +
-    `<div class="big-sub">${check.expiresAt ? "Válida hasta el <b>" + formatLicenseExpiry(check.expiresAt) + "</b> (inclusive)" : "<b>Permanente</b>: no caduca nunca"}</div>`;
+    `<div class="big-tag" style="--c:${plan.color}">${plan.icon} ${isAi ? "CajaMaster IA · " : "Licencia "}${plan.name.toUpperCase()}${batch ? ` · ${made.length} EQUIPOS` : ""}</div>` +
+    `<div class="big-sub">${expiresAt ? (batch ? "Todas válidas" : "Válida") + " hasta el <b>" + formatLicenseExpiry(expiresAt) + "</b> (inclusive)" : "<b>Permanente</b>: no caduca nunca"}</div>`;
   $("lic-info").textContent =
-    (isAi ? `${quota ? quota + " consultas al mes" : "Consultas sin límite"} · ` : "") + `Dispositivo ${deviceId}${client ? " · " + client : ""}`;
-  const msg = isAi
-    ? `Código de «CajaMaster IA» (${plan.name}) para el dispositivo ${deviceId}` +
-      (check.expiresAt ? ` (válido hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
-      `:\n\n${license}\n\nEn la app: Ajustes → Inteligencia Artificial → «CajaMaster IA» → pega el código y pulsa «Probar Conexión».`
-    : `Licencia de CajaMaster POS · ${plan.name} · para el dispositivo ${deviceId}` +
-      (check.expiresAt ? ` (válida hasta el ${formatLicenseExpiry(check.expiresAt)} inclusive)` : "") +
-      `:\n\n${license}\n\nCópiala completa y pégala en la app con el botón «Pegar clave».`;
+    (isAi ? `${quota ? quota + " consultas al mes" : "Consultas sin límite"} · ` : "") +
+    (batch ? `${made.length} dispositivos` : `Dispositivo ${made[0].deviceId}`) +
+    (client ? " · " + client : "") +
+    (dupes ? ` · ${dupes} ID repetido${dupes > 1 ? "s" : ""} ignorado${dupes > 1 ? "s" : ""}` : "");
+
+  const howTo = isAi
+    ? "En la app: Ajustes → Inteligencia Artificial → «CajaMaster IA» → pega el código y pulsa «Probar Conexión»."
+    : "Cópiala completa y pégala en la app con el botón «Pegar clave».";
+  let msg: string;
+  if (!batch) {
+    const m = made[0];
+    $("license").hidden = false;
+    $("batch-list").hidden = true;
+    $("license").textContent = m.license;
+    ($("license") as HTMLElement).style.borderColor = plan.color;
+    ($("license") as HTMLElement).style.color = plan.color;
+    copyText = m.license;
+    $("copy").textContent = "Copiar licencia";
+    msg = isAi
+      ? `Código de «CajaMaster IA» (${plan.name}) para el dispositivo ${m.deviceId}${validity}:\n\n${m.license}\n\n${howTo}`
+      : `Licencia de CajaMaster POS · ${plan.name} · para el dispositivo ${m.deviceId}${validity}:\n\n${m.license}\n\n${howTo}`;
+  } else {
+    $("license").hidden = true;
+    const list = $("batch-list");
+    list.hidden = false;
+    list.innerHTML = made
+      .map(
+        (m, i) =>
+          `<div class="batch-item"><div class="muted">Equipo ${i + 1} · <span class="mono">${m.deviceId}</span></div>` +
+          `<div class="mono lic" style="color:${plan.color};border-color:${plan.color}">${m.license}</div>` +
+          `<div class="row" style="margin-top:6px"><button class="ghost" data-copy="${i}">Copiar esta</button></div></div>`
+      )
+      .join("");
+    list.querySelectorAll<HTMLButtonElement>("button[data-copy]").forEach((b) =>
+      b.addEventListener("click", () => {
+        navigator.clipboard.writeText(made[Number(b.dataset.copy)].license);
+        b.textContent = "¡Copiada!";
+        setTimeout(() => (b.textContent = "Copiar esta"), 1500);
+      })
+    );
+    copyText = made.map((m, i) => `Equipo ${i + 1} · ${m.deviceId}\n${m.license}`).join("\n\n");
+    $("copy").textContent = `Copiar las ${made.length}`;
+    msg =
+      `${isAi ? "Códigos de «CajaMaster IA»" : "Licencias de CajaMaster POS"} · ${plan.name} · Plan Negocio (${made.length} equipos)${validity}.\n` +
+      `Cada ${isAi ? "código" : "licencia"} sirve SOLO en su equipo: mira el «Device ID» que muestra cada equipo en su pantalla de activación.\n\n` +
+      copyText +
+      `\n\n${howTo}`;
+  }
   ($("wa") as HTMLAnchorElement).href = "https://wa.me/?text=" + encodeURIComponent(msg);
   ($("tg") as HTMLAnchorElement).href = "https://t.me/share/url?url=%20&text=" + encodeURIComponent(msg);
   renderRegistry();
@@ -440,9 +522,10 @@ function init() {
   $("until").addEventListener("change", () => selectedPlan === "fecha" && selectPlan("fecha"));
   $("gen").addEventListener("click", generate);
   $("copy").addEventListener("click", () => {
-    navigator.clipboard.writeText($("license").textContent || "");
-    $("copy").textContent = "¡Copiada!";
-    setTimeout(() => ($("copy").textContent = "Copiar licencia"), 1500);
+    const label = $("copy").textContent || "Copiar licencia";
+    navigator.clipboard.writeText(copyText || $("license").textContent || "");
+    $("copy").textContent = "¡Copiado!";
+    setTimeout(() => ($("copy").textContent = label), 1500);
   });
   $("csv").addEventListener("click", exportCsv);
   $("reg-export").addEventListener("click", exportRegistry);
