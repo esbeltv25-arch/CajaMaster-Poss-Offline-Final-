@@ -1,9 +1,9 @@
 {
-  "version": "1.6.11",
-  "versionCode": 1410,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.11.zip",
+  "version": "1.6.12",
+  "versionCode": 1420,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.12.zip",
   "mandatory": false,
-  "changelog": "Sincronización: las ventas de los terminales (camareros) que se pierden por el camino se reenvían solas hasta que la caja principal las confirma. «Diagnóstico» muestra las ventas sin confirmar.",
-  "releaseDate": "2026-12-06",
+  "changelog": "IPV: aviso cuando un producto con existencias o ventas no tiene costo registrado (en pantalla y en el PDF), porque la valoración a costo y la utilidad no serían exactas.",
+  "releaseDate": "2026-12-07",
   "minNativeVersionCode": 1000
 }

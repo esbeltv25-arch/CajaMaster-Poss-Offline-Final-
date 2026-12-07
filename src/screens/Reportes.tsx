@@ -234,6 +234,8 @@ export function ReportesScreen() {
   }, [ipvRows]);
 
   const totals = sentinelResult.healedTotals;
+  // Products with stock or sales but no cost: valuation at cost and profit would be wrong
+  const noCostRows = allIpvRows.filter((r) => !(r.costoUnitario > 0) && r.precioVenta > 0 && (r.invFinalCant > 0 || r.vendidoCant > 0));
   const capitalAnalysis = sentinelResult.capitalAnalysis;
   const concentrationRiskAlerts = sentinelResult.concentrationRiskAlerts;
 
@@ -1564,8 +1566,8 @@ export function ReportesScreen() {
                           <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono font-extrabold text-slate-950 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/40">
                             {formatQuantity(r.vendidoCant)}
                           </td>
-                          <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono text-slate-600 dark:text-slate-400">
-                            {formatAccounting(r.costoUnitario)}
+                          <td className={`p-2 border border-slate-200 dark:border-slate-800 text-right font-mono ${r.costoUnitario > 0 ? "text-slate-600 dark:text-slate-400" : "text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/40"}`}>
+                            {formatAccounting(r.costoUnitario)}{r.costoUnitario > 0 ? "" : " ⚠️"}
                           </td>
                           <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono text-slate-700 dark:text-slate-300">
                             {formatAccounting(r.precioVenta)}
@@ -1702,6 +1704,14 @@ export function ReportesScreen() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {noCostRows.length > 0 && (
+            <div id="ipv-no-cost-warning" className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-semibold">
+              ⚠️ {noCostRows.length === 1 ? "Producto sin costo registrado" : `${noCostRows.length} productos sin costo registrado`}:{" "}
+              <strong>{noCostRows.map((r) => r.name).join(", ")}</strong>. La valoración a precio de costo y la utilidad no son
+              exactas hasta que pongas su costo (Stock → editar el producto → «Costo Unitario»).
             </div>
           )}
 
