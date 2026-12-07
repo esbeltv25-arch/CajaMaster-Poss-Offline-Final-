@@ -1149,6 +1149,21 @@ export function buildIPVReportPdfPayload(
     digitalTotal = 0;
   }
 
+  // Products with stock or sales but no cost: the cost valuation and the profit leave them out
+  const noCost = auditedRows.filter((r) => !(r.costoUnitario > 0) && r.precioVenta > 0 && (r.invFinalCant > 0 || r.vendidoCant > 0));
+  if (noCost.length) {
+    const names = noCost.map((r) => r.name).join(", ");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.8);
+    doc.setTextColor(180, 83, 9); // amber-700
+    const lines = doc.splitTextToSize(
+      `AVISO: ${noCost.length === 1 ? "producto" : "productos"} sin costo registrado: ${names}. La valoración a precio de costo y la utilidad no los incluyen hasta que se registre su costo.`,
+      printableWidth
+    );
+    doc.text(lines, marginX, y + 2);
+    y += lines.length * 9 + 6;
+  }
+
   const boxGap = 12;
   const boxWidth = (printableWidth - boxGap) / 2; // 390 pt each
   const summaryBoxHeight = 68;
