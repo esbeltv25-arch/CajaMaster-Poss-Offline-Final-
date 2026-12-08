@@ -201,6 +201,17 @@ async function savePassword() {
   }
 }
 
+/** Chrome sometimes fills «Cliente» on its own (e.g. with «300»): clear anything the browser autofilled. */
+function scheduleAutofillClear() {
+  const clear = () => {
+    const c = $("client") as HTMLInputElement;
+    try {
+      if (c.matches(":autofill") || c.matches(":-webkit-autofill")) c.value = "";
+    } catch {}
+  };
+  for (const ms of [300, 1000, 2500]) setTimeout(clear, ms);
+}
+
 async function unlock() {
   const vault = getVault();
   const input = $("unlock-pass") as HTMLInputElement;
@@ -219,6 +230,7 @@ async function unlock() {
   unlockedKey = key;
   touch();
   render();
+  scheduleAutofillClear();
 }
 
 function renderRegistry() {
@@ -543,6 +555,7 @@ function init() {
   $("unlock-pass").addEventListener("keydown", (e) => (e as KeyboardEvent).key === "Enter" && void unlock());
   $("lock-btn").addEventListener("click", lockNow);
   for (const ev of ["click", "keydown", "touchstart"]) document.addEventListener(ev, touch, { passive: true });
+  scheduleAutofillClear();
   $("app-pub").textContent = __APP_PUBLIC_KEY__ || "(sin configurar)";
   renderKeyState();
   renderRegistry();
