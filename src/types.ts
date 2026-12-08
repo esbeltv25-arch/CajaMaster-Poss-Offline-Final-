@@ -158,6 +158,8 @@ export type DailyClosing = {
   cashSales: number; // Ventas en efectivo
   /** Gastos pagados con dinero de la caja durante el turno (CUP) */
   cashExpenses?: number;
+  /** Inicio del turno que cubre este cierre (el cierre anterior de ese día, o las 00:00) */
+  periodStart?: number;
   /** Dinero devuelto de la caja al anular ventas de turnos anteriores (CUP) */
   cashRefunds?: number;
   /** Ventas anuladas durante el turno (de este turno o de turnos anteriores) */

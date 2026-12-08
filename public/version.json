@@ -1,9 +1,9 @@
 {
-  "version": "1.6.14",
-  "versionCode": 1422,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.14.zip",
+  "version": "1.6.15",
+  "versionCode": 1423,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.15.zip",
   "mandatory": false,
-  "changelog": "Stock → Movimiento: el «Costo Unitario» ya se puede borrar entero y escribir otro; el formulario se abre limpio en el producto elegido.",
+  "changelog": "Cierre Z: la cabecera indica el turno que cubre («Turno: desde las 09:55 hasta las 16:04»), en pantalla, PDF, Excel, WhatsApp, Telegram, email e impresión.",
   "releaseDate": "2026-12-08",
   "minNativeVersionCode": 1000
 }

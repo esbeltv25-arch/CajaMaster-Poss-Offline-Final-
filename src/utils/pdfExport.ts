@@ -3,7 +3,7 @@ import type { Sale, DailyClosing, BusinessInfo, ExchangeRates, Product, Movement
 import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
 import { sanitizeClosingData, auditReportData } from "./auditEngine";
-import { zCashRows, zSalesRows } from "./zReport";
+import { zCashRows, zSalesRows, zShiftText } from "./zReport";
 import { receiptHeaderLines } from "./receiptHeader";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { annulmentLine } from "./annulments";
@@ -383,6 +383,12 @@ export function buildZReportPdfPayload(
   if (biz.phone) doc.text(`Tel: ${cleanCorruptCharacters(biz.phone)}`, 240, y);
   if (biz.address) doc.text(`Dirección: ${cleanCorruptCharacters(biz.address)}`, 400, y);
   y += 18;
+  if (zShiftText(closing)) {
+    doc.setFont("helvetica", "bold");
+    doc.text(zShiftText(closing), 40, y - 4);
+    doc.setFont("helvetica", "normal");
+    y += 12;
+  }
 
   // SECTION 1: BALANCE DE CAJA Y VENTAS
   const section1H = 38 + 6 * 17 + 4;

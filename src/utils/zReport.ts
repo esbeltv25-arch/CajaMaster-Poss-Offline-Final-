@@ -14,6 +14,15 @@ export function zExpectedCash(c: DailyClosing): number {
   return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0) - (c.cashRefunds || 0));
 }
 
+/** «Turno: desde las 09:55 hasta las 16:04» (or «desde el inicio del día»), so each Z says what it covers. */
+export function zShiftText(c: Pick<DailyClosing, "periodStart" | "closedAt">): string {
+  if (!c.periodStart) return "";
+  const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const start = new Date(c.periodStart);
+  const fromMidnight = start.getHours() === 0 && start.getMinutes() === 0 && start.getSeconds() === 0;
+  return `Turno: ${fromMidnight ? "desde el inicio del día (00:00)" : `desde las ${hm(c.periodStart)}`} hasta las ${hm(c.closedAt)}`;
+}
+
 export type ZRow = { label: string; value: string; strong?: boolean };
 
 /** Sales of the shift (all payment methods). */

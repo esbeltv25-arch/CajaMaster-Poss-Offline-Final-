@@ -60,7 +60,7 @@ import { openTelegramShare, generateTelegramZReportText } from "../utils/telegra
 import { openWhatsAppUniversal, openTelegramUniversal, universalShare } from "../utils/universalShare";
 import { openExternalUrl } from "../utils/nativeBridge";
 import { performAutomaticClosingBackup } from "../utils/backupEngine";
-import { zCashRows, zSalesRows, zReportBodyLines } from "../utils/zReport";
+import { zCashRows, zSalesRows, zReportBodyLines, zShiftText } from "../utils/zReport";
 import { computeInventoryFlow, inventoryFlowTotals } from "../utils/inventoryFlow";
 import jsPDF from "jspdf";
 
@@ -78,6 +78,7 @@ export function generateZReportShareText(
     biz.phone ? `📞 Tel: ${biz.phone}` : "",
     biz.address ? `📍 Dirección: ${biz.address}` : "",
     `📅 Fecha: ${closing.date} • ⏰ Hora: ${timeStr}`,
+    zShiftText(closing) ? `🕘 ${zShiftText(closing)}` : "",
     `--------------------------------`,
     ...zReportBodyLines(closing, rates),
     `--------------------------------`,
@@ -371,6 +372,7 @@ export function CierreCajaScreen() {
       cashExpenses: drawerExpensesCUP || undefined,
       cashRefunds: drawerRefundsCUP || undefined,
       annulments: annulments.length ? annulments : undefined,
+      periodStart,
       transferSales: roundCurrency(transferSalesTotal),
       totalSales: roundCurrency(totalSalesAmount),
       totalTickets: todaySales.length,
@@ -1514,6 +1516,11 @@ function ZReportModal({
             <div className="text-[10px] text-slate-500 font-sans">
               Fecha: {closing.date} • Hora: {new Date(closing.closedAt).toLocaleTimeString("es-ES")}
             </div>
+            {zShiftText(closing) && (
+              <div className="text-[10.5px] text-slate-800 font-sans font-bold" id="z-shift">
+                {zShiftText(closing)}
+              </div>
+            )}
             {(closing.cashier || biz.owner) && (
               <div className="text-[10px] text-slate-500 font-sans">
                 Responsable: {closing.cashier || biz.owner}
