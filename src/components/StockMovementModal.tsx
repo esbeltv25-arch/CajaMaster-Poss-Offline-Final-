@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { currentUserName } from "../services/userSession";
 import type { Product, MovementType } from "../types";
 import { actions } from "../store";
@@ -63,7 +63,17 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
   const [customReason, setCustomReason] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [user, setUser] = useState<string>(() => currentUserName("Administrador"));
-  const [unitCost, setUnitCost] = useState<string>("");
+  // null = not touched yet (shows the product's current cost); "" = the user cleared the field
+  const [unitCost, setUnitCost] = useState<string | null>(null);
+
+  // Every time it opens: start clean on the product that was tapped (the component stays mounted)
+  useEffect(() => {
+    if (!isOpen) return;
+    setProductId((cur) => selectedProductId || cur || (products.length > 0 ? products[0].id : ""));
+    setUnitCost(null);
+    setQty("1");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, selectedProductId]);
 
   if (!isOpen) return null;
 
@@ -73,7 +83,7 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
     setProductId(id);
     const p = products.find((x) => x.id === id);
     if (p) {
-      setUnitCost(p.cost > 0 ? String(p.cost) : "");
+      setUnitCost(null);
     }
   };
 
@@ -87,7 +97,7 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
       : COMMON_REASONS.ADJUST;
 
   const numQty = parseFloat(qty) || 0;
-  const numCost = unitCost ? parseFloat(unitCost) : currentProduct?.cost || 0;
+  const numCost = unitCost ? parseFloat(unitCost) || 0 : currentProduct?.cost || 0;
 
   const prevStock = currentProduct?.stock || 0;
   let resultingStock = prevStock;
@@ -288,7 +298,7 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
                   type="number"
                   min="0"
                   step="0.01"
-                  value={unitCost || (currentProduct?.cost !== undefined ? currentProduct.cost : "")}
+                  value={unitCost ?? (currentProduct?.cost ? String(currentProduct.cost) : "")}
                   onChange={(e) => setUnitCost(e.target.value)}
                   placeholder={String(currentProduct?.cost || 0)}
                   className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-medium text-base focus:border-amber-400 focus:outline-hidden"
