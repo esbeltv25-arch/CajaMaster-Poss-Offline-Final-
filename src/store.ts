@@ -35,6 +35,7 @@ import { syncService } from "./services/multiDeviceSync";
 import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
 import { logAudit } from "./services/auditLog";
+import { saleCashPart, saleFromEarlierShift } from "./utils/annulments";
 
 
 export const BUSINESS_PROFILE_STORAGE_KEY = "cajamaster_business_profile_v1";
@@ -1384,16 +1385,23 @@ export const actions = {
    * Annuls a sale (it is never deleted): it stays as CANCELADO with who, when and why, the goods go
    * back to stock and the annulment is written to the audit log. Returns false if not possible.
    */
-  annulSale(saleId: string, reason: string, restock = true): boolean {
+  annulSale(saleId: string, reason: string, restock = true, refundCash = false): boolean {
     const sale = _state.sales.find((s) => s.id === saleId);
     if (!sale || sale.paymentStatus === "CANCELADO" || !reason.trim()) return false;
     const user = currentUserName("Administrador");
-    const annul = { annulledAt: Date.now(), annulledBy: user, annulReason: reason.trim().slice(0, 200) };
+    // Money back from the drawer only makes sense for a cash sale already counted in an earlier closing
+    const refund = refundCash && saleFromEarlierShift(sale, _state.closings) ? roundCurrency(saleCashPart(sale)) : 0;
+    const annul = {
+      annulledAt: Date.now(),
+      annulledBy: user,
+      annulReason: reason.trim().slice(0, 200),
+      ...(refund > 0 ? { refundedCash: refund } : {}),
+    };
     _state = {
       ..._state,
       sales: _state.sales.map((s) => (s.id === saleId ? { ...s, paymentStatus: "CANCELADO", estado_pago: "CANCELADO", ...annul } : s)),
     };
-    logAudit("venta_anulada", `Ticket #${sale.ticketNumber} · ${sale.total} CUP · motivo: ${annul.annulReason}${restock ? " · mercancía devuelta al inventario" : ""}`, user);
+    logAudit("venta_anulada", `Ticket #${sale.ticketNumber} · ${sale.total} CUP · motivo: ${annul.annulReason}${restock ? " · mercancía devuelta al inventario" : ""}${refund > 0 ? ` · devueltos ${refund} CUP de la caja` : ""}`, user);
     emit();
     if (restock) {
       for (const it of sale.items) {
@@ -1411,7 +1419,7 @@ export const actions = {
     return true;
   },
 
-  applyRemoteSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string }) {
+  applyRemoteSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
     if (!_state.sales.some((s) => s.id === saleId && s.paymentStatus !== "CANCELADO")) return;
     _state = {
       ..._state,

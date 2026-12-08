@@ -85,6 +85,8 @@ export type Sale = {
   annulledAt?: number;
   annulledBy?: string;
   annulReason?: string;
+  /** CUP given back to the customer from the drawer when annulling a sale of an earlier shift. */
+  refundedCash?: number;
 };
 
 export type MovementType =
@@ -137,6 +139,17 @@ export type CashCurrencyCount = {
   rate: number; // CUP por unidad usada para convertir (tasa media de las ventas del día)
 };
 
+export type ClosingAnnulment = {
+  ticketNumber: number;
+  saleTs: number;
+  total: number;
+  annulledAt: number;
+  annulledBy?: string;
+  reason?: string;
+  /** CUP given back from the drawer (only for sales of an earlier shift). */
+  refunded?: number;
+};
+
 export type DailyClosing = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -145,6 +158,10 @@ export type DailyClosing = {
   cashSales: number; // Ventas en efectivo
   /** Gastos pagados con dinero de la caja durante el turno (CUP) */
   cashExpenses?: number;
+  /** Dinero devuelto de la caja al anular ventas de turnos anteriores (CUP) */
+  cashRefunds?: number;
+  /** Ventas anuladas durante el turno (de este turno o de turnos anteriores) */
+  annulments?: ClosingAnnulment[];
   transferSales: number; // Ventas por transferencia
   totalSales: number;
   totalTickets: number;

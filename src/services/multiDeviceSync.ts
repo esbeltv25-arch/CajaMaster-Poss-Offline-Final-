@@ -1334,7 +1334,7 @@ class MultiDeviceSyncService {
     this.broadcastToAll({ type: "sync:event", event: "expense:delete", expenseId: id });
   }
 
-  public broadcastSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string }) {
+  public broadcastSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
     this.broadcastToAll({ type: "sync:event", event: "sale:annul", saleId, annul });
   }
 

@@ -40,6 +40,7 @@ export function auditCashClosing(
     cashDiscrepancy?: number;
     expectedCash?: number;
     cashExpenses?: number;
+    cashRefunds?: number;
     inventoryUnitsCounted?: number;
     inventoryTotalCost?: number;
     inventoryTotalValue?: number;
@@ -61,7 +62,8 @@ export function auditCashClosing(
 
   // 1. Expected Theoretical Cash Formula: [Efectivo Esperado] = [Fondo Inicial] + [Ventas en Efectivo] − [Gastos pagados de la caja]
   const cashExpenses = roundCurrency(Number(closing.cashExpenses) || 0);
-  const calculatedExpectedCash = roundCurrency(opening + cashSales - cashExpenses);
+  const cashRefunds = roundCurrency(Number(closing.cashRefunds) || 0);
+  const calculatedExpectedCash = roundCurrency(opening + cashSales - cashExpenses - cashRefunds);
   const declaredExpectedCash =
     closing.expectedCash !== undefined
       ? roundCurrency(Number(closing.expectedCash))
@@ -73,9 +75,7 @@ export function auditCashClosing(
       id: "check_expected_cash",
       category: "CASH_DRAWER",
       name: "Fórmula de Efectivo Esperado Teórico",
-      description: cashExpenses
-        ? "Verifica que Efectivo Esperado = Fondo Inicial + Ventas en Efectivo − Gastos pagados de la caja."
-        : "Verifica que Efectivo Esperado = Fondo Inicial + Ventas en Efectivo.",
+      description: `Verifica que Efectivo Esperado = Fondo Inicial + Ventas en Efectivo${cashExpenses ? " − Gastos pagados de la caja" : ""}${cashRefunds ? " − Devoluciones pagadas de la caja" : ""}.`,
       expectedValue: calculatedExpectedCash,
       actualValue: declaredExpectedCash,
       difference: expectedDiff,
@@ -279,6 +279,7 @@ export function sanitizeClosingData(
     totalTickets?: number;
     countedCash: number;
     cashExpenses?: number;
+    cashRefunds?: number;
   }
 ): DailyClosing {
   const openingCash = roundCurrency(Number(closing.openingCash) || 0);
@@ -287,7 +288,8 @@ export function sanitizeClosingData(
   const totalSales = roundCurrency(cashSales + transferSales);
 
   const cashExpenses = roundCurrency(Number(closing.cashExpenses) || 0);
-  const expectedCash = roundCurrency(openingCash + cashSales - cashExpenses);
+  const cashRefunds = roundCurrency(Number(closing.cashRefunds) || 0);
+  const expectedCash = roundCurrency(openingCash + cashSales - cashExpenses - cashRefunds);
   const countedCash = roundCurrency(Number(closing.countedCash) || 0);
   const cashDiscrepancy = roundCurrency(countedCash - expectedCash);
 
@@ -307,6 +309,8 @@ export function sanitizeClosingData(
     totalTickets,
     expectedCash,
     cashExpenses: cashExpenses || undefined,
+    cashRefunds: cashRefunds || undefined,
+    ...(closing.annulments?.length ? { annulments: closing.annulments } : {}),
     countedCash,
     cashDiscrepancy,
     inventoryUnitsCounted,

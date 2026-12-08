@@ -1,3 +1,4 @@
+import { saleCashPart, saleFromEarlierShift } from "../utils/annulments";
 import { useState, useMemo, useEffect, type SyntheticEvent } from "react";
 import { NumericInput } from "../components/NumericInput";
 import { motion, AnimatePresence } from "motion/react";
@@ -177,6 +178,9 @@ export function CajaScreen({
   const [annulTarget, setAnnulTarget] = useState<Sale | null>(null);
   const [annulReason, setAnnulReason] = useState("");
   const [annulRestock, setAnnulRestock] = useState(true);
+  const [annulRefund, setAnnulRefund] = useState(true);
+  // Cash part of the sale being annulled, only when it belongs to an earlier shift (else it simply drops out of the totals)
+  const annulRefundable = annulTarget && saleFromEarlierShift(annulTarget, state.closings) ? saleCashPart(annulTarget) : 0;
 
   // Categories list derived from state.categories and products
   const categories = useMemo(() => {
@@ -1270,6 +1274,17 @@ export function CajaScreen({
               <input type="checkbox" checked={annulRestock} onChange={(e) => setAnnulRestock(e.target.checked)} />
               Devolver los productos al inventario
             </label>
+            {annulRefundable > 0 && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-2 space-y-1">
+                <label className="flex items-center gap-2 text-xs font-bold">
+                  <input id="annul-refund" type="checkbox" checked={annulRefund} onChange={(e) => setAnnulRefund(e.target.checked)} />
+                  Devolví el dinero de la caja ({formatCurrency(annulRefundable, "CUP", state.rates)})
+                </label>
+                <p className="text-[10px] text-amber-800 leading-snug">
+                  Es una venta de un turno anterior: su dinero ya se contó en otro cierre. Si se lo devuelves al cliente ahora, el cierre de hoy lo resta de «Debe haber en la caja».
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => setAnnulTarget(null)} className="rounded-xl bg-slate-100 font-bold text-xs py-2.5">
                 Cancelar
@@ -1278,7 +1293,7 @@ export function CajaScreen({
                 id="annul-confirm"
                 disabled={annulReason.trim().length < 3}
                 onClick={() => {
-                  if (actions.annulSale(annulTarget.id, annulReason, annulRestock)) setAnnulTarget(null);
+                  if (actions.annulSale(annulTarget.id, annulReason, annulRestock, annulRefundable > 0 && annulRefund)) setAnnulTarget(null);
                 }}
                 className="rounded-xl bg-rose-600 text-white font-black text-xs py-2.5 disabled:opacity-40"
               >
@@ -1600,6 +1615,7 @@ export function CajaScreen({
                                   setAnnulTarget(sale);
                                   setAnnulReason("");
                                   setAnnulRestock(true);
+                                  setAnnulRefund(true);
                                 }}
                                 className="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-rose-600 font-extrabold text-[10px] cursor-pointer"
                               >
@@ -1611,7 +1627,7 @@ export function CajaScreen({
 
                         {status === "CANCELADO" && sale.annulledAt && (
                           <div className="text-[10px] text-rose-700 bg-rose-50 rounded-lg px-2 py-1">
-                            Anulada el {new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} por {sale.annulledBy || "—"} · Motivo: {sale.annulReason}
+                            Anulada el {new Date(sale.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} por {sale.annulledBy || "—"} · Motivo: {sale.annulReason}{sale.refundedCash ? ` · Devuelto de la caja: ${formatCurrency(sale.refundedCash, "CUP", state.rates)}` : ""}
                           </div>
                         )}
 

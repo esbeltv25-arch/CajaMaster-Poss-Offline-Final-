@@ -2,14 +2,16 @@
  * One single source for the money lines of the Informe Z, so the screen, WhatsApp, Telegram,
  * e-mail and PDF all show exactly the same figures in the same order:
  *
- *   Fondo inicial + Ventas en efectivo − Gastos pagados de la caja = Debe haber en la caja
+ *   Fondo inicial + Ventas en efectivo − Gastos pagados de la caja − Devoluciones pagadas de la caja
+ *   = Debe haber en la caja
  */
 import type { DailyClosing, ExchangeRates } from "../types";
 import { cashByCurrencyLines, formatCurrency, roundCurrency } from "./currency";
 import { inventoryFlowTextLines } from "./inventoryFlow";
+import { annulmentLine } from "./annulments";
 
 export function zExpectedCash(c: DailyClosing): number {
-  return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0));
+  return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0) - (c.cashRefunds || 0));
 }
 
 export type ZRow = { label: string; value: string; strong?: boolean };
@@ -33,6 +35,7 @@ export function zCashRows(c: DailyClosing, rates?: ExchangeRates): ZRow[] {
     { label: "+ Ventas en efectivo", value: f(c.cashSales) },
   ];
   if (c.cashExpenses) rows.push({ label: "- Gastos pagados de la caja", value: f(c.cashExpenses) });
+  if (c.cashRefunds) rows.push({ label: "- Devoluciones pagadas de la caja", value: f(c.cashRefunds) });
   rows.push({ label: "= Debe haber en la caja", value: f(zExpectedCash(c)), strong: true });
   rows.push({ label: `Contado${c.cashByCurrency?.length ? " (equiv. CUP)" : ""}`, value: f(c.countedCash) });
   rows.push({ label: "Diferencia", value: zDiscrepancyText(c, rates), strong: true });
@@ -60,6 +63,11 @@ export function zReportBodyLines(c: DailyClosing, rates?: ExchangeRates, sep = "
       lines.push(sep, `💵 *BILLETES CONTADOS (CUP):*`);
       bills.forEach((b) => lines.push(`• ${b.count} × ${b.value.toLocaleString("es-ES")} = ${formatCurrency(b.count * b.value, "CUP", rates)}`));
     }
+  }
+
+  if (c.annulments?.length) {
+    lines.push(sep, `🚫 *VENTAS ANULADAS EN EL TURNO (${c.annulments.length}):*`);
+    c.annulments.forEach((a) => lines.push(`• ${annulmentLine(a, (n) => formatCurrency(n, "CUP", rates))}`));
   }
 
   const flow = inventoryFlowTextLines(c.inventoryFlow);
