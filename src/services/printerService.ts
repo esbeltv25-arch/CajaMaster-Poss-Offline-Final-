@@ -832,7 +832,7 @@ export function buildZReportText(
   }
   lines.push(divider("-", cols));
 
-  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales);
+  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales - (closing.cashExpenses || 0) - (closing.cashRefunds || 0));
 
   lines.push(padLine("FONDO APERTURA:", formatCurrency(closing.openingCash, "CUP", rates), cols));
   lines.push(padLine("VENTAS EFECTIVO:", formatCurrency(closing.cashSales, "CUP", rates), cols));
@@ -846,6 +846,7 @@ export function buildZReportText(
   lines.push(padLine("FONDO INICIAL:", formatCurrency(closing.openingCash, "CUP", rates), cols));
   lines.push(padLine("+ VENTAS EFECTIVO:", formatCurrency(closing.cashSales, "CUP", rates), cols));
   if (closing.cashExpenses) lines.push(padLine("- GASTOS DE CAJA:", formatCurrency(closing.cashExpenses, "CUP", rates), cols));
+  if (closing.cashRefunds) lines.push(padLine("- DEVOLUCIONES:", formatCurrency(closing.cashRefunds, "CUP", rates), cols));
   lines.push(padLine("= DEBE HABER:", formatCurrency(expectedCash, "CUP", rates), cols));
   lines.push(padLine("EFECTIVO CONTADO:", formatCurrency(closing.countedCash, "CUP", rates), cols));
   const diff = closing.cashDiscrepancy;
@@ -879,6 +880,17 @@ export function buildZReportText(
   }
 
   lines.push(divider("-", cols));
+  if (closing.annulments?.length) {
+    lines.push(centerText(`VENTAS ANULADAS (${closing.annulments.length})`, cols));
+    closing.annulments.forEach((a) => {
+      lines.push(padLine(`Ticket #${a.ticketNumber}`, formatCurrency(a.total, "CUP", rates), cols));
+      const who = `${new Date(a.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}${a.annulledBy ? " " + a.annulledBy : ""}`;
+      lines.push(`  ${who}`.slice(0, cols));
+      if (a.reason) lines.push(`  ${a.reason}`.slice(0, cols));
+      if (a.refunded) lines.push(padLine("  DEVUELTO CAJA:", formatCurrency(a.refunded, "CUP", rates), cols));
+    });
+    lines.push(divider("-", cols));
+  }
   const flowMoved = (closing.inventoryFlow || []).filter((r) => r.moved);
   if (flowMoved.length) {
     const q = (n: number) => String(+n.toFixed(3));

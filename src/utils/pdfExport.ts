@@ -6,6 +6,7 @@ import { sanitizeClosingData, auditReportData } from "./auditEngine";
 import { zCashRows, zSalesRows } from "./zReport";
 import { receiptHeaderLines } from "./receiptHeader";
 import { inventoryFlowTotals } from "./inventoryFlow";
+import { annulmentLine } from "./annulments";
 
 const col2LeftHeader = (pageWidth: number) => pageWidth / 2 + 6;
 import {
@@ -473,6 +474,27 @@ export function buildZReportPdfPayload(
       y = 40;
     }
   };
+
+  // Sales annulled during the shift (who, when, why, and money given back from the drawer)
+  if (closing.annulments && closing.annulments.length > 0) {
+    ensureSpace(40);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`VENTAS ANULADAS EN EL TURNO (${closing.annulments.length})`, 40, y);
+    y += 13;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(159, 18, 57);
+    for (const a of closing.annulments) {
+      const lines = doc.splitTextToSize("- " + annulmentLine(a, (n) => formatCurrency(n, "CUP", rates)), 515) as string[];
+      ensureSpace(lines.length * 10 + 4);
+      doc.text(lines, 40, y);
+      y += lines.length * 10 + 2;
+    }
+    doc.setTextColor(15, 23, 42);
+    y += 10;
+  }
 
   // SECTION 3: movement of the inventory during the shift
   const flowRows = (closing.inventoryFlow || []).filter((r) => r.moved);

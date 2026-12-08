@@ -28,6 +28,7 @@ import { formatCurrency, roundCurrency } from "../utils/currency";
 import { useUserSession, getSession, endShift } from "../services/userSession";
 
 /** Cash portion of a sale. Same rule as the IPVE report (Reportes.tsx). */
+import { annulmentLine, annulmentsRefundTotal, shiftAnnulments } from "../utils/annulments";
 function mixedCashPart(s: { paymentMethod: string; total: number; cashPaid?: number }): number {
   const total = Number(s.total) || 0;
   if (s.paymentMethod !== "mixed") return total;
@@ -206,7 +207,10 @@ export function CierreCajaScreen() {
       ),
     [state.expenses, lastClosingToday]
   );
-  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal - drawerExpensesCUP);
+  // Sales annulled during this shift; refunds of sales of earlier shifts come out of the drawer
+  const annulments = useMemo(() => shiftAnnulments(state.sales, periodStart), [state.sales, periodStart]);
+  const drawerRefundsCUP = annulmentsRefundTotal(annulments);
+  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal - drawerExpensesCUP - drawerRefundsCUP);
 
   // ---- Cash by currency: sales charged in USD/EUR/MLC leave that currency in the drawer
   const foreignCash = useMemo(() => {
@@ -298,6 +302,7 @@ export function CierreCajaScreen() {
         openingCash,
         cashSales: cashSalesTotal,
         cashExpenses: drawerExpensesCUP || undefined,
+        cashRefunds: drawerRefundsCUP || undefined,
         transferSales: transferSalesTotal,
         totalSales: totalSalesAmount,
         totalTickets: todaySales.length,
@@ -364,6 +369,8 @@ export function CierreCajaScreen() {
       openingCash: roundCurrency(openingCash),
       cashSales: roundCurrency(cashSalesTotal),
       cashExpenses: drawerExpensesCUP || undefined,
+      cashRefunds: drawerRefundsCUP || undefined,
+      annulments: annulments.length ? annulments : undefined,
       transferSales: roundCurrency(transferSalesTotal),
       totalSales: roundCurrency(totalSalesAmount),
       totalTickets: todaySales.length,
@@ -555,6 +562,18 @@ export function CierreCajaScreen() {
             </div>
           </div>
         </div>
+
+        {annulments.length > 0 && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 space-y-1" id="cierre-annulments">
+            <div className="text-xs font-black text-rose-800 uppercase">Ventas anuladas en el turno ({annulments.length})</div>
+            {annulments.map((a) => (
+              <div key={`${a.ticketNumber}-${a.annulledAt}`} className="text-[11px] text-rose-900 leading-snug">
+                • {annulmentLine(a, (n) => formatCurrency(n, "CUP", state.rates))}
+              </div>
+            ))}
+            <div className="text-[10px] text-rose-700">Las anuladas no cuentan como vendidas. Solo el dinero devuelto de ventas de turnos anteriores se resta de la caja.</div>
+          </div>
+        )}
 
         {/* Expenses and RIG (Registro de Ingresos y Gastos) */}
         {(() => {
@@ -819,7 +838,7 @@ export function CierreCajaScreen() {
           <div className="p-4 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
               <div className="text-xs text-slate-500 font-bold">
-                {drawerExpensesCUP > 0 ? "Efectivo Teórico Esperado (Fondo + Ventas − Gastos de la caja):" : "Efectivo Teórico Esperado (Fondo + Ventas):"}
+                {`Efectivo Teórico Esperado (Fondo + Ventas${drawerExpensesCUP > 0 ? " − Gastos de la caja" : ""}${drawerRefundsCUP > 0 ? " − Devoluciones" : ""}):`}
               </div>
               <div className="text-base font-extrabold text-slate-900" id="expected-cash-in-drawer">
                 {formatCurrency(expectedCashInDrawer, "CUP", state.rates)}
@@ -827,6 +846,11 @@ export function CierreCajaScreen() {
               {drawerExpensesCUP > 0 && (
                 <div className="text-[11px] text-rose-700 font-bold" id="drawer-expenses-note">
                   − {formatCurrency(drawerExpensesCUP, "CUP", state.rates)} en gastos pagados con dinero de la caja
+                </div>
+              )}
+              {drawerRefundsCUP > 0 && (
+                <div className="text-[11px] text-rose-700 font-bold" id="drawer-refunds-note">
+                  − {formatCurrency(drawerRefundsCUP, "CUP", state.rates)} devueltos de la caja por ventas anuladas de turnos anteriores
                 </div>
               )}
               {hasForeignCash && (
@@ -1586,6 +1610,17 @@ function ZReportModal({
               </div>
             )}
           </div>
+
+          {closing.annulments && closing.annulments.length > 0 && (
+            <div className="space-y-1 border-b border-dashed border-slate-300 pb-3 text-xs" id="z-annulments">
+              <div className="font-bold text-slate-800 mb-1">VENTAS ANULADAS EN EL TURNO ({closing.annulments.length}):</div>
+              {closing.annulments.map((a) => (
+                <div key={`${a.ticketNumber}-${a.annulledAt}`} className="text-[10.5px] text-rose-800 font-sans leading-snug">
+                  • {annulmentLine(a, (v) => formatCurrency(v, "CUP", state.rates))}
+                </div>
+              ))}
+            </div>
+          )}
 
           {closing.inventoryFlow && closing.inventoryFlow.length > 0 && (() => {
             const flow = closing.inventoryFlow!;

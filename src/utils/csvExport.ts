@@ -716,7 +716,8 @@ export function exportDailyClosingToCsv(
     [escapeCsv("Total de Ventas de la Jornada"), escapeCsv(closing.totalSales.toFixed(2))].join(","),
     [escapeCsv("Tickets / Facturas Emitidos"), escapeCsv(closing.totalTickets)].join(","),
     ...(closing.cashExpenses ? [[escapeCsv("Gastos pagados con dinero de la caja (-)"), escapeCsv(closing.cashExpenses.toFixed(2))].join(",")] : []),
-    [escapeCsv("Debe haber en la caja (Fondo + Efectivo - Gastos)"), escapeCsv((closing.expectedCash ?? (closing.openingCash + closing.cashSales - (closing.cashExpenses || 0))).toFixed(2))].join(","),
+    ...(closing.cashRefunds ? [[escapeCsv("Devoluciones pagadas con dinero de la caja (-)"), escapeCsv(closing.cashRefunds.toFixed(2))].join(",")] : []),
+    [escapeCsv("Debe haber en la caja (Fondo + Efectivo - Gastos - Devoluciones)"), escapeCsv((closing.expectedCash ?? (closing.openingCash + closing.cashSales - (closing.cashExpenses || 0) - (closing.cashRefunds || 0))).toFixed(2))].join(","),
     [escapeCsv("Efectivo Contado (Físico)"), escapeCsv(closing.countedCash.toFixed(2))].join(","),
     [escapeCsv("Descuadre / Diferencia en Caja"), escapeCsv(closing.cashDiscrepancy.toFixed(2))].join(","),
     [escapeCsv("Estado del Arqueo"), escapeCsv(statusText)].join(","),
@@ -774,6 +775,18 @@ export function exportDailyClosingToCsv(
     );
   } else {
     sections.push([escapeCsv("Sin desglose físico registrado")].join(","));
+  }
+
+  if (closing.annulments && closing.annulments.length > 0) {
+    sections.push("");
+    sections.push([escapeCsv("VENTAS ANULADAS EN EL TURNO")].join(","));
+    sections.push(["Ticket", "Fecha de la venta", "Importe (CUP)", "Anulada el", "Anulada por", "Motivo", "Devuelto de la caja (CUP)"].map(escapeCsv).join(","));
+    for (const a of closing.annulments) {
+      const d = (ts: number) => new Date(ts).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+      sections.push(
+        [String(a.ticketNumber), d(a.saleTs), a.total.toFixed(2), d(a.annulledAt), a.annulledBy || "", a.reason || "", (a.refunded || 0).toFixed(2)].map(escapeCsv).join(",")
+      );
+    }
   }
 
   if (closing.inventoryFlow && closing.inventoryFlow.length > 0) {
