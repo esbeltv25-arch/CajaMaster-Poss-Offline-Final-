@@ -1,9 +1,9 @@
 {
-  "version": "1.6.15",
-  "versionCode": 1423,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.15.zip",
+  "version": "1.6.16",
+  "versionCode": 1424,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.16.zip",
   "mandatory": false,
-  "changelog": "Cierre Z: la cabecera indica el turno que cubre («Turno: desde las 09:55 hasta las 16:04»), en pantalla, PDF, Excel, WhatsApp, Telegram, email e impresión.",
+  "changelog": "Manual: nuevas secciones con fotos sobre mermas, roturas y consumo interno, y sobre devoluciones de clientes (cuándo anular la venta y cuándo hacer una entrada); la anulación muestra cómo queda en el cierre Z.",
   "releaseDate": "2026-12-08",
   "minNativeVersionCode": 1000
 }

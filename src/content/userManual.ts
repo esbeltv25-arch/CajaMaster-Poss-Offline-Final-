@@ -199,6 +199,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "El cierre Z muestra el apartado «Ventas anuladas en el turno» (ticket, importe, quién, cuándo y motivo).",
           "El dinero devuelto de ventas de turnos anteriores se resta de «Debe haber en la caja» como «Devoluciones pagadas de la caja». Si la venta es del mismo turno no hace falta: ya no se suma.",
         ],
+        images: [
+          { file: "anular-devolucion.jpg", caption: "Anular una venta de un turno anterior: motivo, «Devolver los productos al inventario» y «Devolví el dinero de la caja»." },
+          { file: "z-devoluciones.jpg", caption: "Cierre Z: «− Devoluciones pagadas de la caja» en la cuenta de la caja y el apartado «Ventas anuladas en el turno»." },
+        ],
       },
     ],
   },
@@ -284,6 +288,39 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Toca «Confirmar Movimiento».",
         ],
         tips: ["Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK."],
+      },
+      {
+        title: "Mermas, roturas y consumo interno",
+        isNew: true,
+        images: [
+          { file: "merma.jpg", caption: "Merma: tipo «Salida / Merma (−)», producto, cantidad y motivo «Rotura / Deterioro». Abajo se ve cómo quedará la existencia (36 → 34)." },
+          { file: "z-mermas.jpg", caption: "En el cierre Z, la columna «Merma» muestra lo perdido en el turno (Refresco Cola −2)." },
+        ],
+        intro: "Una merma es mercancía que sale del inventario sin venderse: se rompe, se vence, se la toma el personal o desaparece. Registrarla mantiene las existencias reales y explica las diferencias en el IPV.",
+        steps: [
+          "En «STOCK», toca «Movimiento» en el producto.",
+          "Elige el tipo «Salida / Merma (−)».",
+          "Escribe la cantidad perdida (el costo se rellena solo).",
+          "Elige el motivo y toca «Confirmar Movimiento».",
+        ],
+        bullets: [
+          "Motivos ya preparados: «Producto vencido o caducado», «Rotura / Deterioro en almacén o tienda», «Consumo interno / Degustación del personal» y «Pérdida / Extravío no justificado». También puedes escribir el tuyo.",
+          "Resta la existencia y queda en el Kardex con fecha, cantidad, costo, motivo y responsable.",
+          "Aparece en el cierre Z (columna «Merma» del movimiento del inventario), en el IPVE del período valorada al costo, y en el registro de auditoría.",
+          "No mueve dinero de la caja: es una pérdida de mercancía, no de efectivo.",
+        ],
+        tips: ["Anota las mermas el mismo día: así el conteo del cierre cuadra y sabes cuánto pierdes cada mes por roturas o vencimientos."],
+      },
+      {
+        title: "Devoluciones de clientes: ¿anular la venta o hacer una entrada?",
+        isNew: true,
+        intro: "Depende de si la venta está registrada en la app.",
+        bullets: [
+          "Hay ticket de la venta: ANULA la venta desde el historial de tickets (🧾) en CAJA (ver «Anular una venta» en el capítulo de ventas). Así deja de contar como venta, los productos vuelven al inventario y, si devuelves el dinero de una venta de otro turno, el cierre lo resta de la caja.",
+          "No hay ticket (la mercancía vuelve sin una venta registrada): en STOCK → «Movimiento» → «Entrada (+)» con el motivo «Devolución de cliente». Solo suma existencias; no toca ventas ni caja.",
+          "Si el producto devuelto viene roto y no se puede vender: anula la venta (o haz la entrada) y después registra una merma con el motivo «Rotura / Deterioro».",
+        ],
+        warning: "No uses «Entrada» para una venta que tiene ticket: la venta seguiría contando y el cierre no cuadraría.",
       },
       {
         title: "Alertas de stock bajo",
