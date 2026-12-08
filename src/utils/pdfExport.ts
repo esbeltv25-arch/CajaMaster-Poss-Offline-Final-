@@ -481,6 +481,96 @@ export function buildZReportPdfPayload(
     }
   };
 
+  // Detail of the physical count, right under section 2, with cost and sale value per line so
+  // both valuations can be checked from the document itself (the totals row must match section 2)
+  if (closing.counts && closing.counts.length > 0) {
+    ensureSpace(60);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Detalle del conteo físico:", 40, y);
+    y += 8;
+
+    const X = { name: 44, um: 186, sys: 240, phys: 272, dif: 302, cost: 365, costT: 435, price: 495, saleT: pageWidth - 44 };
+    const header = () => {
+      doc.setFillColor(15, 23, 42);
+      doc.rect(36, y, pageWidth - 72, 18, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.8);
+      doc.text("PRODUCTO", X.name, y + 12);
+      doc.text("U/M", X.um, y + 12, { align: "center" });
+      doc.text("SISTEMA", X.sys, y + 12, { align: "right" });
+      doc.text("FÍSICO", X.phys, y + 12, { align: "right" });
+      doc.text("DIF.", X.dif, y + 12, { align: "right" });
+      doc.text("COSTO U.", X.cost, y + 12, { align: "right" });
+      doc.text("COSTO TOTAL", X.costT, y + 12, { align: "right" });
+      doc.text("PRECIO U.", X.price, y + 12, { align: "right" });
+      doc.text("VALOR VENTA", X.saleT, y + 12, { align: "right" });
+      y += 18;
+    };
+    header();
+    const money = (n: number) => formatCurrency(n, "CUP", rates).replace(/^CUP\s*/, "");
+    let tUnits = 0;
+    let tCost = 0;
+    let tSale = 0;
+    closing.counts.forEach((item, idx) => {
+      if (y + 14 > 806) {
+        doc.addPage();
+        y = 40;
+        header();
+      }
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(36, y, pageWidth - 72, 14, "F");
+      }
+      const costLine = roundCurrency(item.physicalStock * (item.cost || 0));
+      const saleLine = roundCurrency(item.physicalStock * (item.price || 0));
+      tUnits += item.physicalStock;
+      tCost += costLine;
+      tSale += saleLine;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(15, 23, 42);
+      const name = cleanCorruptCharacters(item.name);
+      doc.text(name.length > 30 ? name.substring(0, 28) + "..." : name, X.name, y + 10);
+      doc.text(item.unit || "u", X.um, y + 10, { align: "center" });
+      doc.text(formatQuantity(item.systemStock), X.sys, y + 10, { align: "right" });
+      doc.text(formatQuantity(item.physicalStock), X.phys, y + 10, { align: "right" });
+      if (item.discrepancy !== 0) {
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(item.discrepancy > 0 ? 16 : 225, item.discrepancy > 0 ? 185 : 29, item.discrepancy > 0 ? 129 : 72);
+        doc.text(item.discrepancy > 0 ? `+${formatQuantity(item.discrepancy)}` : formatQuantity(item.discrepancy), X.dif, y + 10, { align: "right" });
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(15, 23, 42);
+      } else {
+        doc.text("0", X.dif, y + 10, { align: "right" });
+      }
+      if (!item.cost) doc.setTextColor(180, 83, 9); // no cost registered: amber, like the IPV warning
+      doc.text(money(item.cost || 0), X.cost, y + 10, { align: "right" });
+      doc.text(money(costLine), X.costT, y + 10, { align: "right" });
+      doc.setTextColor(15, 23, 42);
+      doc.text(money(item.price || 0), X.price, y + 10, { align: "right" });
+      doc.text(money(saleLine), X.saleT, y + 10, { align: "right" });
+      y += 14;
+    });
+    ensureSpace(18);
+    doc.setDrawColor(15, 23, 42);
+    doc.line(36, y, pageWidth - 36, y);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.4);
+    doc.text("TOTAL", X.name, y + 11);
+    doc.text(formatQuantity(roundCurrency(tUnits)), X.phys, y + 11, { align: "right" });
+    doc.text(money(roundCurrency(tCost)), X.costT, y + 11, { align: "right" });
+    doc.text(money(roundCurrency(tSale)), X.saleT, y + 11, { align: "right" });
+    y += 16;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.8);
+    doc.setTextColor(100, 116, 139);
+    doc.text("Importes en CUP. Costo total = físico x costo unitario; valor venta = físico x precio. Los totales coinciden con la sección 2.", 40, y + 6);
+    y += 26;
+  }
+
   // Sales annulled during the shift (who, when, why, and money given back from the drawer)
   if (closing.annulments && closing.annulments.length > 0) {
     ensureSpace(40);
@@ -548,7 +638,8 @@ export function buildZReportPdfPayload(
           (r.contado !== undefined && r.contado !== r.final ? `  (contado ${q(r.contado)})` : ""),
         v: [q(r.inicial), r.entradas ? "+" + q(r.entradas) : "-", r.vendido ? "-" + q(r.vendido) : "-", r.mermas ? "-" + q(r.mermas) : "-", r.ajustes ? (r.ajustes > 0 ? "+" : "") + q(r.ajustes) : "-", `${q(r.final)} ${r.unit}`],
       }));
-      lines.push({ name: "TOTAL", v: [q(t.inicial), "+" + q(t.entradas), "-" + q(t.vendido), "-" + q(t.mermas), (t.ajustes > 0 ? "+" : "") + q(t.ajustes), q(t.final)], bold: true });
+      const sg = (n: number, sign: string) => (n ? sign + q(n) : "0");
+      lines.push({ name: "TOTAL", v: [q(t.inicial), sg(t.entradas, "+"), sg(t.vendido, "-"), sg(t.mermas, "-"), t.ajustes ? (t.ajustes > 0 ? "+" : "") + q(t.ajustes) : "0", q(t.final)], bold: true });
       lines.forEach((ln, idx) => {
         if (y + 14 > 806) {
           doc.addPage();
@@ -568,71 +659,6 @@ export function buildZReportPdfPayload(
       });
     }
     y += 12;
-  }
-
-  // Detailed count table if counts exist
-  if (closing.counts && closing.counts.length > 0) {
-    ensureSpace(60);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(15, 23, 42);
-    doc.text("Detalle de Existencias Verificadas:", 40, y);
-    y += 12;
-
-    // Table Header
-    doc.setFillColor(15, 23, 42);
-    doc.rect(36, y, pageWidth - 72, 18, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(7.5);
-    doc.text("PRODUCTO", 44, y + 12);
-    doc.text("U/M", 240, y + 12, { align: "center" });
-    doc.text("SISTEMA", 310, y + 12, { align: "right" });
-    doc.text("FÍSICO", 380, y + 12, { align: "right" });
-    doc.text("DIF.", 450, y + 12, { align: "right" });
-    doc.text("PRECIO CUP", pageWidth - 44, y + 12, { align: "right" });
-    y += 18;
-
-    // Rows (render up to max 12 items to stay within 1 clean page)
-    const itemsToRender = closing.counts.slice(0, 14);
-    itemsToRender.forEach((item, idx) => {
-      if (y + 14 > 806) {
-        doc.addPage();
-        y = 40;
-      }
-      if (idx % 2 === 1) {
-        doc.setFillColor(248, 250, 252);
-        doc.rect(36, y, pageWidth - 72, 14, "F");
-      }
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(15, 23, 42);
-      
-      const pName = item.name.length > 32 ? item.name.substring(0, 30) + "..." : item.name;
-      doc.text(pName, 44, y + 10);
-      doc.text(item.unit || "u", 240, y + 10, { align: "center" });
-      doc.text(String(item.systemStock), 310, y + 10, { align: "right" });
-      doc.text(String(item.physicalStock), 380, y + 10, { align: "right" });
-
-      if (item.discrepancy !== 0) {
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(item.discrepancy > 0 ? 16 : 225, item.discrepancy > 0 ? 185 : 29, item.discrepancy > 0 ? 129 : 72);
-        doc.text(item.discrepancy > 0 ? `+${item.discrepancy}` : String(item.discrepancy), 450, y + 10, { align: "right" });
-      } else {
-        doc.text("0", 450, y + 10, { align: "right" });
-      }
-
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(15, 23, 42);
-      doc.text(formatCurrency(item.price, "CUP", rates), pageWidth - 44, y + 10, { align: "right" });
-      y += 14;
-    });
-
-    if (closing.counts.length > 14) {
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`... y ${closing.counts.length - 14} líneas adicionales de productos registradas.`, 44, y + 10);
-      y += 14;
-    }
   }
 
   if (closing.notes) {
