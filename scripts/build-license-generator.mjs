@@ -139,9 +139,9 @@ const html = `<!doctype html>
     <div id="plan-chosen" class="muted">Elige un plan.</div>
     <div class="grid">
       <div id="until-wrap" hidden><label for="until">Fecha de caducidad</label><input type="date" id="until" /></div>
-      <div id="quota-wrap" hidden><label for="quota">Consultas de IA al mes (0 = sin límite)</label><input type="number" id="quota" min="0" max="65535" value="300" /></div>
+      <div id="quota-wrap" hidden><label for="quota">Consultas de IA al mes (0 = sin límite)</label><input type="number" id="quota" min="0" max="65535" value="300" autocomplete="off" /></div>
     </div>
-    <label for="client">Cliente (opcional, solo para tu registro)</label><input id="client" placeholder="Nombre del negocio" />
+    <label for="client">Cliente (opcional, solo para tu registro)</label><input id="client" name="cm-registro-nota" placeholder="Nombre del negocio" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore />
     <div class="row"><button class="primary" id="gen">Generar licencia</button></div>
     <div id="result" hidden style="margin-top:14px">
       <div id="lic-plan"></div>
