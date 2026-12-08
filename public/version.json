@@ -1,9 +1,9 @@
 {
-  "version": "1.6.16",
-  "versionCode": 1424,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.16.zip",
+  "version": "1.6.17",
+  "versionCode": 1425,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.17.zip",
   "mandatory": false,
-  "changelog": "Manual: nuevas secciones con fotos sobre mermas, roturas y consumo interno, y sobre devoluciones de clientes (cuándo anular la venta y cuándo hacer una entrada); la anulación muestra cómo queda en el cierre Z.",
+  "changelog": "PDF del cierre Z: el detalle del conteo físico va justo debajo del balance de inventario y muestra costo unitario, costo total, precio y valor de venta por producto, con una fila de totales que coincide con la valoración.",
   "releaseDate": "2026-12-08",
   "minNativeVersionCode": 1000
 }
