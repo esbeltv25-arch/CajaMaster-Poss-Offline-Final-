@@ -6,7 +6,7 @@
 
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
 import { formatCurrency } from "./currency";
-import { zReportBodyLines } from "./zReport";
+import { zReportBodyLines, zShiftText } from "./zReport";
 import { receiptHeaderText } from "./receiptHeader";
 import { openTelegramWithText } from "./nativeBridge";
 
@@ -156,6 +156,7 @@ export function generateTelegramZReportText(
     `🏢 *${biz.name || "CajaMaster POS"}*`,
     `📅 *Fecha:* ${dateStr} • *Hora:* ${timeStr}`,
   ];
+  if (zShiftText(closing)) lines.push(`🕘 *${zShiftText(closing)}*`);
 
   if (closing.cashier || biz.owner) {
     lines.push(`👤 *Responsable:* ${closing.cashier || biz.owner}`);

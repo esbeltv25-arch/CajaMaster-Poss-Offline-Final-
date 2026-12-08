@@ -311,6 +311,7 @@ export function sanitizeClosingData(
     cashExpenses: cashExpenses || undefined,
     cashRefunds: cashRefunds || undefined,
     ...(closing.annulments?.length ? { annulments: closing.annulments } : {}),
+    ...(closing.periodStart ? { periodStart: closing.periodStart } : {}),
     countedCash,
     cashDiscrepancy,
     inventoryUnitsCounted,

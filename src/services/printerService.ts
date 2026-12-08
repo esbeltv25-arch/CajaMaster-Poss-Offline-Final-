@@ -827,6 +827,10 @@ export function buildZReportText(
   lines.push(divider("=", cols));
   lines.push(padLine("FECHA:", closing.date, cols));
   lines.push(padLine("HORA CIERRE:", new Date(closing.closedAt).toLocaleTimeString("es-ES"), cols));
+  if (closing.periodStart) {
+    const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    lines.push(padLine("TURNO:", `${hm(closing.periodStart)} - ${hm(closing.closedAt)}`, cols));
+  }
   if (closing.cashier || biz.owner) {
     lines.push(padLine("RESPONSABLE:", closing.cashier || biz.owner || "", cols));
   }
