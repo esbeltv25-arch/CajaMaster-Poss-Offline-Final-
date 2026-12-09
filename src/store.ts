@@ -667,7 +667,10 @@ function mergeExpenses(local: Expense[] = [], remote: Expense[] = []): Expense[]
   for (const e of local) map.set(e.id, e);
   for (const e of remote) {
     const cur = map.get(e.id);
-    if (!cur || (e.updatedAt || e.createdAt) >= (cur.updatedAt || cur.createdAt)) map.set(e.id, e);
+    if (!cur || (e.updatedAt || e.createdAt) >= (cur.updatedAt || cur.createdAt)) {
+      // The receipt photo stays on the device that took it (it is not synced): keep the local one
+      map.set(e.id, cur?.receiptImage && !e.receiptImage ? { ...e, receiptImage: cur.receiptImage } : e);
+    }
   }
   return [...map.values()].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
 }
@@ -1817,7 +1820,9 @@ export const actions = {
       amount: updates.amount !== undefined ? roundCurrency(Math.max(0, Number(updates.amount) || 0)) : cur.amount,
       updatedAt: Date.now(),
     };
-    _state = { ..._state, expenses: mergeExpenses(_state.expenses, [next]) };
+    if (!next.receiptImage) delete next.receiptImage;
+    // Replaced directly (not merged): merging would keep a receipt photo that the user removed
+    _state = { ..._state, expenses: (_state.expenses || []).map((e) => (e.id === id ? next : e)) };
     emit();
     syncService.broadcastExpense(next);
   },

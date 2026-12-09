@@ -1327,7 +1327,9 @@ class MultiDeviceSyncService {
 
   public broadcastExpense(expense: Expense) {
     // Sent as «sync:event»: the relays (Node server and the APK's built-in one) already forward that type
-    this.broadcastToAll({ type: "sync:event", event: "expense:upsert", expense });
+    // The receipt photo is not sent: it stays on this device (and in its backups)
+    const { receiptImage: _photo, ...lean } = expense;
+    this.broadcastToAll({ type: "sync:event", event: "expense:upsert", expense: lean });
   }
 
   public broadcastExpenseDelete(id: string) {
@@ -1356,7 +1358,7 @@ class MultiDeviceSyncService {
         deliveries: state.deliveries,
         drivers: state.drivers,
         deliveryAgencies: state.deliveryAgencies,
-        expenses: state.expenses,
+        expenses: (state.expenses || []).map(({ receiptImage: _photo, ...e }) => e),
         rigSettings: state.rigSettings,
       },
     });

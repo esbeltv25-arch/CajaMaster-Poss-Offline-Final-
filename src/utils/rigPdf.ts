@@ -13,7 +13,7 @@ const money = (v: number) => {
 /** PDF of the Registro de Ingresos y Gastos for one month. */
 export async function generateRigPdf(
   rig: RigMonth,
-  opts: { businessName: string; taxpayerName?: string; taxpayerId?: string; preferShare?: boolean }
+  opts: { businessName: string; taxpayerName?: string; taxpayerId?: string; preferShare?: boolean; includeReceipts?: boolean }
 ): Promise<boolean> {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210, H = 297, M = 12, CW = W - M * 2;
@@ -218,6 +218,69 @@ export async function generateRigPdf(
       y + 2
     );
     doc.setTextColor(30, 30, 30);
+  }
+
+  // Annex: receipt photos (optional, chosen when exporting)
+  const withPhoto = opts.includeReceipts ? rig.expenses.filter((e) => typeof e.receiptImage === "string" && e.receiptImage.startsWith("data:image")) : [];
+  if (withPhoto.length) {
+    doc.addPage();
+    header(false);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(pdfText(`ANEXO · COMPROBANTES DE GASTOS (${rig.label})`), M, y);
+    y += 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(110, 110, 110);
+    doc.text(pdfText(`${withPhoto.length} foto${withPhoto.length === 1 ? "" : "s"} de facturas o comprobantes guardadas en la app.`), M, y + 1.5);
+    doc.setTextColor(30, 30, 30);
+    y += 7;
+    // 2 columns x 2 rows per page
+    const gap = 6;
+    const cellW = (CW - gap) / 2;
+    const capH = 9;
+    let pageTop = y;
+    let cellH = (H - 18 - pageTop - gap) / 2;
+    let slot = 0;
+    for (const e of withPhoto) {
+      if (slot === 4) {
+        doc.addPage();
+        header(false);
+        pageTop = y;
+        cellH = (H - 18 - pageTop - gap) / 2;
+        slot = 0;
+      }
+      const x = M + (slot % 2) * (cellW + gap);
+      const yy = pageTop + Math.floor(slot / 2) * (cellH + gap);
+      // Caption: date · supplier · amount
+      const [yy4, mm, dd] = e.date.split("-");
+      const cap = [`${dd}/${mm}/${yy4}`, e.supplier || expenseCategory(e.category).label].filter(Boolean).join(" · ");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.text(pdfText(cap), x, yy + 3.5, { maxWidth: cellW - 30 });
+      doc.text(pdfText(`CUP ${money(e.amount)}`), x + cellW, yy + 3.5, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(90, 90, 90);
+      doc.text(pdfText(e.description || ""), x, yy + 7.3, { maxWidth: cellW });
+      doc.setTextColor(30, 30, 30);
+      // Photo, fitted inside the cell keeping its proportions
+      const boxY = yy + capH;
+      const boxH = cellH - capH;
+      try {
+        const props = doc.getImageProperties(e.receiptImage!);
+        const k = Math.min(cellW / props.width, boxH / props.height);
+        const w = props.width * k, h = props.height * k;
+        doc.addImage(e.receiptImage!, "JPEG", x + (cellW - w) / 2, boxY + (boxH - h) / 2, w, h, undefined, "FAST");
+      } catch {
+        doc.setFontSize(8);
+        doc.text(pdfText("(no se pudo leer la foto)"), x + 2, boxY + 6);
+      }
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.2);
+      doc.rect(x, boxY, cellW, boxH, "S");
+      slot++;
+    }
   }
 
   const total = doc.getNumberOfPages();

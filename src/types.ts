@@ -455,6 +455,8 @@ export type Expense = {
   fromCashDrawer?: boolean;
   /** Has a receipt / invoice (needed to justify it) */
   hasReceipt?: boolean;
+  /** Photo of the invoice/receipt (JPEG data URL, ~100–150 KB). Only on this device: not synced, but in backups. */
+  receiptImage?: string;
   supplier?: string;
   user?: string;
 };

@@ -94,6 +94,7 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+const EXP_PREFIX = "exp:";
 const isPhoto = (v: unknown): v is string => typeof v === "string" && v.startsWith("data:");
 
 /** Splits the state: the state without photos, and the photos by product id. */
@@ -109,20 +110,40 @@ function split(state: any): { lean: any; images: Map<string, string> } {
         return p;
       })
     : state?.products;
-  return { lean: { ...state, products }, images };
+  // Expense receipt photos (since 1.6.19): same store, key "exp:<expense id>"
+  const expenses = Array.isArray(state?.expenses)
+    ? state.expenses.map((e: any) => {
+        if (e && e.id && isPhoto(e.receiptImage)) {
+          images.set(EXP_PREFIX + String(e.id), e.receiptImage);
+          const { receiptImage: _r, ...rest } = e;
+          return { ...rest, _hasReceiptImage: true };
+        }
+        return e;
+      })
+    : state?.expenses;
+  return { lean: { ...state, products, expenses }, images };
 }
 
 function join(lean: any, images: Map<string, string>): any {
-  if (!lean || !Array.isArray(lean.products)) return lean;
-  return {
-    ...lean,
-    products: lean.products.map((p: any) => {
+  if (!lean) return lean;
+  const out = { ...lean };
+  if (Array.isArray(lean.products)) {
+    out.products = lean.products.map((p: any) => {
       if (!p || !p._hasImage) return p;
       const { _hasImage, ...rest } = p;
       const img = images.get(String(p.id));
       return img ? { ...rest, image: img } : rest;
-    }),
-  };
+    });
+  }
+  if (Array.isArray(lean.expenses)) {
+    out.expenses = lean.expenses.map((e: any) => {
+      if (!e || !e._hasReceiptImage) return e;
+      const { _hasReceiptImage, ...rest } = e;
+      const img = images.get(EXP_PREFIX + String(e.id));
+      return img ? { ...rest, receiptImage: img } : rest;
+    });
+  }
+  return out;
 }
 
 async function readAll(d: IDBDatabase): Promise<{ lean: any; images: Map<string, string> }> {

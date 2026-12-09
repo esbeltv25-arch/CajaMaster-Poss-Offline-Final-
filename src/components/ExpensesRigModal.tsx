@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { useStore, actions, getRigSettings, RIG_PROFILES } from "../store";
 import { NumericInput } from "./NumericInput";
@@ -6,6 +6,8 @@ import { formatCurrency, roundCurrency } from "../utils/currency";
 import { EXPENSE_CATEGORIES, buildRigMonth, expenseCategory, rigToCsv, todayKey, MONTHS_ES, baseLabel } from "../utils/rig";
 import { generateRigPdf } from "../utils/rigPdf";
 import { triggerCsvDownloadOrShare } from "../utils/csvExport";
+import { saveToInternalOrDownload } from "../utils/fileStorage";
+import { compressReceipt, dataUrlKb, pickReceiptNative } from "../utils/receiptPhoto";
 import type { CurrencyCode, Expense, ExpenseCategoryId, RigSettings, RigProfile } from "../types";
 
 type Draft = {
@@ -19,6 +21,8 @@ type Draft = {
   fromCashDrawer: boolean;
   hasReceipt: boolean;
   supplier: string;
+  /** Photo of the receipt (only on this device) */
+  receiptImage?: string;
 };
 
 const emptyDraft = (): Draft => ({
@@ -48,6 +52,11 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   const [busy, setBusy] = useState(false);
   const [showAllDays, setShowAllDays] = useState(false);
   const [showTaxSettings, setShowTaxSettings] = useState(false);
+  const [viewer, setViewer] = useState<(Expense & { fromForm?: boolean }) | null>(null);
+  const [includeReceipts, setIncludeReceipts] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const settings = getRigSettings();
   const rig = useMemo(() => buildRigMonth(state, ym.y, ym.m, settings), [state, ym, settings]);
   // Income accumulated in the year up to the month shown (for the TCP annual threshold)
@@ -90,6 +99,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
       fromCashDrawer: draft.paymentMethod === "cash" ? draft.fromCashDrawer : false,
       hasReceipt: draft.hasReceipt,
       supplier: draft.supplier.trim() || undefined,
+      receiptImage: draft.receiptImage || undefined,
     };
     if (draft.id) actions.updateExpense(draft.id, data);
     else actions.addExpense(data);
@@ -113,7 +123,48 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
       fromCashDrawer: !!e.fromCashDrawer,
       hasReceipt: !!e.hasReceipt,
       supplier: e.supplier || "",
+      receiptImage: e.receiptImage,
     });
+  };
+
+  // --- Receipt photo ---
+  const setPhoto = (img: string) => setDraft((d) => (d ? { ...d, receiptImage: img, hasReceipt: true } : d));
+  const pickPhoto = async (from: "camera" | "gallery") => {
+    setPhotoBusy(true);
+    try {
+      const img = await pickReceiptNative(from);
+      if (img === undefined) {
+        // Browser: the file input opens the camera or the file picker
+        (from === "camera" ? cameraInputRef : galleryInputRef).current?.click();
+        return;
+      }
+      if (img) setPhoto(img);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+  const onPhotoFile = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    setPhotoBusy(true);
+    try {
+      setPhoto(await compressReceipt(file));
+    } catch {
+      setError("No se pudo leer la foto. Prueba con otra.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+  const shareReceipt = async (e: Expense) => {
+    if (!e.receiptImage) return;
+    try {
+      const blob = await (await fetch(e.receiptImage)).blob();
+      const who = (e.supplier || e.description || "gasto").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 30);
+      await saveToInternalOrDownload(blob, `Comprobante_${e.date}_${who}.jpg`, { mimeType: "image/jpeg" });
+    } catch {
+      flash("No se pudo compartir la foto.");
+    }
   };
 
   const exportPdf = async (share: boolean) => {
@@ -124,6 +175,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
         taxpayerName: settings.taxpayerName,
         taxpayerId: settings.taxpayerId,
         preferShare: share,
+        includeReceipts: includeReceipts && receiptPhotos.count > 0,
       });
       flash(ok ? (share ? "PDF listo para compartir." : "PDF del Registro guardado.") : "No se pudo crear el PDF.");
     } finally {
@@ -140,6 +192,10 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   const updateSettings = (next: Partial<RigSettings>) => actions.setRigSettings({ ...settings, ...next });
 
   const monthExpenses = [...rig.expenses].reverse();
+  const receiptPhotos = rig.expenses.reduce(
+    (acc, e) => (e.receiptImage ? { count: acc.count + 1, kb: acc.kb + dataUrlKb(e.receiptImage) } : acc),
+    { count: 0, kb: 0 }
+  );
   const groups = monthExpenses.reduce<Record<string, Expense[]>>((acc, e) => {
     (acc[e.date] ||= []).push(e);
     return acc;
@@ -266,6 +322,26 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                               {e.supplier ? ` · ${e.supplier}` : ""}
                               {e.hasReceipt ? "" : " · sin comprobante"}
                             </span>
+                            {e.receiptImage && (
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                className="exp-photo-badge inline-block mt-1 text-[10.5px] font-extrabold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2 py-0.5"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  setViewer(e);
+                                }}
+                                onKeyDown={(ev) => {
+                                  if (ev.key === "Enter" || ev.key === " ") {
+                                    ev.preventDefault();
+                                    ev.stopPropagation();
+                                    setViewer(e);
+                                  }
+                                }}
+                              >
+                                📎 foto
+                              </span>
+                            )}
                           </span>
                           <span className="font-extrabold text-[13px] text-rose-700 shrink-0">
                             {fmt(e.amount)}
@@ -302,6 +378,23 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                   📊 Excel
                 </button>
               </div>
+              {receiptPhotos.count > 0 && (
+                <label className="flex items-start gap-2 text-[11.5px] font-bold text-slate-700 bg-slate-50 rounded-xl p-2.5 -mt-2" id="rig-include-receipts-label">
+                  <input
+                    type="checkbox"
+                    id="rig-include-receipts"
+                    checked={includeReceipts}
+                    onChange={(e) => setIncludeReceipts(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-emerald-600 shrink-0"
+                  />
+                  <span>
+                    Adjuntar al PDF las fotos de los comprobantes ({receiptPhotos.count})
+                    <span className="block text-[10.5px] font-normal text-slate-500">
+                      Se añaden al final como anexo. El PDF ocupará unos {receiptPhotos.kb < 1024 ? `${Math.max(1, Math.round(receiptPhotos.kb))} KB` : `${(Math.round((receiptPhotos.kb / 1024) * 10) / 10).toLocaleString("es-ES")} MB`} más.
+                    </span>
+                  </span>
+                </label>
+              )}
 
               <div className="rounded-2xl border border-slate-200 overflow-hidden">
                 <div className="flex items-center justify-between px-3 py-2 bg-slate-50">
@@ -658,6 +751,63 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
               Tengo factura o comprobante
             </label>
 
+            <div className="rounded-2xl border-2 border-dashed border-slate-300 p-3 space-y-2" id="exp-photo-box">
+              <div className="text-[11px] font-extrabold text-slate-600 uppercase">📷 Foto del comprobante (opcional)</div>
+              {draft.receiptImage ? (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewer({
+                        id: draft.id || "",
+                        date: draft.date,
+                        createdAt: 0,
+                        category: draft.category,
+                        description: draft.description,
+                        amount: roundCurrency(draft.originalAmount * (rate(draft.currency) || 1)),
+                        paymentMethod: draft.paymentMethod,
+                        supplier: draft.supplier,
+                        receiptImage: draft.receiptImage,
+                        fromForm: true,
+                      })
+                    }
+                    className="shrink-0 cursor-pointer"
+                    aria-label="Ver la foto"
+                  >
+                    <img src={draft.receiptImage} alt="Comprobante" id="exp-photo-thumb" className="w-16 h-20 object-cover rounded-lg border border-slate-200" />
+                  </button>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="text-[11px] text-slate-600">✓ Foto adjunta ({dataUrlKb(draft.receiptImage)} KB). Solo se guarda en este dispositivo y en sus copias de seguridad.</div>
+                    <div className="flex gap-1.5">
+                      <button type="button" disabled={photoBusy} onClick={() => pickPhoto("camera")} className="px-2.5 h-8 rounded-lg bg-slate-100 text-[11px] font-extrabold cursor-pointer disabled:opacity-60">
+                        Cambiar
+                      </button>
+                      <button
+                        type="button"
+                        id="btn-exp-photo-remove"
+                        onClick={() => setDraft({ ...draft, receiptImage: undefined })}
+                        className="px-2.5 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-extrabold cursor-pointer"
+                      >
+                        Quitar foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button type="button" id="btn-exp-photo-camera" disabled={photoBusy} onClick={() => pickPhoto("camera")} className="h-10 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer disabled:opacity-60">
+                    📷 Hacer foto
+                  </button>
+                  <button type="button" id="btn-exp-photo-gallery" disabled={photoBusy} onClick={() => pickPhoto("gallery")} className="h-10 rounded-xl bg-white border-2 border-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer disabled:opacity-60">
+                    🖼️ De la galería
+                  </button>
+                </div>
+              )}
+              {photoBusy && <div className="text-[11px] text-slate-500">Preparando la foto…</div>}
+              <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhotoFile} id="exp-photo-camera-input" />
+              <input ref={galleryInputRef} type="file" accept="image/*" className="hidden" onChange={onPhotoFile} id="exp-photo-gallery-input" />
+            </div>
+
             {error && (
               <div className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" id="exp-error">
                 {error}
@@ -685,6 +835,42 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                 Guardar gasto
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Receipt photo viewer */}
+      {viewer?.receiptImage && (
+        <div className="fixed inset-0 z-[920] bg-black/90 flex flex-col" id="receipt-viewer" onClick={() => setViewer(null)}>
+          <div className="px-4 cm-safe-top pb-2 text-white text-xs font-bold flex items-center justify-between gap-2" onClick={(ev) => ev.stopPropagation()}>
+            <span className="min-w-0 truncate">
+              {new Date(viewer.date + "T12:00:00").toLocaleDateString("es-ES")} · {viewer.supplier || viewer.description} · {fmt(viewer.amount)}
+            </span>
+          </div>
+          <div className="flex-1 min-h-0 flex items-center justify-center px-2">
+            <img src={viewer.receiptImage} alt="Comprobante" className="max-w-full max-h-full object-contain rounded-lg" onClick={(ev) => ev.stopPropagation()} />
+          </div>
+          <div className={`grid ${viewer.fromForm ? "grid-cols-2" : "grid-cols-3"} gap-2 px-4 pt-2 cm-safe-bottom pb-3`} onClick={(ev) => ev.stopPropagation()}>
+            <button type="button" id="btn-viewer-share" onClick={() => shareReceipt(viewer)} className="h-11 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
+              📤 Compartir
+            </button>
+            {!viewer.fromForm && (
+            <button
+              type="button"
+              id="btn-viewer-change"
+              onClick={() => {
+                const cur = (state.expenses || []).find((x) => x.id === viewer.id);
+                setViewer(null);
+                if (cur) editExpense(cur);
+              }}
+              className="h-11 rounded-xl bg-white/15 text-white text-xs font-extrabold cursor-pointer"
+            >
+              ✏️ Cambiar
+            </button>
+            )}
+            <button type="button" id="btn-viewer-close" onClick={() => setViewer(null)} className="h-11 rounded-xl bg-white/15 text-white text-xs font-extrabold cursor-pointer">
+              Cerrar
+            </button>
           </div>
         </div>
       )}

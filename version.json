@@ -1,9 +1,9 @@
 {
-  "version": "1.6.18",
-  "versionCode": 1426,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.18.zip",
+  "version": "1.6.19",
+  "versionCode": 1427,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.19.zip",
   "mandatory": false,
-  "changelog": "Excel en el teléfono: los botones «Excel» (Registro de Ingresos y Gastos, cierre Z, IPV, inventario, historial de cierres, Kardex) guardan el archivo en Documentos y abren el menú para abrirlo o enviarlo, igual que los PDF.",
-  "releaseDate": "2026-12-08",
+  "changelog": "Fotos de los comprobantes en los gastos: al anotar un gasto puedes hacer una foto de la factura o elegirla de la galería. En la lista sale «📎 foto» para verla, compartirla o cambiarla. Al exportar el Registro (RIG) en PDF puedes marcar «Adjuntar las fotos de los comprobantes» y salen en un anexo al final. Las fotos se quedan en este teléfono y en sus copias de seguridad (no se envían a los otros equipos). Manual ampliado con capturas.",
+  "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }
