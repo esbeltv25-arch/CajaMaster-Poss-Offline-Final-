@@ -154,6 +154,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       },
       {
         title: "Configurar Transfermóvil y EnZona (una sola vez)",
+        images: [{ file: "pagos-ajustes.jpg", caption: "Ajustes → «Cobros con Transfermóvil y EnZona»: arriba el QR de Pago en Línea ya guardado; debajo, la tarjeta y el móvil a confirmar para las transferencias." }],
         steps: [
           "Ve a Ajustes → «Cobros con Transfermóvil y EnZona».",
           "Pago en Línea (recomendado): haz una captura o foto nítida del QR de pago de tu negocio (el que lleva el logo de Transfermóvil en el centro) y toca «Subir foto del QR». La app lo lee y lo guarda.",
@@ -167,6 +168,12 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       },
       {
         title: "Cobrar por Transfermóvil o EnZona",
+        images: [
+          { file: "pagos-cobro.jpg", caption: "Cobro con Transfermóvil: pestañas «Pago en Línea» y «Transferencia», el QR, el importe y «Mostrar al cliente». Sin número de transacción, el botón dice «REGISTRAR PENDIENTE»." },
+          { file: "pagos-cliente.jpg", caption: "«Mostrar al cliente»: el QR a pantalla completa con el importe, para que el cliente lo escanee. Toca la pantalla para volver." },
+          { file: "pagos-transferencia.jpg", caption: "Transferencia: tarjeta y móvil a confirmar para dictarlos. Al escribir el número de transacción del SMS, el botón pasa a «CONFIRMAR COBRO»." },
+          { file: "pagos-pendiente.jpg", caption: "Historial: una venta pendiente «⏳ Esperando el SMS». «Marcar pagado» pide el número de transacción y, al confirmar, la venta queda cobrada." },
+        ],
         steps: [
           "En el cobro elige «Transfermóvil» o «EnZona». Aparecen tu QR y el importe.",
           "Si tienes los dos QR de Transfermóvil, elige arriba «Pago en Línea» o «Transferencia».",

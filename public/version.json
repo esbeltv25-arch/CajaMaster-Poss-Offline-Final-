@@ -1,9 +1,9 @@
 {
-  "version": "1.6.27",
-  "versionCode": 1435,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.27.zip",
+  "version": "1.6.28",
+  "versionCode": 1436,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.28.zip",
   "mandatory": false,
-  "changelog": "Transfermóvil y EnZona funcionan como en la vida real: en Ajustes subes la foto de tu QR de Pago en Línea (o pones tu tarjeta y móvil) y, al cobrar, la app enseña el QR y el importe al cliente, a pantalla completa si hace falta. Si no puede escanear, le dictas la tarjeta y el móvil. Escribes el número de transacción del SMS y la venta queda cobrada con ese número en el ticket. Si el SMS tarda, queda pendiente y luego «Marcar pagado» pide el número. Ya no hace falta internet ni se intenta abrir un enlace que no funcionaba. Los datos de cobro viajan en la copia de seguridad.",
+  "changelog": "Manual: los capítulos de Transfermóvil y EnZona ahora tienen imágenes (configuración en Ajustes, cobro con QR, pantalla para el cliente, transferencia con número de transacción y «Marcar pagado»). Corregido: en pantallas estrechas el botón «Confirmar» de «Marcar pagado» se salía de la tarjeta.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }
