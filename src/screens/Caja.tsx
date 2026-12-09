@@ -1638,7 +1638,7 @@ export function CajaScreen({
 
                         {/* Quick actions for Pending Online Gateway Sales */}
                         {isPending && (
-                          <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between gap-2">
+                          <div className="pt-2 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[10px] text-amber-900 font-bold shrink-0">⏳ Esperando el SMS</span>
                             <MarkPaidInline
                               onConfirm={(tx) => actions.updateSalePaymentStatus(sale.id, "COMPLETADO", tx)}
