@@ -198,6 +198,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Se anota en el registro de auditoría y se avisa a los demás equipos sincronizados.",
           "El cierre Z muestra el apartado «Ventas anuladas en el turno» (ticket, importe, quién, cuándo y motivo).",
           "El dinero devuelto de ventas de turnos anteriores se resta de «Debe haber en la caja» como «Devoluciones pagadas de la caja». Si la venta es del mismo turno no hace falta: ya no se suma.",
+          "Si la devolución es mayor que el efectivo que debería haber en la caja (fondo + ventas en efectivo del turno), la app te avisa y te pide confirmarlo. Si ese dinero salió de otro sitio (tu bolsillo, la caja fuerte, una transferencia), desmarca «Devolví el dinero de la caja».",
         ],
         images: [
           { file: "anular-devolucion.jpg", caption: "Anular una venta de un turno anterior: motivo, «Devolver los productos al inventario» y «Devolví el dinero de la caja»." },
@@ -471,6 +472,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En el informe Z aparece la línea «Gastos pagados de la caja» con el total del turno.",
           "La tarjeta de gastos en CIERRE te dice cuánto salió hoy de la caja.",
           "Si lo pagaste con tu propio dinero o por transferencia, NO marques la casilla: la caja no se toca.",
+          "Si los gastos y devoluciones anotados como pagados de la caja suman más que lo que había, el efectivo esperado sale negativo y el cierre lo explica con un aviso. El efectivo contado nunca puede ser negativo (como mínimo 0): cuenta lo que hay de verdad y la diferencia saldrá como sobrante.",
         ],
         warning: "Si se te olvida marcar la casilla, al cerrar te faltará ese dinero. Abre el gasto, márcala y guarda antes de hacer el cierre.",
       },

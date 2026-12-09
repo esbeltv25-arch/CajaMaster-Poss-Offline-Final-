@@ -1,4 +1,4 @@
-import { saleCashPart, saleFromEarlierShift } from "../utils/annulments";
+import { estimateDrawerCash, saleCashPart, saleFromEarlierShift } from "../utils/annulments";
 import { useState, useMemo, useEffect, type SyntheticEvent } from "react";
 import { NumericInput } from "../components/NumericInput";
 import { motion, AnimatePresence } from "motion/react";
@@ -181,6 +181,9 @@ export function CajaScreen({
   const [annulRefund, setAnnulRefund] = useState(true);
   // Cash part of the sale being annulled, only when it belongs to an earlier shift (else it simply drops out of the totals)
   const annulRefundable = annulTarget && saleFromEarlierShift(annulTarget, state.closings) ? saleCashPart(annulTarget) : 0;
+  // Cash the drawer should hold now: a refund bigger than that cannot have come from the drawer
+  const drawerCashNow = annulRefundable > 0 ? estimateDrawerCash(state) : 0;
+  const refundExceedsDrawer = annulRefundable > 0 && annulRefund && annulRefundable > drawerCashNow;
 
   // Categories list derived from state.categories and products
   const categories = useMemo(() => {
@@ -1283,6 +1286,11 @@ export function CajaScreen({
                 <p className="text-[10px] text-amber-800 leading-snug">
                   Es una venta de un turno anterior: su dinero ya se contó en otro cierre. Si se lo devuelves al cliente ahora, el cierre de hoy lo resta de «Debe haber en la caja».
                 </p>
+                {refundExceedsDrawer && (
+                  <p id="annul-refund-warning" className="text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
+                    ⚠️ En la caja solo debería haber {formatCurrency(Math.max(0, drawerCashNow), "CUP", state.rates)} (fondo + ventas en efectivo de este turno). ¿Seguro que el dinero salió de la caja? Si lo pagaste de otro sitio (de tu bolsillo, de la caja fuerte, por transferencia…), desmarca esta casilla: así el cierre no saldrá en negativo.
+                  </p>
+                )}
               </div>
             )}
             <div className="grid grid-cols-2 gap-2">
@@ -1293,6 +1301,13 @@ export function CajaScreen({
                 id="annul-confirm"
                 disabled={annulReason.trim().length < 3}
                 onClick={() => {
+                  if (
+                    refundExceedsDrawer &&
+                    !window.confirm(
+                      `En la caja solo debería haber ${formatCurrency(Math.max(0, drawerCashNow), "CUP", state.rates)} y vas a anotar que devolviste ${formatCurrency(annulRefundable, "CUP", state.rates)} de ella. El cierre saldrá con efectivo esperado negativo.\n\n¿Seguro que el dinero salió de la caja?`
+                    )
+                  )
+                    return;
                   if (actions.annulSale(annulTarget.id, annulReason, annulRestock, annulRefundable > 0 && annulRefund)) setAnnulTarget(null);
                 }}
                 className="rounded-xl bg-rose-600 text-white font-black text-xs py-2.5 disabled:opacity-40"

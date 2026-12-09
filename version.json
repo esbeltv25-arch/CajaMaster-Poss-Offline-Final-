@@ -1,9 +1,9 @@
 {
-  "version": "1.6.20",
-  "versionCode": 1428,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.20.zip",
+  "version": "1.6.21",
+  "versionCode": 1429,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.21.zip",
   "mandatory": false,
-  "changelog": "Textos que se salían de su casilla: las fichas del IPVE (vista móvil) muestran ahora Inicial, Entradas, Disponible, Vendidas, Mermas y Final en dos filas de tres; los importes grandes del Cierre y de Gastos ya no se salen del recuadro; la tabla diaria del Registro se puede deslizar en pantallas estrechas y los botones de modo de color de Ajustes caben con letra grande.",
+  "changelog": "Caja más fiable: al anular una venta antigua con «Devolví el dinero de la caja», la app avisa si la devolución es mayor que el efectivo que debería haber en la caja y pide confirmarlo. En el cierre, el efectivo contado ya no puede ser negativo y, si el esperado sale negativo, un aviso explica por qué. El fondo inicial sugerido es el del último cierre.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }
