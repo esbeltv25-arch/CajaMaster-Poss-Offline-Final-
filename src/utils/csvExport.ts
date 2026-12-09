@@ -11,6 +11,7 @@ import type { IPVRow } from "./ipv";
 import { sanitizeClosingData } from "./auditEngine";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { zShiftText } from "./zReport";
+import { fiscalIdLines } from "./receiptHeader";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
 import { saveToInternalOrDownload, type FileExportPayload } from "./fileStorage";
 import { universalShare } from "./universalShare";
@@ -703,6 +704,7 @@ export function exportDailyClosingToCsv(
     [escapeCsv("Establecimiento:"), escapeCsv(business.name || "Negocio"), escapeCsv("Responsable / Cajero:"), escapeCsv(closing.cashier || business.owner || "Cajero")].join(","),
     [escapeCsv("Fecha del Cierre:"), escapeCsv(closing.date), escapeCsv("Hora de Emisión:"), escapeCsv(timeStr)].join(","),
     ...(closing.periodStart ? [[escapeCsv("Turno:"), escapeCsv(zShiftText(closing).replace(/^Turno: /, ""))].join(",")] : []),
+    ...fiscalIdLines(business).map((l) => [escapeCsv(`${l.label}:`), escapeCsv(l.value)].join(",")),
     [escapeCsv("Auditoría Contable:"), escapeCsv("✓ Verificada 100% Conforme (ISO-POS)")].join(","),
     "",
     // Cash Drawer Reconciliation Summary

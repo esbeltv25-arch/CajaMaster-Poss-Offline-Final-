@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import { receiptHeaderLines } from "../utils/receiptHeader";
+import { fiscalIdLines, receiptHeaderLines } from "../utils/receiptHeader";
 import { BleClient, type BleDevice } from "@capacitor-community/bluetooth-le";
 import type {
   PrinterDevice,
@@ -831,6 +831,7 @@ export function buildZReportText(
     const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     lines.push(padLine("TURNO:", `${hm(closing.periodStart)} - ${hm(closing.closedAt)}`, cols));
   }
+  for (const l of fiscalIdLines(biz)) lines.push(padLine(`${l.label.toUpperCase()}:`, l.value, cols));
   if (closing.cashier || biz.owner) {
     lines.push(padLine("RESPONSABLE:", closing.cashier || biz.owner || "", cols));
   }

@@ -1,9 +1,9 @@
 {
-  "version": "1.6.21",
-  "versionCode": 1429,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.21.zip",
+  "version": "1.6.22",
+  "versionCode": 1430,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.22.zip",
   "mandatory": false,
-  "changelog": "Caja más fiable: al anular una venta antigua con «Devolví el dinero de la caja», la app avisa si la devolución es mayor que el efectivo que debería haber en la caja y pide confirmarlo. En el cierre, el efectivo contado ya no puede ser negativo y, si el esperado sale negativo, un aviso explica por qué. El fondo inicial sugerido es el del último cierre.",
+  "changelog": "Datos fiscales en todos los informes: el titular, NIT, licencia y cuenta fiscal de Ajustes salen ahora también en el cierre Z (pantalla, PDF, WhatsApp/Telegram, impresora y Excel), en el IPV (pantalla y PDF) y en el PDF del Registro de Ingresos y Gastos (si no escribiste otro en «Ajustar»).",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }

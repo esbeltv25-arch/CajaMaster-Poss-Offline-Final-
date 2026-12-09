@@ -63,6 +63,7 @@ import { performAutomaticClosingBackup } from "../utils/backupEngine";
 import { zCashRows, zSalesRows, zReportBodyLines, zShiftText } from "../utils/zReport";
 import { computeInventoryFlow, inventoryFlowTotals } from "../utils/inventoryFlow";
 import jsPDF from "jspdf";
+import { fiscalIdLines, fiscalIdText } from "../utils/receiptHeader";
 
 export function generateZReportShareText(
   closing: DailyClosing,
@@ -75,6 +76,7 @@ export function generateZReportShareText(
     `📊 *INFORME Z - CIERRE DE CAJA*`,
     `🏢 *${bizName.toUpperCase()}*`,
     closing.cashier || biz.owner ? `👤 Responsable: ${closing.cashier || biz.owner}` : "",
+    fiscalIdText(biz) ? `🧾 ${fiscalIdText(biz)}` : "",
     biz.phone ? `📞 Tel: ${biz.phone}` : "",
     biz.address ? `📍 Dirección: ${biz.address}` : "",
     `📅 Fecha: ${closing.date} • ⏰ Hora: ${timeStr}`,
@@ -1543,6 +1545,15 @@ function ZReportModal({
             {(closing.cashier || biz.owner) && (
               <div className="text-[10px] text-slate-500 font-sans">
                 Responsable: {closing.cashier || biz.owner}
+              </div>
+            )}
+            {fiscalIdLines(biz).length > 0 && (
+              <div className="text-[10px] text-slate-600 font-sans" id="z-fiscal">
+                {fiscalIdLines(biz).map((l) => (
+                  <div key={l.key}>
+                    {l.label}: {l.value}
+                  </div>
+                ))}
               </div>
             )}
             {biz.phone && (
