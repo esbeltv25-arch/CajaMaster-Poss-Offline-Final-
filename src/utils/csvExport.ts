@@ -12,7 +12,7 @@ import { sanitizeClosingData } from "./auditEngine";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { zShiftText } from "./zReport";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
-import type { FileExportPayload } from "./fileStorage";
+import { saveToInternalOrDownload, type FileExportPayload } from "./fileStorage";
 import { universalShare } from "./universalShare";
 import { csvToXlsxBlob, toXlsxFilename, XLSX_MIME } from "./xlsx";
 
@@ -267,17 +267,13 @@ export const triggerCsvDownloadOrShare = async (
     }
   }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, 1000);
-
+  // In the APK a browser «download» does nothing (the WebView ignores it): save the file in
+  // Documents and open Android's sheet to open or send it, like the PDFs. On the web: normal download.
+  try {
+    await saveToInternalOrDownload(blob, filename, { mimeType: XLSX_MIME });
+  } catch {
+    return { success: false, method: "download" };
+  }
   return { success: true, method: "download" };
 };
 
