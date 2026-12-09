@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { fiscalIdLines } from "../utils/receiptHeader";
 import { useStore, actions } from "../store";
 import { useTheme } from "../themeContext";
 import { TopBar } from "../components/Layout";
@@ -1439,6 +1440,16 @@ export function ReportesScreen() {
                       </span>
                     </>
                   )}
+                  {fiscalIdLines(state.business)
+                    .filter((l) => l.key !== "owner")
+                    .map((l) => (
+                      <span key={l.key} className="contents">
+                        <span>•</span>
+                        <span className="ipv-fiscal">
+                          {l.label}: <strong className="text-slate-900">{l.value}</strong>
+                        </span>
+                      </span>
+                    ))}
                   {state.business.address && (
                     <>
                       <span>•</span>

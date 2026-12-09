@@ -7,7 +7,7 @@
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
 import { formatCurrency } from "./currency";
 import { zReportBodyLines, zShiftText } from "./zReport";
-import { receiptHeaderText } from "./receiptHeader";
+import { fiscalIdText, receiptHeaderText } from "./receiptHeader";
 import { openTelegramWithText } from "./nativeBridge";
 
 /**
@@ -161,6 +161,7 @@ export function generateTelegramZReportText(
   if (closing.cashier || biz.owner) {
     lines.push(`👤 *Responsable:* ${closing.cashier || biz.owner}`);
   }
+  if (fiscalIdText(biz)) lines.push(`🧾 ${fiscalIdText(biz)}`);
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
   lines.push(...zReportBodyLines(closing, rates, "━━━━━━━━━━━━━━━━━━━━━"));

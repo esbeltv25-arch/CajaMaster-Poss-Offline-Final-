@@ -523,7 +523,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "«Tributos estimados»: en «Ajustar» elige tu tipo de negocio y la app pone los porcentajes. TCP Régimen General: 10 % ventas o servicios + 5 % pago a cuenta de ingresos personales. TCP Régimen Simplificado: 20 % sobre los ingresos menos el mínimo exento mensual. MIPYME/CNA: 10 % ventas + 1 % contribución territorial.",
           "Si anotas gastos de «Salarios», se añaden el 5 % por la fuerza de trabajo y el 14 % de seguridad social sobre esos salarios.",
           "Puedes cambiar cualquier porcentaje o activar la contribución territorial del 1 % si te corresponde.",
-          "En «Ajustar» puedes poner tu nombre y NIT para que salgan en el PDF.",
+          "El PDF lleva el titular, el NIT y la licencia de Ajustes → Datos del Establecimiento. Si en «Ajustar» escribes otro nombre o NIT, se usan esos.",
         ],
         warning: "Los tributos son una estimación: comprueba los porcentajes de tu régimen con la ONAT o con tu contador antes de declarar.",
       },
@@ -929,7 +929,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Datos fiscales y vencimiento de la licencia",
         isNew: true,
         bullets: [
-          "En los datos del negocio puedes poner el NIT, la cuenta bancaria fiscal y el número de licencia o autorización. Salen en los recibos y en los tickets impresos.",
+          "En los datos del negocio puedes poner el NIT, la cuenta bancaria fiscal y el número de licencia o autorización. Se escriben una sola vez y salen en los recibos (pantalla, PDF, WhatsApp, Telegram e impresora), en el informe Z (pantalla, PDF, texto, impresora y Excel), en el IPV, en el Registro de Ingresos y Gastos, en el inventario y en el Kardex.",
           "Pon la fecha en que vence tu licencia o permiso: desde 30 días antes la app te avisa abajo en la pantalla (puedes ocultar el aviso por ese día).",
         ],
       },

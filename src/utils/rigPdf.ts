@@ -13,7 +13,7 @@ const money = (v: number) => {
 /** PDF of the Registro de Ingresos y Gastos for one month. */
 export async function generateRigPdf(
   rig: RigMonth,
-  opts: { businessName: string; taxpayerName?: string; taxpayerId?: string; preferShare?: boolean; includeReceipts?: boolean }
+  opts: { businessName: string; taxpayerName?: string; taxpayerId?: string; licenseNumber?: string; preferShare?: boolean; includeReceipts?: boolean }
 ): Promise<boolean> {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210, H = 297, M = 12, CW = W - M * 2;
@@ -30,7 +30,7 @@ export async function generateRigPdf(
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9.5);
       doc.text(pdfText(`${opts.businessName}  ·  ${rig.label}`), M, 19);
-      const who = [opts.taxpayerName, opts.taxpayerId ? `NIT ${opts.taxpayerId}` : ""].filter(Boolean).join("  ·  ");
+      const who = [opts.taxpayerName, opts.taxpayerId ? `NIT ${opts.taxpayerId}` : "", opts.licenseNumber ? `Licencia ${opts.licenseNumber}` : ""].filter(Boolean).join("  ·  ");
       if (who) doc.text(pdfText(who), M, 24.5);
       y = 38;
     } else {

@@ -34,3 +34,15 @@ function safeRegime(): string {
 export function receiptHeaderText(biz: BusinessInfo): string[] {
   return receiptHeaderLines(biz).map((l) => `${l.label}: ${l.value}`);
 }
+
+/** Only the fiscal identification (Titular, NIT, Licencia, Cta. fiscal), for reports (Z, IPV, RIG). */
+export function fiscalIdLines(biz: BusinessInfo | undefined | null): ReceiptHeaderLine[] {
+  if (!biz) return [];
+  const keys = new Set(["owner", "nit", "license", "account"]);
+  return receiptHeaderLines(biz, "").filter((l) => keys.has(l.key));
+}
+
+/** «Titular: X · NIT: Y · Licencia: Z · Cta. fiscal: W» (empty string when nothing is filled in). */
+export function fiscalIdText(biz: BusinessInfo | undefined | null, sep = " · "): string {
+  return fiscalIdLines(biz).map((l) => `${l.label}: ${l.value}`).join(sep);
+}

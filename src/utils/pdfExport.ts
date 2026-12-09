@@ -4,7 +4,7 @@ import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
 import { sanitizeClosingData, auditReportData } from "./auditEngine";
 import { zCashRows, zSalesRows, zShiftText } from "./zReport";
-import { receiptHeaderLines } from "./receiptHeader";
+import { fiscalIdLines, fiscalIdText, receiptHeaderLines } from "./receiptHeader";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { annulmentLine } from "./annulments";
 
@@ -383,6 +383,15 @@ export function buildZReportPdfPayload(
   if (biz.phone) doc.text(`Tel: ${cleanCorruptCharacters(biz.phone)}`, 240, y);
   if (biz.address) doc.text(`Dirección: ${cleanCorruptCharacters(biz.address)}`, 400, y);
   y += 18;
+  // Fiscal identification of the business (Titular, NIT, Licencia, Cta. fiscal)
+  const zFiscal = fiscalIdText(biz, "  |  ");
+  if (zFiscal) {
+    const wrapped: string[] = doc.splitTextToSize(cleanCorruptCharacters(zFiscal), pageWidth - 80);
+    wrapped.forEach((w) => {
+      doc.text(w, 40, y - 4);
+      y += 12;
+    });
+  }
   if (zShiftText(closing)) {
     doc.setFont("helvetica", "bold");
     doc.text(zShiftText(closing), 40, y - 4);
@@ -870,6 +879,13 @@ export function buildIPVReportPdfPayload(
   if (biz.address) metadataParts.push(`Dir: ${sanitizeTextForPdf(biz.address, 38)}`);
   if (metadataParts.length > 0) {
     doc.text(metadataParts.join("  |  "), marginX + 4, y);
+  }
+  const ipvFiscal = fiscalIdLines(biz)
+    .filter((l) => l.key !== "owner")
+    .map((l) => `${l.label}: ${sanitizeTextForPdf(l.value, 40)}`);
+  if (ipvFiscal.length) {
+    y += 9;
+    doc.text(ipvFiscal.join("  |  "), marginX + 4, y);
   }
 
   doc.setFont("helvetica", "bold");

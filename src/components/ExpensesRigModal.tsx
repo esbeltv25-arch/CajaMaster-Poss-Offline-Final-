@@ -172,8 +172,10 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
     try {
       const ok = await generateRigPdf(rig, {
         businessName,
-        taxpayerName: settings.taxpayerName,
-        taxpayerId: settings.taxpayerId,
+        // Name/NIT typed in «Ajustar»; if empty, the ones of Ajustes → Datos del Establecimiento
+        taxpayerName: settings.taxpayerName?.trim() || state.business?.owner?.trim() || undefined,
+        taxpayerId: settings.taxpayerId?.trim() || state.business?.taxId?.trim() || undefined,
+        licenseNumber: state.business?.licenseNumber?.trim() || undefined,
         preferShare: share,
         includeReceipts: includeReceipts && receiptPhotos.count > 0,
       });
@@ -595,13 +597,13 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                       <input
                         value={settings.taxpayerName || ""}
                         onChange={(e) => updateSettings({ taxpayerName: e.target.value })}
-                        placeholder="Nombre del titular"
+                        placeholder={state.business?.owner ? `${state.business.owner} (de Ajustes)` : "Nombre del titular"}
                         className="h-9 rounded-lg border border-slate-300 px-2 text-xs"
                       />
                       <input
                         value={settings.taxpayerId || ""}
                         onChange={(e) => updateSettings({ taxpayerId: e.target.value })}
-                        placeholder="NIT"
+                        placeholder={state.business?.taxId ? `${state.business.taxId} (de Ajustes)` : "NIT"}
                         className="h-9 rounded-lg border border-slate-300 px-2 text-xs"
                       />
                     </div>
