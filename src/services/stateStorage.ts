@@ -365,3 +365,36 @@ export async function storageUsage(): Promise<{ usage: number | null; quota: num
     return { usage: null, quota: null };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Extra values in the "kv" store (e.g. the copy saved just before a restore).
+// They are kept as text so they never mix with the state or its photos.
+// ---------------------------------------------------------------------------
+const EXTRA_PREFIX = "extra:";
+
+/** Saves an extra text value (IndexedDB, or localStorage when IndexedDB is not available). */
+export async function putExtra(key: string, value: string | null): Promise<void> {
+  if (db) {
+    const tx = db.transaction([KV], "readwrite");
+    if (value === null) tx.objectStore(KV).delete(EXTRA_PREFIX + key);
+    else tx.objectStore(KV).put(value, EXTRA_PREFIX + key);
+    await done(tx);
+    return;
+  }
+  if (value === null) localStorage.removeItem("cajamaster_" + EXTRA_PREFIX + key);
+  else localStorage.setItem("cajamaster_" + EXTRA_PREFIX + key, value);
+}
+
+/** Reads an extra text value, or null. */
+export async function getExtra(key: string): Promise<string | null> {
+  try {
+    if (db) {
+      const tx = db.transaction([KV], "readonly");
+      const v = await req(tx.objectStore(KV).get(EXTRA_PREFIX + key));
+      return typeof v === "string" ? v : null;
+    }
+    return localStorage.getItem("cajamaster_" + EXTRA_PREFIX + key);
+  } catch {
+    return null;
+  }
+}

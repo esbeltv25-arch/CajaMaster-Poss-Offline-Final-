@@ -1,9 +1,9 @@
 {
-  "version": "1.6.24",
-  "versionCode": 1432,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.24.zip",
+  "version": "1.6.25",
+  "versionCode": 1433,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.25.zip",
   "mandatory": false,
-  "changelog": "Impresora térmica revisada y lista: la vinculación por Bluetooth guardaba mal el dispositivo y nunca habría impreso; ahora se elige de la lista de impresoras emparejadas (Bluetooth clásico, el de casi todas las portátiles) o por BLE. Acentos y ñ correctos (página de códigos 850) con opción «sin acentos» para impresoras que muestren signos raros. Los textos largos ya no se cortan: se reparten en varias líneas. Impresión por Wi-Fi real (puerto 9100) y pantalla de impresión de Android/PDF en la APK. «Imprimir automáticamente al cobrar» ya funciona. Ticket de prueba con regla de ancho. Manual ampliado.",
+  "changelog": "Copias de seguridad listas para producción: la copia total ahora lleva también los usuarios con sus PIN, el registro de auditoría, las impresoras y el bloqueo (la licencia no viaja: cada teléfono usa la suya). Al restaurar se muestra un resumen (fecha, productos, ventas, cierres, gastos, fotos, usuarios, auditoría), se guarda antes una copia de lo que había y se puede «Deshacer». Las exportaciones parciales ya no se aceptan como copia (antes borraban gastos y movimientos). Corregido: tras restaurar, los datos del negocio antiguos podían volver al reabrir la app. Manual ampliado.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }

@@ -35,6 +35,7 @@ import { checkAndNotifyStockBreaches } from "./utils/notifications";
 import { syncService } from "./services/multiDeviceSync";
 import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
+import { buildBackupPayload, recordBackupInHistory } from "./utils/backupEngine";
 import { logAudit } from "./services/auditLog";
 import { saleCashPart, saleFromEarlierShift } from "./utils/annulments";
 
@@ -1601,28 +1602,29 @@ export const actions = {
       rates: { ...DEFAULT_RATES, ...(clean.rates || {}) },
       business: { ...base.business, ...(clean.business || {}) },
     };
+    // The business profile is also kept apart and wins at start-up: keep it in step,
+    // otherwise the old data of the business would come back after reopening the app.
+    try {
+      localStorage.setItem(BUSINESS_PROFILE_STORAGE_KEY, JSON.stringify(_state.business));
+    } catch {}
     emit();
   },
 
-  exportBackup() {
-    const d = new Date();
-    const pad = (n: number) => n.toString().padStart(2, "0");
-    const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
-    
-    const exportPayload = {
-      _app: "CajaMaster Pro",
-      _version: "2.0.0",
-      _exportedAt: d.toISOString(),
-      _totalProducts: _state.products.length,
-      _totalSales: _state.sales.length,
-      _totalClosings: _state.closings.length,
-      ..._state,
-    };
+  /** Writes the data to disk now and waits for it (before reloading the app). */
+  async flushToDisk(): Promise<void> {
+    if (persistTimer !== null) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    await saveState(_state);
+  },
 
-    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
-      type: "application/json",
-    });
-    saveToInternalOrDownload(blob, `cajamaster_backup_${dateStr}.json`);
+  exportBackup() {
+    // Same complete copy as the Backup Manager (with users, PINs, audit log and settings)
+    const payload = buildBackupPayload(_state, "MANUAL_USER");
+    recordBackupInHistory(payload.metadata);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    saveToInternalOrDownload(blob, payload.metadata.filename);
   },
 
   exportSalesJson() {
