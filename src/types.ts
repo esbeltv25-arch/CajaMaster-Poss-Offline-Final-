@@ -311,6 +311,12 @@ export interface PrinterDevice {
   ipAddress?: string;
   port?: number;
   bluetoothServiceUuid?: string;
+  /** Bluetooth MAC address (classic) or BLE device id of the printer. */
+  bluetoothAddress?: string;
+  /** "classic" = Bluetooth SPP (most portable printers), "ble" = Bluetooth Low Energy. */
+  bluetoothMode?: "classic" | "ble";
+  /** "cp850" prints accents and ñ (default); "ascii" removes them for printers that show strange symbols. */
+  charset?: "cp850" | "ascii";
   usbVendorId?: number;
   usbProductId?: number;
   autoCut?: boolean;

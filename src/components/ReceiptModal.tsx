@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { paymentMethodLabel } from "../utils/paymentMethod";
 import { receiptHeaderLines, receiptHeaderText } from "../utils/receiptHeader";
 import { motion } from "motion/react";
@@ -36,11 +36,14 @@ export interface ReceiptModalProps {
   sale: Sale;
   onClose: () => void;
   key?: string;
+  /** Just charged: print automatically if «Imprimir automáticamente al cobrar» is on. */
+  autoPrint?: boolean;
 }
 
 export function ReceiptModal({
   sale,
   onClose,
+  autoPrint = false,
 }: ReceiptModalProps) {
   const state = useStore();
   // The receipt shows the sale in the currency it was charged in, with the rate of that moment
@@ -131,18 +134,34 @@ export function ReceiptModal({
       return;
     }
 
+    let toastMs = 3500;
     try {
       setIsPrinting(true);
       const res = await printSaleTicket(sale, biz, state.rates, target);
       setTicketToast(res.message);
+      if (!res.success) toastMs = 8000;
     } catch (err: any) {
       console.warn("Print receipt error:", err);
       setTicketToast(err.message || "Error al procesar la impresión.");
     } finally {
       setIsPrinting(false);
-      setTimeout(() => setTicketToast(null), 3500);
+      setTimeout(() => setTicketToast(null), toastMs);
     }
   };
+
+  // «Imprimir automáticamente al cobrar»: only direct printers (Bluetooth / Wi-Fi / LAN),
+  // never the system dialog, so charging is not interrupted by a print screen.
+  const autoPrintDone = useRef(false);
+  useEffect(() => {
+    if (!autoPrint || autoPrintDone.current) return;
+    autoPrintDone.current = true;
+    const settings = getPrinterSettings();
+    const target = getDefaultPrinter();
+    if (!settings.autoPrintOnFinishSale || !target) return;
+    if (!["bluetooth", "wifi", "ethernet"].includes(target.connectionType)) return;
+    handleExecutePrint(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPrint]);
 
   const currentDefaultPrinter = getDefaultPrinter();
 

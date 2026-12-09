@@ -16,7 +16,7 @@ import {
 } from "./Icons";
 import { useStore, actions, SECTOR_TAXONOMIES, DEFAULT_TAXONOMY, DEFAULT_BUSINESS_INFO } from "../store";
 import type { BusinessInfo, BusinessTaxonomy, CurrencyCode } from "../types";
-import { buildSaleReceiptText } from "../services/printerService";
+import { BOLD_MARK, buildSaleReceiptText } from "../services/printerService";
 import { ConfirmationModal } from "./ConfirmationModal";
 
 export interface BusinessCustomizationModalProps {
@@ -159,7 +159,7 @@ export function BusinessCustomizationModal({
       currency: "CUP" as CurrencyCode,
     };
 
-    return buildSaleReceiptText(dummySale, bizForm, state.rates, paperWidth);
+    return buildSaleReceiptText(dummySale, bizForm, state.rates, paperWidth).split(BOLD_MARK).join("");
   }, [bizForm, state.rates, paperWidth]);
 
   if (!isOpen) return null;

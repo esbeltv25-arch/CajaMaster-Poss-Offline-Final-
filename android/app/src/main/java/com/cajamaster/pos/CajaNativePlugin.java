@@ -31,6 +31,17 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
+import android.bluetooth.BluetoothDevice;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 @CapacitorPlugin(
     name = "CajaNative",
@@ -38,6 +49,10 @@ import java.util.List;
         @Permission(
             alias = "camera",
             strings = { Manifest.permission.CAMERA }
+        ),
+        @Permission(
+            alias = "bluetooth",
+            strings = { Manifest.permission.BLUETOOTH_CONNECT }
         )
     }
 )
@@ -46,6 +61,194 @@ public class CajaNativePlugin extends Plugin {
     private static final String TAG = "CajaNativePlugin";
     private static SyncRelayServer syncServerInstance = null;
     private static int syncServerPort = 8787;
+
+    /** One print job at a time, off the plugin thread. */
+    private final ExecutorService printExecutor = Executors.newSingleThreadExecutor();
+    /** Keeps the off-screen WebView alive while Android's print dialog uses it. */
+    private WebView printWebView = null;
+
+    // ==========================================================
+    // THERMAL PRINTERS: classic Bluetooth (SPP), TCP 9100, system print
+    // ==========================================================
+
+    private boolean needsBluetoothPermission() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.BLUETOOTH_CONNECT)
+                        != PackageManager.PERMISSION_GRANTED;
+    }
+
+    @PluginMethod
+    public void btListPaired(PluginCall call) {
+        if (needsBluetoothPermission()) {
+            requestPermissionForAlias("bluetooth", call, "btListPermissionCallback");
+            return;
+        }
+        doBtListPaired(call);
+    }
+
+    @PermissionCallback
+    private void btListPermissionCallback(PluginCall call) {
+        if (needsBluetoothPermission()) {
+            call.reject("Permiso de Bluetooth denegado", "PERMISSION_DENIED");
+            return;
+        }
+        doBtListPaired(call);
+    }
+
+    @android.annotation.SuppressLint("MissingPermission") // checked in btListPaired()
+    private void doBtListPaired(PluginCall call) {
+        BluetoothAdapter adapter = PrinterTransport.getAdapter(getContext());
+        if (adapter == null) {
+            call.reject("Este teléfono no tiene Bluetooth", "NO_BLUETOOTH");
+            return;
+        }
+        if (!adapter.isEnabled()) {
+            call.reject("El Bluetooth está apagado", "BLUETOOTH_OFF");
+            return;
+        }
+        JSArray list = new JSArray();
+        try {
+            Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+            if (bonded != null) {
+                for (BluetoothDevice d : bonded) {
+                    JSObject o = new JSObject();
+                    String name = d.getName();
+                    o.put("name", name != null && !name.isEmpty() ? name : d.getAddress());
+                    o.put("address", d.getAddress());
+                    BluetoothClass cls = d.getBluetoothClass();
+                    o.put("majorClass", cls != null ? cls.getMajorDeviceClass() : -1);
+                    o.put("type", d.getType());
+                    list.put(o);
+                }
+            }
+        } catch (SecurityException e) {
+            call.reject("Permiso de Bluetooth denegado", "PERMISSION_DENIED");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("devices", list);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void btSend(PluginCall call) {
+        if (needsBluetoothPermission()) {
+            requestPermissionForAlias("bluetooth", call, "btSendPermissionCallback");
+            return;
+        }
+        doBtSend(call);
+    }
+
+    @PermissionCallback
+    private void btSendPermissionCallback(PluginCall call) {
+        if (needsBluetoothPermission()) {
+            call.reject("Permiso de Bluetooth denegado", "PERMISSION_DENIED");
+            return;
+        }
+        doBtSend(call);
+    }
+
+    private void doBtSend(final PluginCall call) {
+        final String address = call.getString("address");
+        final byte[] data = decodeBase64Arg(call);
+        if (address == null || address.isEmpty() || data == null) return;
+        final Context ctx = getContext();
+        printExecutor.execute(() -> {
+            try {
+                PrinterTransport.sendBluetooth(ctx, address.toUpperCase(), data);
+                JSObject ret = new JSObject();
+                ret.put("sent", data.length);
+                call.resolve(ret);
+            } catch (SecurityException e) {
+                call.reject("Permiso de Bluetooth denegado", "PERMISSION_DENIED");
+            } catch (Exception e) {
+                Log.e(TAG, "Bluetooth print failed", e);
+                call.reject(e.getMessage() != null ? e.getMessage() : "Fallo de Bluetooth", "BT_SEND_FAILED");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void tcpSend(final PluginCall call) {
+        final String host = call.getString("host");
+        final int port = call.getInt("port", 9100);
+        final int timeout = call.getInt("timeout", 6000);
+        if (host == null || host.trim().isEmpty()) {
+            call.reject("Falta la dirección IP de la impresora");
+            return;
+        }
+        final byte[] data = decodeBase64Arg(call);
+        if (data == null) return;
+        printExecutor.execute(() -> {
+            try {
+                PrinterTransport.sendTcp(host.trim(), port, data, timeout);
+                JSObject ret = new JSObject();
+                ret.put("sent", data.length);
+                call.resolve(ret);
+            } catch (Exception e) {
+                Log.e(TAG, "TCP print failed", e);
+                call.reject(e.getMessage() != null ? e.getMessage() : "Fallo de red", "TCP_SEND_FAILED");
+            }
+        });
+    }
+
+    /** Decodes the "data" base64 argument; rejects the call and returns null when invalid. */
+    private byte[] decodeBase64Arg(PluginCall call) {
+        String b64 = call.getString("data");
+        if (b64 == null || b64.isEmpty()) {
+            call.reject("No hay datos para imprimir");
+            return null;
+        }
+        try {
+            return Base64.decode(b64, Base64.DEFAULT);
+        } catch (IllegalArgumentException e) {
+            call.reject("Datos de impresión no válidos");
+            return null;
+        }
+    }
+
+    /**
+     * Opens Android's print screen for an HTML document (any installed print
+     * service, or «Save as PDF»). The WebView of the app cannot run window.print().
+     */
+    @PluginMethod
+    public void printHtml(final PluginCall call) {
+        final String html = call.getString("html");
+        final String jobName = call.getString("name", "CajaMaster");
+        if (html == null || html.isEmpty()) {
+            call.reject("No hay contenido para imprimir");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                final WebView webView = new WebView(getActivity());
+                final boolean[] started = { false };
+                webView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        if (started[0]) return;
+                        started[0] = true;
+                        try {
+                            PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                            PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                            pm.print(jobName, adapter, new PrintAttributes.Builder().build());
+                            JSObject ret = new JSObject();
+                            ret.put("started", true);
+                            call.resolve(ret);
+                        } catch (Exception e) {
+                            Log.e(TAG, "printHtml failed", e);
+                            call.reject("No se pudo abrir la impresión de Android: " + e.getMessage());
+                        }
+                    }
+                });
+                printWebView = webView;
+                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+            } catch (Exception e) {
+                Log.e(TAG, "printHtml setup failed", e);
+                call.reject("No se pudo preparar la impresión: " + e.getMessage());
+            }
+        });
+    }
 
     @PluginMethod
     public void checkCameraPermission(PluginCall call) {

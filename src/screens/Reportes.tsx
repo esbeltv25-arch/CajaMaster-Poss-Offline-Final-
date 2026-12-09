@@ -595,6 +595,7 @@ export function ReportesScreen() {
       return;
     }
 
+    let toastMs = 3500;
     try {
       setIsPrinting(true);
       const res = await printIPVEReportTicket(
@@ -606,12 +607,13 @@ export function ReportesScreen() {
         target
       );
       setPdfToast(res.message);
+      if (!res.success) toastMs = 8000;
     } catch (err: any) {
       console.warn("Print IPVE error:", err);
       setPdfToast(err.message || "Error al imprimir reporte IPVE.");
     } finally {
       setIsPrinting(false);
-      setTimeout(() => setPdfToast(null), 3500);
+      setTimeout(() => setPdfToast(null), toastMs);
     }
   };
 

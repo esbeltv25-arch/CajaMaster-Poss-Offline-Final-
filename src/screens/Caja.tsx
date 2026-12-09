@@ -106,6 +106,8 @@ export function CajaScreen({
     !!initialSession.showDiscountInput
   );
   const [lastCompletedSale, setLastCompletedSale] = useState<Sale | null>(null);
+  // true when the receipt opens right after charging (not from «Ver Recibo»)
+  const [lastSaleJustCharged, setLastSaleJustCharged] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Background Auto-Sync and Gateway Status Polling
@@ -308,6 +310,7 @@ export function CajaScreen({
       // Pure local state updates without any page reloads or redirects
       setIsCheckoutOpen(false);
       setCashPaid("");
+      setLastSaleJustCharged(true);
       setLastCompletedSale(sale);
 
       try {
@@ -1326,6 +1329,7 @@ export function CajaScreen({
           <ReceiptModal
             key={`receipt-modal-${lastCompletedSale.id}`}
             sale={lastCompletedSale}
+            autoPrint={lastSaleJustCharged}
             onClose={() => setLastCompletedSale(null)}
           />
         )}
@@ -1609,6 +1613,7 @@ export function CajaScreen({
                             </span>
                             <button
                               onClick={() => {
+                                setLastSaleJustCharged(false);
                                 setLastCompletedSale(sale);
                                 setShowRecentSales(false);
                               }}

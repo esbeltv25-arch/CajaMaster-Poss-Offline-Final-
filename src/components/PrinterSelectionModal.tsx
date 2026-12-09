@@ -23,6 +23,10 @@ import {
   savePrinterSettings,
   scanBluetoothPrinter,
   scanUsbPrinter,
+  listPairedBluetoothPrinters,
+  getPrinterBtAddress,
+  isCapacitorNative,
+  type FoundBluetoothPrinter,
   printTestTicket,
   type DEFAULT_PRINTER_SETTINGS,
 } from "../services/printerService";
@@ -68,6 +72,12 @@ export function PrinterSelectionModal({
   const [newAutoCut, setNewAutoCut] = useState(true);
   const [newOpenDrawer, setNewOpenDrawer] = useState(false);
   const [newSetDefault, setNewSetDefault] = useState(true);
+  const [newBtAddress, setNewBtAddress] = useState("");
+  const [newBtMode, setNewBtMode] = useState<"classic" | "ble">("classic");
+  const [newAccents, setNewAccents] = useState(true);
+  const [pairedList, setPairedList] = useState<FoundBluetoothPrinter[] | null>(null);
+  const [pairedUnsupported, setPairedUnsupported] = useState(false);
+  const isNativeApp = isCapacitorNative();
 
   // Scanning & Testing States
   const [isScanning, setIsScanning] = useState(false);
@@ -103,6 +113,8 @@ export function PrinterSelectionModal({
       if (res) {
         setNewName(res.name);
         setNewType("bluetooth");
+        setNewBtAddress(res.macAddress || res.id.replace(/^bt_/, ""));
+        setNewBtMode("ble");
         showToast(`Dispositivo Bluetooth encontrado: ${res.name}`, "success");
       }
     } catch (err: any) {
@@ -111,6 +123,38 @@ export function PrinterSelectionModal({
     } finally {
       setIsScanning(false);
     }
+  };
+
+  const handleListPaired = async () => {
+    try {
+      setIsScanning(true);
+      const list = await listPairedBluetoothPrinters();
+      if (list === null) {
+        setPairedUnsupported(true);
+        setPairedList(null);
+        showToast("Esta versión de la app no lista los Bluetooth emparejados. Usa «Buscar BLE» o instala la última APK.", "info");
+        return;
+      }
+      setPairedList(list);
+      if (list.length === 0) showToast("No hay dispositivos emparejados. Empareja la impresora en los ajustes de Bluetooth de Android.", "info");
+    } catch (err: any) {
+      showToast(err.message || "Error al leer el Bluetooth", "error");
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const pickPaired = (d: FoundBluetoothPrinter) => {
+    setNewBtAddress(d.address);
+    setNewBtMode("classic");
+    setNewName(d.name);
+  };
+
+  const toggleAccents = (printer: PrinterDevice) => {
+    const updated: PrinterDevice = { ...printer, charset: printer.charset === "ascii" ? "cp850" : "ascii" };
+    savePrinterDevice({ ...updated, isDefault: printer.id === settings.defaultPrinterId });
+    refreshSettings();
+    showToast(updated.charset === "ascii" ? "Acentos desactivados: se imprimirá sin tildes ni ñ." : "Acentos activados.", "info");
   };
 
   const handleScanUsb = async () => {
@@ -131,6 +175,14 @@ export function PrinterSelectionModal({
   };
 
   const handleCreatePrinter = () => {
+    if (newType === "bluetooth" && isNativeApp && !newBtAddress) {
+      showToast("Elige primero la impresora de la lista de Bluetooth.", "error");
+      return;
+    }
+    if ((newType === "wifi" || newType === "ethernet") && !/^[a-zA-Z0-9.-]+$/.test(newIp.trim())) {
+      showToast("Escribe una dirección IP válida (ej. 192.168.1.100).", "error");
+      return;
+    }
     const printerName =
       newName.trim() ||
       (newType === "bluetooth"
@@ -150,6 +202,9 @@ export function PrinterSelectionModal({
       paperWidth: newWidth,
       ipAddress: newType === "wifi" || newType === "ethernet" ? newIp.trim() : undefined,
       port: newType === "wifi" || newType === "ethernet" ? Number(newPort) || 9100 : undefined,
+      bluetoothAddress: newType === "bluetooth" && newBtAddress ? newBtAddress : undefined,
+      bluetoothMode: newType === "bluetooth" && newBtAddress ? newBtMode : undefined,
+      charset: newAccents ? "cp850" : "ascii",
       autoCut: newAutoCut,
       openCashDrawer: newOpenDrawer,
       isDefault: newSetDefault,
@@ -165,6 +220,8 @@ export function PrinterSelectionModal({
     // Reset form
     setNewName("");
     setNewIp("192.168.1.100");
+    setNewBtAddress("");
+    setPairedList(null);
   };
 
   const [printerToDelete, setPrinterToDelete] = useState<{ id: string; name: string } | null>(null);
@@ -401,6 +458,11 @@ export function PrinterSelectionModal({
                                     {printer.ipAddress}:{printer.port || 9100}
                                   </span>
                                 )}
+                                {printer.connectionType === "bluetooth" && getPrinterBtAddress(printer) && (
+                                  <span className="font-mono text-slate-400 truncate">
+                                    {getPrinterBtAddress(printer)}
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -435,6 +497,23 @@ export function PrinterSelectionModal({
                           </div>
                         </div>
 
+                        {isSelected && printer.connectionType !== "system" && printer.connectionType !== "usb" && (
+                          <label
+                            className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[10.5px] text-slate-600 cursor-pointer"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span>
+                              <strong className="text-slate-800">Imprimir acentos y ñ</strong> — desactívalo si en el papel salen signos raros en lugar de tildes.
+                            </span>
+                            <input
+                              type="checkbox"
+                              className="printer-accents-toggle w-4 h-4 accent-amber-500 shrink-0"
+                              checked={printer.charset !== "ascii"}
+                              onChange={() => toggleAccents(printer)}
+                            />
+                          </label>
+                        )}
+
                         {/* Quick actions for selected */}
                         {isSelected && !isDefault && (
                           <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
@@ -466,7 +545,7 @@ export function PrinterSelectionModal({
                   </div>
                   <p className="text-slate-700">
                     Soporta marcas térmicas universales (Epson, Xprinter, GOOJPRT, POS-58/80, Munbyn, Zijiang, Netum).
-                    Si imprimes desde móvil Android/iOS sin Bluetooth vinculado, la opción <strong>Impresora del Sistema</strong> te permite imprimir directamente por el diálogo nativo o guardar en PDF.
+                    Si no tienes impresora vinculada, la opción <strong>Impresora del Sistema</strong> abre la pantalla de impresión de Android (o del navegador), desde donde también puedes guardar el ticket en PDF.
                   </p>
                 </div>
               </div>
@@ -507,24 +586,75 @@ export function PrinterSelectionModal({
 
                 {/* Direct Scan Actions for Bluetooth or USB */}
                 {newType === "bluetooth" && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold text-blue-950">
-                        Vincular Bluetooth Inalámbrico
-                      </div>
+                  <div id="bt-add-panel" className="p-3 bg-blue-50 border border-blue-200 rounded-2xl space-y-2">
+                    <div className="text-xs font-bold text-blue-950">Vincular Bluetooth</div>
+                    {isNativeApp && (
+                      <p className="text-[11px] text-blue-800">
+                        1) Enciende la impresora. 2) Emparéjala en <strong>Ajustes de Android → Bluetooth</strong> (si pide PIN suele ser <strong>0000</strong> o <strong>1234</strong>). 3) Pulsa «Emparejadas» y elígela.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {isNativeApp && (
+                        <button
+                          type="button"
+                          id="btn-bt-paired"
+                          onClick={handleListPaired}
+                          disabled={isScanning}
+                          className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                        >
+                          <IconBluetooth size={13} />
+                          <span>Emparejadas</span>
+                        </button>
+                      )}
                       <button
                         type="button"
+                        id="btn-bt-scan"
                         onClick={handleScanBluetooth}
                         disabled={isScanning}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                        className={`px-3 py-1.5 rounded-xl disabled:opacity-50 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 ${
+                          isNativeApp ? "bg-white border border-blue-300 text-blue-800 hover:bg-blue-100" : "bg-blue-600 hover:bg-blue-700 text-white"
+                        }`}
                       >
                         <IconRefreshCw size={13} className={isScanning ? "animate-spin" : ""} />
-                        <span>{isScanning ? "Buscando..." : "Escanear Bluetooth"}</span>
+                        <span>{isScanning ? "Buscando..." : isNativeApp ? "Buscar BLE" : "Escanear Bluetooth"}</span>
                       </button>
                     </div>
-                    <p className="text-[11px] text-blue-800">
-                      Enciende tu impresora térmica portátil y activa el Bluetooth en tu móvil o tableta.
-                    </p>
+                    {pairedList && pairedList.length > 0 && (
+                      <div id="bt-paired-list" className="space-y-1 max-h-44 overflow-y-auto">
+                        {pairedList.map((d) => (
+                          <button
+                            type="button"
+                            key={d.address}
+                            onClick={() => pickPaired(d)}
+                            className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                              newBtAddress === d.address ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-blue-200 text-slate-800 hover:bg-blue-100"
+                            }`}
+                          >
+                            <span className="font-bold truncate min-w-0">
+                              {d.name}
+                              {d.likelyPrinter ? " 🖨️" : ""}
+                            </span>
+                            <span className="font-mono text-[10px] opacity-80 shrink-0">{d.address}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {pairedUnsupported && (
+                      <p className="text-[11px] text-amber-800">
+                        La app instalada es anterior a la que imprime por Bluetooth clásico. Usa «Buscar BLE» si tu impresora es BLE, o instala la última APK.
+                      </p>
+                    )}
+                    {newBtAddress ? (
+                      <p id="bt-selected" className="text-[11px] text-emerald-800 font-bold">
+                        ✓ Seleccionada: {newName || newBtAddress} ({newBtMode === "ble" ? "BLE" : "Bluetooth clásico"})
+                      </p>
+                    ) : (
+                      !isNativeApp && (
+                        <p className="text-[11px] text-blue-800">
+                          En el navegador solo funcionan impresoras Bluetooth BLE (Chrome). En la app de Android funcionan todas.
+                        </p>
+                      )
+                    )}
                   </div>
                 )}
 
@@ -655,6 +785,19 @@ export function PrinterSelectionModal({
                       />
                     </label>
 
+                    {newType !== "system" && newType !== "usb" && (
+                      <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                        <span>Imprimir acentos y ñ (desactívalo si salen signos raros)</span>
+                        <input
+                          type="checkbox"
+                          id="chk-new-accents"
+                          checked={newAccents}
+                          onChange={(e) => setNewAccents(e.target.checked)}
+                          className="w-4 h-4 rounded text-slate-900 accent-amber-500"
+                        />
+                      </label>
+                    )}
+
                     <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
                       <span>Establecer como impresora predeterminada</span>
                       <input
@@ -690,7 +833,7 @@ export function PrinterSelectionModal({
                         Imprimir automáticamente al cobrar
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        Envía el ticket directo a la impresora predeterminada al registrar la venta
+                        Envía el ticket a la impresora predeterminada al registrar la venta (solo impresoras Bluetooth o Wi-Fi)
                       </div>
                     </div>
                     <input

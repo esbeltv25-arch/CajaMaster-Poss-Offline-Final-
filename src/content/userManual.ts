@@ -806,21 +806,84 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     id: "impresoras",
     icon: "🖨️",
     title: "Impresoras térmicas",
-    summary: "Bluetooth, Wi-Fi/IP, USB o impresión del sistema (PDF).",
+    summary: "Bluetooth, Wi-Fi/IP o impresión del sistema (PDF). Cómo vincularla, probarla y resolver problemas.",
     sections: [
       {
-        title: "Vincular una impresora",
+        title: "Qué impresoras funcionan",
+        intro: "La app habla el idioma estándar de las impresoras de tickets (ESC/POS), el que usan casi todas las térmicas de 58 y 80 mm: Xprinter, GOOJPRT, MTP-II, PT-210, «POS-58», Munbyn, Netum, Epson TM, etc.",
+        bullets: [
+          "Bluetooth: la forma más habitual con el teléfono. Funcionan las portátiles «clásicas» (las que se emparejan en los ajustes de Bluetooth de Android) y las BLE.",
+          "Wi-Fi o cable de red (Ethernet): la impresora tiene una IP en tu red local y recibe los tickets por el puerto 9100.",
+          "Impresora del Sistema / PDF: abre la pantalla de impresión de Android, desde donde puedes elegir una impresora con su propio servicio de impresión instalado o «Guardar como PDF». Es también la opción para impresoras USB.",
+          "Ancho de papel: 58 mm imprime 32 columnas y 80 mm imprime 48. Si eliges mal el ancho, el ticket sale cortado o estrecho.",
+        ],
+        warning: "La impresión directa por Bluetooth clásico, por Wi-Fi y la pantalla de impresión de Android necesitan la APK 1.6.24 o posterior (no llegan por actualización automática). Con una APK anterior la app te avisa al intentarlo.",
+      },
+      {
+        title: "Vincular una impresora Bluetooth",
         images: [{ file: "impresora.jpg", caption: "Gestión de impresoras: impresoras vinculadas, «Vincular Nueva», «Probar» e «Imprimir con esta»." }],
         steps: [
-          "Ajustes → «Impresoras & Terminales Térmicas» → «Gestionar» → «Vincular Nueva».",
-          "Elige el tipo: Bluetooth (enciende la impresora y el Bluetooth), Wi-Fi/IP (dirección IP y puerto, normalmente 9100), USB o «Impresora del Sistema» (diálogo de impresión o PDF).",
-          "Elige el ancho del papel: 32 columnas (58 mm) o 48 columnas (80 mm).",
-          "Opcional: corte automático de papel y apertura del cajón portamonedas.",
-          "«Guardar y Vincular Impresora» y luego «Probar».",
+          "Enciende la impresora y pon papel.",
+          "En Android: Ajustes → Bluetooth → busca la impresora y emparéjala. Si pide PIN suele ser 0000 o 1234.",
+          "En CajaMaster: Ajustes → «Impresoras & Terminales Térmicas» → «Gestionar» → «Vincular Nueva» → «Bluetooth».",
+          "Pulsa «Emparejadas»: aparece la lista de dispositivos emparejados (las impresoras salen primero, con 🖨️). Toca la tuya.",
+          "Si tu impresora no aparece ahí porque es BLE (no se empareja en Android), pulsa «Buscar BLE» y elígela.",
+          "Elige el ancho de papel (58 u 80 mm), revisa las opciones y pulsa «Guardar y Vincular Impresora».",
+          "Pulsa «Probar» para imprimir el ticket de prueba.",
         ],
+        tips: [
+          "La primera vez Android puede pedir el permiso «Dispositivos cercanos»: acéptalo, sin él la app no puede hablar con la impresora.",
+        ],
+      },
+      {
+        title: "Vincular una impresora Wi-Fi o de red",
+        steps: [
+          "Conecta la impresora a la misma red Wi-Fi (o al mismo router) que el teléfono.",
+          "Averigua su IP: casi todas la imprimen al mantener pulsado el botón FEED al encenderla (hoja de autotest).",
+          "«Vincular Nueva» → «Wi-Fi (Red)» o «Ethernet LAN» → escribe la IP (ej. 192.168.1.100) y el puerto (normalmente 9100).",
+          "Elige el ancho de papel, guarda y pulsa «Probar».",
+        ],
+        tips: [
+          "Si el router cambia la IP de la impresora, deja de imprimir: lo ideal es fijarle la IP en el router (reserva DHCP).",
+        ],
+      },
+      {
+        title: "El ticket de prueba",
+        intro: "Al pulsar «Probar» sale un ticket con los datos de la conexión y tres comprobaciones:",
         bullets: [
-          "«Imprimir automáticamente al cobrar»: imprime el ticket al registrar cada venta.",
-          "«Establecer como Predeterminada» para no elegir la impresora cada vez.",
+          "Regla de ancho: una línea de guiones con números que debe ocupar justo una línea de papel. Si se parte en dos, has elegido 80 mm con papel de 58; si queda muy corta, al revés.",
+          "Acentos y símbolos: «áéíóú ÁÉÍÓÚ ñÑ ¿? ¡!» deben salir tal cual.",
+          "Total de prueba en negrita.",
+        ],
+      },
+      {
+        title: "Opciones de cada impresora",
+        bullets: [
+          "Corte automático: corta el papel al final del ticket (solo impresoras con cuchilla; en las portátiles no hace nada).",
+          "Apertura de cajón: abre el cajón portamonedas conectado a la impresora al imprimir.",
+          "Imprimir acentos y ñ: activado por defecto. Si en el papel salen signos raros o letras chinas en lugar de tildes, desactívalo (se cambia tocando la impresora en la lista) y se imprimirá sin tildes: «Cafeteria», «Nino».",
+          "«Establecer como Predeterminada»: se usa siempre sin preguntar.",
+          "«Imprimir automáticamente al cobrar» (pestaña Ajustes): al registrar la venta imprime el ticket solo. Funciona con impresoras Bluetooth o Wi-Fi; con «Sistema / PDF» no, para no abrir una pantalla en cada venta.",
+        ],
+      },
+      {
+        title: "Qué se puede imprimir",
+        bullets: [
+          "El recibo de cada venta (botón «Imprimir» del recibo), con los datos del negocio, los fiscales y el método de pago. Las ventas anuladas salen marcadas como «VENTA ANULADA».",
+          "El cierre de caja (informe Z) con el arqueo, los billetes, las anulaciones, el inventario del turno y la firma.",
+          "El IPV del período desde Reportes.",
+          "Los textos largos (nombre del negocio, dirección, productos, política de devoluciones) se reparten en varias líneas: no se corta nada.",
+        ],
+      },
+      {
+        title: "Si no imprime",
+        bullets: [
+          "«No se pudo conectar con la impresora»: comprueba que está encendida, con papel y cerca; que está emparejada en Android y que ningún otro teléfono está conectado a ella en ese momento.",
+          "No aparece en «Emparejadas»: emparéjala primero en los ajustes de Bluetooth de Android, o usa «Buscar BLE».",
+          "Wi-Fi: «No se pudo conectar con 192.168.x.x»: el teléfono y la impresora deben estar en la misma red; revisa la IP con la hoja de autotest.",
+          "Salen signos raros en vez de acentos: desactiva «Imprimir acentos y ñ» en esa impresora.",
+          "Sale cortado por la derecha o con saltos raros: el ancho de papel no es el correcto (58/80 mm).",
+          "Sin impresora: usa «Impresora del Sistema / PDF» o los botones PDF y WhatsApp del recibo.",
         ],
       },
     ],
