@@ -51,6 +51,48 @@ interface CajaNativePluginInterface {
   openExternalUrl(options: { url: string }): Promise<{ success: boolean }>;
   shareTextToApp(options: { text: string; packages: string[] }): Promise<{ success: boolean; packageName?: string }>;
   clearAppCache(): Promise<{ success: boolean }>;
+  // Thermal printing (APK 1.6.24+)
+  btListPaired(): Promise<{ devices: PairedBtDevice[] }>;
+  btSend(options: { address: string; data: string }): Promise<{ sent: number }>;
+  tcpSend(options: { host: string; port: number; data: string; timeout?: number }): Promise<{ sent: number }>;
+  printHtml(options: { html: string; name?: string }): Promise<{ started: boolean }>;
+}
+
+export interface PairedBtDevice {
+  name: string;
+  address: string;
+  /** Android BluetoothClass major class (0x0600 = imaging/printer), -1 if unknown. */
+  majorClass: number;
+  /** 1 classic, 2 BLE, 3 dual, 0 unknown. */
+  type: number;
+}
+
+/** True when the installed APK does not have this native method yet (older APK). */
+export function isUnimplementedError(err: any): boolean {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || err || "");
+  return code === "UNIMPLEMENTED" || /not implemented|unimplemented/i.test(msg);
+}
+
+/** Paired (bonded) Bluetooth devices of the phone, for classic SPP printers. */
+export async function nativeBtListPaired(): Promise<PairedBtDevice[]> {
+  const res = await CajaNative.btListPaired();
+  return res?.devices || [];
+}
+
+/** Sends raw ESC/POS bytes (base64) to a classic Bluetooth (SPP) printer. */
+export async function nativeBtSend(address: string, base64Data: string): Promise<void> {
+  await CajaNative.btSend({ address, data: base64Data });
+}
+
+/** Sends raw ESC/POS bytes (base64) to a network printer over TCP (port 9100). */
+export async function nativeTcpSend(host: string, port: number, base64Data: string): Promise<void> {
+  await CajaNative.tcpSend({ host, port, data: base64Data, timeout: 6000 });
+}
+
+/** Opens Android's print dialog for an HTML document (system printers or «Save as PDF»). */
+export async function nativePrintHtml(html: string, name = "CajaMaster"): Promise<void> {
+  await CajaNative.printHtml({ html, name });
 }
 
 const CajaNative = registerPlugin<CajaNativePluginInterface>("CajaNative");

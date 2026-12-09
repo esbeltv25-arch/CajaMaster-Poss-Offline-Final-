@@ -1,9 +1,9 @@
 {
-  "version": "1.6.23",
-  "versionCode": 1431,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.23.zip",
+  "version": "1.6.24",
+  "versionCode": 1432,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.24.zip",
   "mandatory": false,
-  "changelog": "Método de pago en español en todos los comprobantes: el texto de WhatsApp y Telegram decía «CASH» o «TRANSFER»; ahora pone Efectivo, Transferencia, Transfermóvil, EnZona o Mixto, igual que la pantalla, el PDF, la impresora, el historial de tickets, los envíos y el Excel de ventas. La transferencia bancaria ya no aparece como «Transfermóvil».",
+  "changelog": "Impresora térmica revisada y lista: la vinculación por Bluetooth guardaba mal el dispositivo y nunca habría impreso; ahora se elige de la lista de impresoras emparejadas (Bluetooth clásico, el de casi todas las portátiles) o por BLE. Acentos y ñ correctos (página de códigos 850) con opción «sin acentos» para impresoras que muestren signos raros. Los textos largos ya no se cortan: se reparten en varias líneas. Impresión por Wi-Fi real (puerto 9100) y pantalla de impresión de Android/PDF en la APK. «Imprimir automáticamente al cobrar» ya funciona. Ticket de prueba con regla de ancho. Manual ampliado.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }

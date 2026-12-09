@@ -14,6 +14,13 @@ import type {
 } from "../types";
 import { formatCurrency, roundCurrency, cashByCurrencyLines } from "../utils/currency";
 import { sanitizeClosingData } from "../utils/auditEngine";
+import {
+  isUnimplementedError,
+  nativeBtListPaired,
+  nativeBtSend,
+  nativePrintHtml,
+  nativeTcpSend,
+} from "../utils/nativeBridge";
 
 const PRINTER_STORAGE_KEY = "cajamaster_printer_config_v2";
 
@@ -183,29 +190,132 @@ export function getLineWidth(width: PrinterPaperWidth): number {
   return width === "80mm" ? 48 : 32;
 }
 
-export function padLine(left: string, right: string, totalWidth: number): string {
-  const leftLen = left.length;
-  const rightLen = right.length;
-  if (leftLen + rightLen >= totalWidth) {
-    const available = totalWidth - rightLen - 1;
-    if (available > 3) {
-      const truncated = left.slice(0, available);
-      return truncated + " " + right;
+/** Marks a line to be printed in bold (and slightly taller) on ESC/POS printers. Stripped elsewhere. */
+export const BOLD_MARK = "\u0001";
+
+/** Word-wraps a text to the paper width. Words longer than a line are split. */
+export function wrapText(text: string, totalWidth: number): string[] {
+  const out: string[] = [];
+  for (const para of String(text ?? "").split("\n")) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      out.push("");
+      continue;
     }
-    return left + "\n" + "".padStart(totalWidth - rightLen) + right;
+    let cur = "";
+    for (let w of words) {
+      while (w.length > totalWidth) {
+        if (cur) {
+          out.push(cur);
+          cur = "";
+        }
+        out.push(w.slice(0, totalWidth));
+        w = w.slice(totalWidth);
+      }
+      if (!w) continue;
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= totalWidth) cur += " " + w;
+      else {
+        out.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) out.push(cur);
   }
-  const spaces = totalWidth - leftLen - rightLen;
-  return left + " ".repeat(spaces) + right;
+  return out;
 }
 
+/**
+ * Left text + right-aligned value on one line. When it does not fit, the left
+ * text wraps onto several lines (nothing is cut off) and the value goes at the
+ * end of the last line, or on its own right-aligned line.
+ */
+export function padLine(left: string, right: string, totalWidth: number): string {
+  left = String(left ?? "");
+  right = String(right ?? "");
+  if (left.length + right.length + 1 <= totalWidth) {
+    return left + " ".repeat(Math.max(1, totalWidth - left.length - right.length)) + right;
+  }
+  if (right.length >= totalWidth) {
+    return [...wrapText(left, totalWidth), ...wrapText(right, totalWidth)].join("\n");
+  }
+  const wrapped = wrapText(left, totalWidth);
+  const last = wrapped.pop() || "";
+  if (last.length + right.length + 1 <= totalWidth) {
+    wrapped.push(last + " ".repeat(totalWidth - last.length - right.length) + right);
+  } else {
+    wrapped.push(last, " ".repeat(totalWidth - right.length) + right);
+  }
+  return wrapped.join("\n");
+}
+
+/** Centers a text; long texts are word-wrapped into several centered lines. */
 export function centerText(text: string, totalWidth: number): string {
-  if (text.length >= totalWidth) return text.slice(0, totalWidth);
-  const leftPad = Math.floor((totalWidth - text.length) / 2);
-  return " ".repeat(leftPad) + text;
+  return wrapText(text, totalWidth)
+    .map((l) => " ".repeat(Math.max(0, Math.floor((totalWidth - l.length) / 2))) + l)
+    .join("\n");
+}
+
+/** Marks every line of a (possibly wrapped) text as bold. */
+export function boldLines(text: string): string {
+  return text.split("\n").map((l) => BOLD_MARK + l).join("\n");
 }
 
 export function divider(char = "-", totalWidth: number): string {
   return char.repeat(totalWidth);
+}
+
+// ==========================================
+// CHARACTER ENCODING (CP850 / plain ASCII)
+// ==========================================
+
+// CP850 bytes for Unicode U+00A0..U+00FF (Latin-1 block): á é í ó ú ñ Ñ ¿ ¡ Á É Í Ó Ú ü º ª ° ...
+const CP850_LATIN1 =
+  "ffadbd9ccfbeddf5f9b8a6aeaaf0a9eef8f1fdfcefe6f4faf7fba7afacabf3a8b7b5b6c78e8f9280d490d2d3ded6d7d8d1a5e3e0e2e5999e9debe9ea9aede8e185a083c6848691878a8288898da18c8bd0a495a293e494f69b97a39681ece798";
+
+// Characters outside Latin-1 that apps often produce, mapped to safe ASCII.
+const ASCII_SUBST: Record<string, string> = {
+  "–": "-", "—": "-", "−": "-", "‐": "-", "‑": "-",
+  "‘": "'", "’": "'", "‚": "'", "“": '"', "”": '"', "„": '"',
+  "…": "...", "•": "*", "·": ".", "€": "EUR", "™": "TM",
+  "→": "->", "←": "<-", "✓": "v", "✔": "v", "✖": "x", "✕": "x",
+  " ": " ", " ": " ", " ": " ", " ": " ", "​": "",
+  "¿": "", "¡": "", "º": "o", "ª": "a", "°": "o", "×": "x",
+  "«": '"', "»": '"', "ñ": "n", "Ñ": "N",
+};
+
+/** Plain-ASCII version of a text: removes accents and symbols a printer may not have. */
+export function toPrinterAscii(str: string): string {
+  let out = "";
+  for (const ch of String(str ?? "").normalize("NFC")) {
+    if (ch.charCodeAt(0) < 128) {
+      out += ch;
+      continue;
+    }
+    if (ch in ASCII_SUBST) {
+      out += ASCII_SUBST[ch];
+      continue;
+    }
+    const base = ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    out += /^[\x20-\x7e]+$/.test(base) ? base : (ch.codePointAt(0)! > 0xffff ? "" : "?");
+  }
+  return out;
+}
+
+/** Encodes a text for an ESC/POS printer using code page 850 (or plain ASCII). */
+export function encodePrinterText(str: string, charset: "cp850" | "ascii" = "cp850"): number[] {
+  const bytes: number[] = [];
+  for (const ch of String(str ?? "").normalize("NFC")) {
+    const code = ch.codePointAt(0)!;
+    if (code < 128) {
+      bytes.push(code);
+    } else if (charset === "cp850" && code >= 0xa0 && code <= 0xff && code !== 0xa0) {
+      bytes.push(parseInt(CP850_LATIN1.substr((code - 0xa0) * 2, 2), 16));
+    } else {
+      for (const c of toPrinterAscii(ch)) bytes.push(c.charCodeAt(0));
+    }
+  }
+  return bytes;
 }
 
 // ==========================================
@@ -215,12 +325,17 @@ export function divider(char = "-", totalWidth: number): string {
 export class EscPosEncoder {
   private buffer: number[] = [];
 
-  constructor() {
+  constructor(private charset: "cp850" | "ascii" = "cp850") {
     this.init();
   }
 
   init(): this {
     this.buffer.push(0x1b, 0x40); // ESC @ (Initialize)
+    if (this.charset === "cp850") {
+      // FS . cancels the Chinese double-byte mode that many generic printers start in,
+      // ESC t 2 selects code page PC850 (Latin-1: accents, ñ, ¿, ¡).
+      this.buffer.push(0x1c, 0x2e, 0x1b, 0x74, 0x02);
+    }
     return this;
   }
 
@@ -244,44 +359,36 @@ export class EscPosEncoder {
     return this;
   }
 
+  doubleHeight(enable = true): this {
+    this.buffer.push(0x1b, 0x21, enable ? 0x10 : 0x00); // ESC ! n (double height keeps the width)
+    return this;
+  }
+
   doubleSize(enable = true): this {
     this.buffer.push(0x1b, 0x21, enable ? 0x30 : 0x00); // ESC ! n
     return this;
   }
 
   text(str: string): this {
-    for (let i = 0; i < str.length; i++) {
-      const code = str.charCodeAt(i);
-      if (code < 128) {
-        this.buffer.push(code);
-      } else {
-        // CP437/CP850 mapping for Spanish characters
-        switch (str[i]) {
-          case "á": this.buffer.push(0xa0); break;
-          case "é": this.buffer.push(0x82); break;
-          case "í": this.buffer.push(0xa1); break;
-          case "ó": this.buffer.push(0xa2); break;
-          case "ú": this.buffer.push(0xa3); break;
-          case "ñ": this.buffer.push(0xa4); break;
-          case "Ñ": this.buffer.push(0xa5); break;
-          case "Á": this.buffer.push(0x41); break;
-          case "É": this.buffer.push(0x45); break;
-          case "Í": this.buffer.push(0x49); break;
-          case "Ó": this.buffer.push(0x4f); break;
-          case "Ú": this.buffer.push(0x55); break;
-          case "ü": this.buffer.push(0x81); break;
-          case "¿": this.buffer.push(0xa8); break;
-          case "¡": this.buffer.push(0xad); break;
-          default: this.buffer.push(0x3f); // '?'
-        }
-      }
-    }
+    this.buffer.push(...encodePrinterText(str, this.charset));
     return this;
   }
 
   line(str = ""): this {
     this.text(str);
     this.buffer.push(0x0a); // LF
+    return this;
+  }
+
+  /** Prints a whole ticket; lines marked with BOLD_MARK are printed in bold. */
+  document(text: string): this {
+    for (const raw of text.split("\n")) {
+      if (raw.startsWith(BOLD_MARK)) {
+        this.bold(true).line(raw.slice(BOLD_MARK.length)).bold(false);
+      } else {
+        this.line(raw);
+      }
+    }
     return this;
   }
 
@@ -293,7 +400,7 @@ export class EscPosEncoder {
   }
 
   cut(): this {
-    this.buffer.push(0x1d, 0x56, 0x42, 0x00); // GS V 66 0
+    this.buffer.push(0x1d, 0x56, 0x42, 0x00); // GS V 66 0 (feed to cutter + partial cut)
     return this;
   }
 
@@ -307,13 +414,36 @@ export class EscPosEncoder {
   }
 }
 
+/** Builds the full ESC/POS byte stream for a ticket text and a printer's options. */
+export function buildEscPosPayload(text: string, printer: Pick<PrinterDevice, "paperWidth" | "autoCut" | "openCashDrawer" | "charset">): Uint8Array {
+  const encoder = new EscPosEncoder(printer.charset === "ascii" ? "ascii" : "cp850");
+  if (printer.openCashDrawer) encoder.openDrawer();
+  encoder.document(text.replace(/\n+$/, ""));
+  encoder.feed(printer.paperWidth === "80mm" ? 4 : 3);
+  if (printer.autoCut) encoder.cut();
+  return encoder.encode();
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
 // Known Thermal Printer BLE GATT Service UUIDs
 const PRINTER_SERVICES = [
-  "0000ffe0-0000-1000-8000-00805f9b34fb",
   "000018f0-0000-1000-8000-00805f9b34fb",
   "e7810a06-7326-427f-a013-eab4231b0250",
   "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+  "0000ffe0-0000-1000-8000-00805f9b34fb",
+  "0000ff00-0000-1000-8000-00805f9b34fb",
 ];
+// Generic BLE services that also expose writable characteristics but never print.
+const NON_PRINTER_SERVICES = ["00001800-", "00001801-", "0000180a-", "0000180f-"];
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ==========================================
 // CAPACITOR NATIVE & WEB BLUETOOTH ENGINES
@@ -332,8 +462,48 @@ async function ensureBleInitialized(): Promise<void> {
   }
 }
 
+export interface FoundBluetoothPrinter {
+  name: string;
+  address: string;
+  mode: "classic" | "ble";
+  /** Looks like a printer (device class or name). */
+  likelyPrinter?: boolean;
+}
+
+const PRINTER_NAME_RE = /print|pos|mtp|rpp|mpt|xp-|xprinter|goojprt|pt-?2|inner|thermal|zj|58|80|bt-?p|munbyn|netum|epson|tm-|star|bixolon|sunmi|hprt|rongta|issyzone|peripage|paperang/i;
+
 /**
- * Scans for Bluetooth Thermal Printers using Capacitor Native BLE on Android/iOS
+ * Classic Bluetooth printers already paired in Android settings (APK only).
+ * Most portable 58/80 mm thermal printers are classic Bluetooth (SPP).
+ * Returns null when the installed APK is too old to support it.
+ */
+export async function listPairedBluetoothPrinters(): Promise<FoundBluetoothPrinter[] | null> {
+  if (!isCapacitorNative()) return null;
+  try {
+    const devices = await nativeBtListPaired();
+    return devices
+      .map((d) => ({
+        name: d.name || d.address,
+        address: d.address,
+        mode: "classic" as const,
+        likelyPrinter: d.majorClass === 0x0600 || PRINTER_NAME_RE.test(d.name || ""),
+      }))
+      .sort((a, b) => Number(!!b.likelyPrinter) - Number(!!a.likelyPrinter) || a.name.localeCompare(b.name));
+  } catch (err: any) {
+    if (isUnimplementedError(err)) return null;
+    const msg = String(err?.message || err);
+    if (/BLUETOOTH_OFF|apagado/i.test(msg) || err?.code === "BLUETOOTH_OFF") {
+      throw new Error("El Bluetooth del teléfono está apagado. Actívalo y vuelve a intentarlo.");
+    }
+    if (err?.code === "PERMISSION_DENIED" || /permiso/i.test(msg)) {
+      throw new Error("Falta el permiso de «Dispositivos cercanos» (Bluetooth). Concédelo en Ajustes de Android → Aplicaciones → CajaMaster → Permisos.");
+    }
+    throw new Error(`No se pudo leer la lista de Bluetooth emparejados: ${msg}`);
+  }
+}
+
+/**
+ * Scans for Bluetooth Low Energy printers using Capacitor Native BLE on Android/iOS
  * or Web Bluetooth API on desktop/Chrome.
  */
 export async function scanBluetoothPrinter(): Promise<{
@@ -349,9 +519,9 @@ export async function scanBluetoothPrinter(): Promise<{
     try {
       await ensureBleInitialized();
 
-      // Request device using standard BleClient dialog or discovery
+      // No service filter: many printers do not advertise their service UUID,
+      // so filtering by service would hide them from the list.
       const device: BleDevice = await BleClient.requestDevice({
-        services: PRINTER_SERVICES,
         optionalServices: PRINTER_SERVICES,
       });
 
@@ -366,43 +536,29 @@ export async function scanBluetoothPrinter(): Promise<{
         macAddress: device.deviceId,
       };
     } catch (err: any) {
-      if (err?.message?.includes("User cancelled") || err?.name === "NotFoundError") {
+      const msg = String(err?.message || err);
+      if (/cancel/i.test(msg) || err?.name === "NotFoundError") {
         return null;
       }
-      throw new Error(`Error en escáner Bluetooth nativo: ${err?.message || err}`);
+      if (/disabled|not enabled|apagado/i.test(msg)) {
+        throw new Error("El Bluetooth del teléfono está apagado. Actívalo y vuelve a intentarlo.");
+      }
+      throw new Error(`Error en escáner Bluetooth: ${msg}`);
     }
   }
 
   // 2. WEB BROWSER FALLBACK PATH (Web Bluetooth)
   if (typeof navigator === "undefined" || !("bluetooth" in navigator)) {
     throw new Error(
-      "Bluetooth no está soportado en este navegador. Para usar impresión Bluetooth directa, genera el APK de Android o usa Google Chrome con flags Bluetooth activadas."
+      "Bluetooth no está soportado en este navegador. Para imprimir por Bluetooth usa la app de Android (APK) o Google Chrome en ordenador."
     );
   }
 
   try {
     const navBt = (navigator as any).bluetooth;
     const device = await navBt.requestDevice({
-      filters: [
-        { services: ["000018f0-0000-1000-8000-00805f9b34fb"] },
-        { services: ["e7810a06-7326-427f-a013-eab4231b0250"] },
-        { services: ["49535343-fe7d-4ae5-8fa9-9fafd205e455"] },
-        { namePrefix: "POS" },
-        { namePrefix: "Printer" },
-        { namePrefix: "MTP" },
-        { namePrefix: "RPP" },
-        { namePrefix: "MPT" },
-        { namePrefix: "XP" },
-        { namePrefix: "GOOJPRT" },
-        { namePrefix: "Epson" },
-        { namePrefix: "InnerPrinter" },
-      ],
-      optionalServices: [
-        "000018f0-0000-1000-8000-00805f9b34fb",
-        "e7810a06-7326-427f-a013-eab4231b0250",
-        "49535343-fe7d-4ae5-8fa9-9fafd205e455",
-        "0000ffe0-0000-1000-8000-00805f9b34fb",
-      ],
+      acceptAllDevices: true,
+      optionalServices: PRINTER_SERVICES,
     });
 
     return {
@@ -420,13 +576,18 @@ export async function scanBluetoothPrinter(): Promise<{
 }
 
 /**
- * Scans for USB Thermal Printers via WebUSB API
+ * Scans for USB Thermal Printers via WebUSB API (desktop Chrome / Edge only).
  */
 export async function scanUsbPrinter(): Promise<{
   device: any;
   name: string;
   id: string;
 } | null> {
+  if (isCapacitorNative()) {
+    throw new Error(
+      "En el teléfono la impresora USB se usa con la opción «Sistema / PDF» (necesita el servicio de impresión del fabricante instalado en Android). Si tu impresora tiene Bluetooth o Wi-Fi, vincúlala por ahí: es más directo."
+    );
+  }
   if (typeof navigator === "undefined" || !("usb" in navigator)) {
     throw new Error(
       "WebUSB no está soportado en este navegador. Asegúrate de usar Chrome / Edge y permitir el acceso a dispositivos USB."
@@ -452,153 +613,234 @@ export async function scanUsbPrinter(): Promise<{
   }
 }
 
+/** Bluetooth address of a saved printer (new field, or the legacy "bt_<id>" id). */
+export function getPrinterBtAddress(printer: PrinterDevice): string {
+  if (printer.bluetoothAddress) return printer.bluetoothAddress;
+  return printer.id.startsWith("bt_") ? printer.id.slice(3) : "";
+}
+
+function pickBleWriteTarget(services: { uuid: string; characteristics: { uuid: string; properties: any }[] }[]) {
+  const writable = (c: { properties: any }) => c.properties?.write || c.properties?.writeWithoutResponse;
+  const lower = (u: string) => u.toLowerCase();
+  const ordered = [
+    ...services.filter((s) => PRINTER_SERVICES.includes(lower(s.uuid))),
+    ...services.filter((s) => !PRINTER_SERVICES.includes(lower(s.uuid)) && !NON_PRINTER_SERVICES.some((p) => lower(s.uuid).startsWith(p))),
+  ];
+  for (const s of ordered) {
+    const c = s.characteristics.find(writable);
+    if (c) return { service: s.uuid, characteristic: c.uuid, withoutResponse: !!c.properties?.writeWithoutResponse };
+  }
+  return null;
+}
+
+let bleQueue: Promise<unknown> = Promise.resolve();
+
 /**
- * Sends raw ESC/POS binary buffer to Bluetooth printer via Capacitor BleClient or Web Bluetooth
+ * Sends raw ESC/POS bytes to a Bluetooth printer.
+ * APK: classic Bluetooth (SPP) through the native plugin, or BLE through BleClient.
+ * Browser: Web Bluetooth (BLE).
  */
 export async function sendEscPosToBluetooth(printer: PrinterDevice, data: Uint8Array): Promise<boolean> {
   const isNative = isCapacitorNative();
-  const deviceId = printer.id.replace(/^bt_/, "");
+  const deviceId = getPrinterBtAddress(printer);
 
-  // 1. CAPACITOR NATIVE BLE TRANSMISSION
-  if (isNative) {
-    await ensureBleInitialized();
+  if (isNative && !deviceId) {
+    throw new Error("La impresora no tiene un dispositivo Bluetooth asociado. Elimínala y vuelve a vincularla eligiéndola de la lista.");
+  }
 
+  // 1a. CLASSIC BLUETOOTH (SPP) — most portable thermal printers
+  if (isNative && printer.bluetoothMode !== "ble") {
     try {
-      // Connect to the BLE thermal printer
-      await BleClient.connect(deviceId, (dId) => {
-        console.log(`Dispositivo Bluetooth desconectado: ${dId}`);
-      });
-
-      // Discover GATT services
-      const services = await BleClient.getServices(deviceId);
-      let targetService = "";
-      let targetCharacteristic = "";
-
-      for (const s of services) {
-        for (const c of s.characteristics) {
-          if (c.properties.write || c.properties.writeWithoutResponse) {
-            targetService = s.uuid;
-            targetCharacteristic = c.uuid;
-            break;
-          }
-        }
-        if (targetCharacteristic) break;
+      await nativeBtSend(deviceId, bytesToBase64(data));
+      return true;
+    } catch (err: any) {
+      if (!isUnimplementedError(err) && printer.bluetoothMode === "classic") {
+        throw new Error(`${err?.message || err}. Comprueba que la impresora está encendida, con papel y emparejada en los ajustes de Bluetooth del teléfono.`);
       }
+      // Older APK or unknown mode: try BLE below.
+    }
+  }
 
-      if (!targetCharacteristic) {
-        // Try common default FFE0 / FFE1
-        targetService = "0000ffe0-0000-1000-8000-00805f9b34fb";
-        targetCharacteristic = "0000ffe1-0000-1000-8000-00805f9b34fb";
-      }
-
-      // Chunk binary payload to 128 bytes to prevent hardware buffer overflow
-      const chunkSize = 128;
-      for (let i = 0; i < data.length; i += chunkSize) {
-        const chunk = data.slice(i, i + chunkSize);
-        const dataView = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
-
-        try {
-          await BleClient.writeWithoutResponse(deviceId, targetService, targetCharacteristic, dataView);
-        } catch {
-          await BleClient.write(deviceId, targetService, targetCharacteristic, dataView);
-        }
-
-        // Small delay to allow the printer hardware processor to clear buffer
-        await new Promise((r) => setTimeout(r, 25));
-      }
-
-      // Gracefully disconnect
-      setTimeout(async () => {
+  // 1b. CAPACITOR NATIVE BLE TRANSMISSION
+  if (isNative) {
+    const run = async () => {
+      await ensureBleInitialized();
+      try {
         try {
           await BleClient.disconnect(deviceId);
         } catch {}
-      }, 500);
+        await BleClient.connect(deviceId, (dId) => {
+          console.log(`Dispositivo Bluetooth desconectado: ${dId}`);
+        }, { timeout: 10000 });
 
-      return true;
-    } catch (err: any) {
-      console.error("Native BLE transmission error:", err);
-      throw new Error(`Fallo de conexión Bluetooth nativa: ${err?.message || err}`);
-    }
+        const target = pickBleWriteTarget(await BleClient.getServices(deviceId)) || {
+          service: "0000ffe0-0000-1000-8000-00805f9b34fb",
+          characteristic: "0000ffe1-0000-1000-8000-00805f9b34fb",
+          withoutResponse: true,
+        };
+
+        // Chunk to the negotiated MTU (payload = MTU - 3); 20 bytes is always safe.
+        let chunkSize = 20;
+        try {
+          const mtu = await BleClient.getMtu(deviceId);
+          if (mtu > 23) chunkSize = Math.min(180, mtu - 3);
+        } catch {}
+
+        for (let i = 0; i < data.length; i += chunkSize) {
+          const chunk = data.slice(i, i + chunkSize);
+          const dataView = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+          if (target.withoutResponse) {
+            await BleClient.writeWithoutResponse(deviceId, target.service, target.characteristic, dataView);
+            // Give the printer time to empty its small buffer
+            await sleep(chunkSize > 20 ? 30 : 10);
+          } else {
+            await BleClient.write(deviceId, target.service, target.characteristic, dataView);
+          }
+        }
+        // Let the last bytes reach the printer before closing the link
+        await sleep(800);
+        return true;
+      } catch (err: any) {
+        console.error("Native BLE transmission error:", err);
+        throw new Error(`Fallo de conexión Bluetooth: ${err?.message || err}. Comprueba que la impresora está encendida y cerca.`);
+      } finally {
+        try {
+          await BleClient.disconnect(deviceId);
+        } catch {}
+      }
+    };
+    // One print at a time over BLE (two tickets in a row must not share the link)
+    const job = bleQueue.then(run, run);
+    bleQueue = job.catch(() => undefined);
+    return job;
   }
 
   // 2. WEB BLUETOOTH TRANSMISSION (Browser / Desktop)
   if (typeof navigator === "undefined" || !("bluetooth" in navigator)) {
-    throw new Error("Web Bluetooth no disponible.");
+    throw new Error("Bluetooth no disponible en este navegador.");
   }
 
   const navBt = (navigator as any).bluetooth;
   const device = await navBt.requestDevice({
     acceptAllDevices: true,
-    optionalServices: [
-      "000018f0-0000-1000-8000-00805f9b34fb",
-      "e7810a06-7326-427f-a013-eab4231b0250",
-      "0000ffe0-0000-1000-8000-00805f9b34fb",
-    ],
+    optionalServices: PRINTER_SERVICES,
   });
 
   const server = await device.gatt.connect();
-  const services = await server.getPrimaryServices();
+  try {
+    const services = await server.getPrimaryServices();
+    const described = await Promise.all(
+      services.map(async (svc: any) => ({
+        uuid: svc.uuid,
+        svc,
+        characteristics: (await svc.getCharacteristics()).map((c: any) => ({ uuid: c.uuid, properties: c.properties, c })),
+      }))
+    );
+    const target = pickBleWriteTarget(described);
+    if (!target) {
+      throw new Error("No se encontró canal de escritura ESC/POS en el dispositivo Bluetooth seleccionado.");
+    }
+    const targetChar = described.find((s) => s.uuid === target.service)!.characteristics.find((c: any) => c.uuid === target.characteristic)!.c;
 
-  let targetChar: any = null;
-  for (const service of services) {
-    const chars = await service.getCharacteristics();
-    for (const char of chars) {
-      if (char.properties.write || char.properties.writeWithoutResponse) {
-        targetChar = char;
-        break;
+    const chunkSize = 100;
+    for (let i = 0; i < data.length; i += chunkSize) {
+      const chunk = data.slice(i, i + chunkSize);
+      if (target.withoutResponse) {
+        await targetChar.writeValueWithoutResponse(chunk);
+        await sleep(25);
+      } else {
+        await targetChar.writeValue(chunk);
       }
     }
-    if (targetChar) break;
-  }
-
-  if (!targetChar) {
-    throw new Error("No se encontró canal de escritura ESC/POS en el dispositivo Bluetooth seleccionado.");
-  }
-
-  const chunkSize = 128;
-  for (let i = 0; i < data.length; i += chunkSize) {
-    const chunk = data.slice(i, i + chunkSize);
-    if (targetChar.properties.writeWithoutResponse) {
-      await targetChar.writeValueWithoutResponse(chunk);
-    } else {
-      await targetChar.writeValue(chunk);
-    }
-    await new Promise((r) => setTimeout(r, 20));
+    await sleep(500);
+  } finally {
+    try {
+      server.disconnect();
+    } catch {}
   }
 
   return true;
 }
 
-export async function sendToNetworkPrinter(printer: PrinterDevice, textData: string): Promise<boolean> {
-  if (!printer.ipAddress) {
+/**
+ * Sends raw ESC/POS bytes to a network printer (raw TCP, port 9100) — APK only.
+ * Browsers cannot open raw TCP connections.
+ */
+export async function sendToNetworkPrinter(printer: PrinterDevice, data: Uint8Array): Promise<boolean> {
+  const host = (printer.ipAddress || "").trim();
+  if (!host) {
     throw new Error("La impresora de red no tiene una dirección IP configurada.");
   }
-
-  const targetUrl = `http://${printer.ipAddress}:${printer.port || 9100}/print`;
-
+  if (!isCapacitorNative()) {
+    throw new Error("La impresión directa por Wi-Fi/red solo funciona en la app de Android (APK).");
+  }
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-
-    await fetch(targetUrl, {
-      method: "POST",
-      body: textData,
-      headers: { "Content-Type": "text/plain" },
-      signal: controller.signal,
-      mode: "no-cors",
-    });
-    clearTimeout(timeout);
+    await nativeTcpSend(host, Number(printer.port) || 9100, bytesToBase64(data));
     return true;
-  } catch (err) {
-    console.warn("Direct network print endpoint error:", err);
-    return false;
+  } catch (err: any) {
+    if (isUnimplementedError(err)) {
+      throw new Error("Esta versión instalada de la app no tiene todavía la impresión por Wi-Fi. Instala la última APK.");
+    }
+    throw new Error(
+      `No se pudo conectar con ${host}:${printer.port || 9100} (${err?.message || err}). Comprueba que el teléfono y la impresora están en la misma red Wi-Fi y que la IP es correcta.`
+    );
   }
 }
 
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Receipt as an HTML page (monospace, paper width) for the system print dialog / PDF. */
+export function buildPrintHtml(text: string, width: PrinterPaperWidth = "58mm"): string {
+  const paperWidthMm = width === "80mm" ? "80mm" : "58mm";
+  const cols = getLineWidth(width);
+  const body = text
+    .split("\n")
+    .map((l) => (l.startsWith(BOLD_MARK) ? `<b>${escapeHtml(l.slice(BOLD_MARK.length))}</b>` : escapeHtml(l)))
+    .join("\n");
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket</title>
+<style>
+  @page { size: ${paperWidthMm} auto; margin: 2mm; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { width: calc(${paperWidthMm} - 4mm); margin: 0 auto; }
+  pre {
+    margin: 0;
+    font-family: 'Courier New', Courier, monospace;
+    /* ${cols} columns fill the printable width */
+    font-size: calc((${paperWidthMm} - 4mm) / ${cols} / 0.6);
+    line-height: 1.2;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body><pre>${body}</pre></body>
+</html>`;
+}
+
 /**
- * Fallback / Standard System Print Dialog with Thermal Receipt CSS styling
+ * System print dialog with the ticket (Android print service, or the browser's dialog).
+ * On Android the WebView cannot run window.print(), so the APK opens Android's print screen.
  */
-export function triggerSystemPrint(contentHtmlOrText: string, width: PrinterPaperWidth = "58mm"): Promise<boolean> {
+export async function triggerSystemPrint(contentText: string, width: PrinterPaperWidth = "58mm"): Promise<boolean> {
+  const html = buildPrintHtml(contentText, width);
+
+  if (isCapacitorNative()) {
+    try {
+      await nativePrintHtml(html, "Ticket CajaMaster");
+      return true;
+    } catch (err: any) {
+      if (!isUnimplementedError(err)) throw err;
+      throw new Error("Esta versión instalada de la app no puede abrir el diálogo de impresión de Android. Instala la última APK o usa «Compartir PDF».");
+    }
+  }
+
   return new Promise((resolve) => {
     try {
       let iframe = document.getElementById("thermal-print-frame") as HTMLIFrameElement | null;
@@ -614,62 +856,6 @@ export function triggerSystemPrint(contentHtmlOrText: string, width: PrinterPape
         document.body.appendChild(iframe);
       }
 
-      const paperWidthPx = width === "80mm" ? "300px" : "210px";
-      const paperWidthMm = width === "80mm" ? "80mm" : "58mm";
-
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <title>Impresión de Ticket</title>
-          <style>
-            @page {
-              size: ${paperWidthMm} auto;
-              margin: 0;
-            }
-            @media print {
-              body {
-                margin: 0;
-                padding: 4px;
-                width: ${paperWidthMm};
-                font-family: 'Courier New', Courier, monospace, monospace;
-                font-size: 11px;
-                line-height: 1.25;
-                color: #000;
-                background: #fff;
-              }
-              pre {
-                margin: 0;
-                font-family: inherit;
-                font-size: inherit;
-                white-space: pre-wrap;
-                word-break: break-all;
-              }
-            }
-            body {
-              font-family: 'Courier New', Courier, monospace;
-              font-size: 11px;
-              line-height: 1.25;
-              padding: 6px;
-              width: ${paperWidthPx};
-              margin: 0 auto;
-            }
-            pre {
-              margin: 0;
-              font-family: inherit;
-              font-size: inherit;
-              white-space: pre-wrap;
-              word-break: break-all;
-            }
-          </style>
-        </head>
-        <body>
-          <pre>${contentHtmlOrText.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
-        </body>
-        </html>
-      `;
-
       const doc = iframe.contentWindow?.document;
       if (doc) {
         doc.open();
@@ -680,11 +866,10 @@ export function triggerSystemPrint(contentHtmlOrText: string, width: PrinterPape
           try {
             iframe?.contentWindow?.focus();
             iframe?.contentWindow?.print();
-            resolve(true);
           } catch {
             window.print();
-            resolve(true);
           }
+          resolve(true);
         }, 250);
       } else {
         window.print();
@@ -717,14 +902,14 @@ export function buildSaleReceiptText(
   const taxo = biz.taxonomy || {};
   const docLabel = (taxo.ticketDocumentLabel || "TICKET").toUpperCase();
 
-  lines.push(centerText(biz.name || "CAJAMASTER POS", cols));
+  lines.push(boldLines(centerText(biz.name || "CAJAMASTER POS", cols)));
   if (biz.headerSubtitle) {
     lines.push(centerText(biz.headerSubtitle, cols));
   }
   receiptHeaderLines(biz).forEach((l) => {
     const txt = l.key === "address" || l.key === "web" ? l.value : `${l.label}: ${l.value}`;
     // Long lines (address, account) are wrapped instead of cut off
-    for (let i = 0; i < txt.length; i += cols) lines.push(centerText(txt.slice(i, i + cols), cols));
+    lines.push(centerText(txt, cols));
   });
 
   lines.push(divider("=", cols));
@@ -767,7 +952,7 @@ export function buildSaleReceiptText(
     lines.push(padLine(`${taxLabel} (${biz.defaultTaxRate}% inc.):`, formatCurrency(calculatedTax, saleCur, saleRates), cols));
   }
 
-  lines.push(padLine("TOTAL A PAGAR:", formatCurrency(sale.total, saleCur, saleRates), cols));
+  lines.push(boldLines(padLine("TOTAL A PAGAR:", formatCurrency(sale.total, saleCur, saleRates), cols)));
 
   lines.push(divider(".", cols));
   const methodLabel = paymentMethodLabel(sale.paymentMethod, true);
@@ -787,7 +972,7 @@ export function buildSaleReceiptText(
   lines.push(divider("=", cols));
 
   if (biz.wifiInfo) {
-    lines.push(centerText(`📶 ${biz.wifiInfo}`, cols));
+    lines.push(centerText(`WiFi: ${biz.wifiInfo}`, cols));
     lines.push(divider("-", cols));
   }
 
@@ -813,8 +998,8 @@ export function buildZReportText(
   const cols = getLineWidth(width);
   const lines: string[] = [];
 
-  lines.push(centerText(biz.name || "CAJAMASTER POS", cols));
-  lines.push(centerText("*** CIERRE DE CAJA (INFORME Z) ***", cols));
+  lines.push(boldLines(centerText(biz.name || "CAJAMASTER POS", cols)));
+  lines.push(centerText(cols >= 40 ? "*** CIERRE DE CAJA (INFORME Z) ***" : "CIERRE DE CAJA - INFORME Z", cols));
   lines.push(centerText("[AUDITORÍA MATEMÁTICA OK]", cols));
   lines.push(divider("=", cols));
   lines.push(padLine("FECHA:", closing.date, cols));
@@ -852,7 +1037,7 @@ export function buildZReportText(
   const byCurrency = cashByCurrencyLines(closing.cashByCurrency);
   if (byCurrency.length) {
     lines.push("ARQUEO POR MONEDA:");
-    byCurrency.forEach((l) => lines.push(l));
+    byCurrency.forEach((l) => wrapText(l, cols - 2).forEach((w, i) => lines.push(i ? `  ${w}` : w)));
   }
 
   if (closing.billCounts && Object.keys(closing.billCounts).length > 0) {
@@ -867,8 +1052,8 @@ export function buildZReportText(
       activeBills.forEach((b) => {
         lines.push(
           padLine(
-            `${b.count}x ${b.value.toLocaleString("es-ES")} CUP:`,
-            `CUP ${(b.count * b.value).toLocaleString("es-ES")}`,
+            `${b.count} x ${b.value} CUP:`,
+            formatCurrency(b.count * b.value, "CUP", rates),
             cols
           )
         );
@@ -882,8 +1067,8 @@ export function buildZReportText(
     closing.annulments.forEach((a) => {
       lines.push(padLine(`Ticket #${a.ticketNumber}`, formatCurrency(a.total, "CUP", rates), cols));
       const who = `${new Date(a.annulledAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}${a.annulledBy ? " " + a.annulledBy : ""}`;
-      lines.push(`  ${who}`.slice(0, cols));
-      if (a.reason) lines.push(`  ${a.reason}`.slice(0, cols));
+      wrapText(who, cols - 2).forEach((l) => lines.push(`  ${l}`));
+      if (a.reason) wrapText(a.reason, cols - 2).forEach((l) => lines.push(`  ${l}`));
       if (a.refunded) lines.push(padLine("  DEVUELTO CAJA:", formatCurrency(a.refunded, "CUP", rates), cols));
     });
     lines.push(divider("-", cols));
@@ -892,9 +1077,9 @@ export function buildZReportText(
   if (flowMoved.length) {
     const q = (n: number) => String(+n.toFixed(3));
     lines.push(centerText("INVENTARIO DEL TURNO", cols));
-    lines.push("HABÍA +ENTRÓ -VENDIDO -MERMA = QUEDA");
+    lines.push(cols >= 40 ? "HABÍA +ENTRÓ -VENDIDO -MERMA = QUEDA" : "HABÍA +ENTRÓ -VEND -MERMA =QUEDA");
     flowMoved.slice(0, 40).forEach((r) => {
-      lines.push(r.name.slice(0, cols));
+      lines.push(...wrapText(r.name, cols));
       const adj = r.ajustes ? ` ${r.ajustes > 0 ? "+" : ""}${q(r.ajustes)}aj` : "";
       lines.push(padLine(`  ${q(r.inicial)} +${q(r.entradas)} -${q(r.vendido)} -${q(r.mermas)}${adj}`, `= ${q(r.final)}`, cols));
     });
@@ -906,7 +1091,7 @@ export function buildZReportText(
 
   if (closing.notes) {
     lines.push(divider(".", cols));
-    lines.push(`OBSERVACIONES:\n${closing.notes}`);
+    lines.push("OBSERVACIONES:", ...wrapText(closing.notes, cols));
   }
 
   lines.push(divider("-", cols));
@@ -929,7 +1114,7 @@ export function buildIPVEText(
   const cols = getLineWidth(width);
   const lines: string[] = [];
 
-  lines.push(centerText(biz.name || "ESTABLECIMIENTO COMERCIAL", cols));
+  lines.push(boldLines(centerText(biz.name || "ESTABLECIMIENTO COMERCIAL", cols)));
   lines.push(centerText("CONTROL DE MERCANCÍA - IPVE", cols));
   lines.push(centerText(`Período: ${periodLabel}`, cols));
   lines.push(divider("=", cols));
@@ -968,63 +1153,55 @@ export async function executePrint(
 ): Promise<{ success: boolean; message: string; methodUsed: string }> {
   const targetPrinter = printer || getDefaultPrinter() || DEFAULT_PRINTER_SETTINGS.printers[0];
   const width = targetPrinter?.paperWidth || "58mm";
+  const type = targetPrinter.connectionType;
+  const native = isCapacitorNative();
 
-  // 1. Bluetooth Connection (Native BLE / Web Bluetooth)
-  if (targetPrinter.connectionType === "bluetooth") {
+  if (type === "bluetooth" || type === "wifi" || type === "ethernet") {
     try {
-      const encoder = new EscPosEncoder();
-      encoder.init();
-      if (targetPrinter.openCashDrawer) encoder.openDrawer();
-      encoder.text(text);
-      encoder.feed(targetPrinter.paperWidth === "80mm" ? 4 : 3);
-      if (targetPrinter.autoCut) encoder.cut();
-
-      const rawBytes = encoder.encode();
-      await sendEscPosToBluetooth(targetPrinter, rawBytes);
+      const payload = buildEscPosPayload(text, targetPrinter);
+      if (type === "bluetooth") {
+        await sendEscPosToBluetooth(targetPrinter, payload);
+        return {
+          success: true,
+          message: `Ticket enviado a "${targetPrinter.name}" por Bluetooth.`,
+          methodUsed: "bluetooth",
+        };
+      }
+      await sendToNetworkPrinter(targetPrinter, payload);
       return {
         success: true,
-        message: `Ticket enviado exitosamente a "${targetPrinter.name}" vía Bluetooth (${isCapacitorNative() ? "Nativo Capacitor" : "Web Bluetooth"}).`,
-        methodUsed: "bluetooth",
+        message: `Ticket enviado a la IP ${targetPrinter.ipAddress}:${targetPrinter.port || 9100}.`,
+        methodUsed: type,
       };
     } catch (err: any) {
-      console.warn("Bluetooth print failed, falling back to system print:", err);
-      await triggerSystemPrint(text, width);
-      return {
-        success: true,
-        message: `No se pudo conectar directo a Bluetooth (${err.message || "Error"}). Se abrió el diálogo de impresión del sistema.`,
-        methodUsed: "system_fallback",
-      };
+      console.warn("Direct print failed:", err);
+      const reason = err?.message || "Error desconocido";
+      if (!native) {
+        // Browser: offer the normal print dialog instead
+        await triggerSystemPrint(text, width).catch(() => false);
+        return {
+          success: true,
+          message: `No se pudo imprimir directo (${reason}). Se abrió el diálogo de impresión del navegador.`,
+          methodUsed: "system_fallback",
+        };
+      }
+      return { success: false, message: `No se pudo imprimir en "${targetPrinter.name}": ${reason}`, methodUsed: type };
     }
   }
 
-  // 2. Wi-Fi / Ethernet Network Connection
-  if (targetPrinter.connectionType === "wifi" || targetPrinter.connectionType === "ethernet") {
-    try {
-      const sent = await sendToNetworkPrinter(targetPrinter, text);
-      if (sent) {
-        return {
-          success: true,
-          message: `Ticket enviado a la IP ${targetPrinter.ipAddress}:${targetPrinter.port || 9100}.`,
-          methodUsed: targetPrinter.connectionType,
-        };
-      }
-    } catch {}
-
+  // USB / System Default: print dialog (Android print service or browser) / Save as PDF
+  try {
     await triggerSystemPrint(text, width);
     return {
       success: true,
-      message: `Enviado al diálogo de impresión para ${targetPrinter.name}.`,
+      message: native
+        ? "Se abrió la pantalla de impresión de Android: elige la impresora o «Guardar como PDF»."
+        : `Diálogo de impresión activado para "${targetPrinter.name}".`,
       methodUsed: "system",
     };
+  } catch (err: any) {
+    return { success: false, message: err?.message || "No se pudo abrir el diálogo de impresión.", methodUsed: "system" };
   }
-
-  // 3. USB / System Default Connection
-  await triggerSystemPrint(text, width);
-  return {
-    success: true,
-    message: `Diálogo de impresión activado para "${targetPrinter.name}".`,
-    methodUsed: "system",
-  };
 }
 
 export async function printSaleTicket(
@@ -1068,37 +1245,50 @@ export async function printTestTicket(
   rates?: ExchangeRates
 ): Promise<{ success: boolean; message: string }> {
   const targetPrinter = printer || getDefaultPrinter() || DEFAULT_PRINTER_SETTINGS.printers[0];
-  const targetBiz = biz || { name: "CAJAMASTER POS", owner: "", address: "", phone: "", rates: { CUP: 1, USD: 320, EUR: 350, MLC: 280 } };
+  const res = await executePrint(buildTestTicketText(targetPrinter, biz, rates), targetPrinter);
+  return { success: res.success, message: res.message };
+}
+
+/** Test ticket: connection data, accents and a column ruler to check the paper width. */
+export function buildTestTicketText(printer: PrinterDevice, biz?: BusinessInfo, rates?: ExchangeRates): string {
   const targetRates: ExchangeRates = rates || { CUP: 1, USD: 320, EUR: 350, MLC: 280 };
-
-  const cols = getLineWidth(targetPrinter.paperWidth);
+  const cols = getLineWidth(printer.paperWidth);
   const lines: string[] = [];
+  const kind =
+    printer.connectionType === "bluetooth"
+      ? `BLUETOOTH ${printer.bluetoothMode === "ble" ? "BLE" : printer.bluetoothMode === "classic" ? "CLASICO" : ""}`.trim()
+      : printer.connectionType.toUpperCase();
 
-  lines.push(centerText("================================", cols));
-  lines.push(centerText(targetBiz.name || "CAJAMASTER POS", cols));
+  lines.push(divider("=", cols));
+  lines.push(boldLines(centerText(biz?.name || "CAJAMASTER POS", cols)));
   lines.push(centerText("*** PRUEBA DE IMPRESIÓN ***", cols));
-  lines.push(centerText("================================", cols));
+  lines.push(divider("=", cols));
   lines.push(padLine("ENTORNO:", getEnvironmentLabel(), cols));
-  lines.push(padLine("CONEXION:", targetPrinter.connectionType.toUpperCase(), cols));
-  lines.push(padLine("ANCHO PAPEL:", targetPrinter.paperWidth, cols));
-  lines.push(padLine("DISPOSITIVO:", targetPrinter.name, cols));
-  if (targetPrinter.ipAddress) {
-    lines.push(padLine("IP:", `${targetPrinter.ipAddress}:${targetPrinter.port || 9100}`, cols));
+  lines.push(padLine("CONEXIÓN:", kind, cols));
+  lines.push(padLine("PAPEL:", `${printer.paperWidth} (${cols} col.)`, cols));
+  lines.push(padLine("DISPOSITIVO:", printer.name, cols));
+  const addr = getPrinterBtAddress(printer);
+  if (printer.connectionType === "bluetooth" && addr) lines.push(padLine("DIRECCIÓN:", addr, cols));
+  if (printer.ipAddress) {
+    lines.push(padLine("IP:", `${printer.ipAddress}:${printer.port || 9100}`, cols));
   }
+  lines.push(padLine("ACENTOS:", printer.charset === "ascii" ? "DESACTIVADOS" : "ACTIVADOS (CP850)", cols));
   lines.push(padLine("FECHA:", new Date().toLocaleDateString("es-ES"), cols));
   lines.push(padLine("HORA:", new Date().toLocaleTimeString("es-ES"), cols));
   lines.push(divider("-", cols));
-  lines.push(centerText("Caracteres de prueba:", cols));
-  lines.push("0123456789 ABCDEFGHIJKLMNOP");
-  lines.push("abcdefghijklmnopqrstuvwxyz");
-  lines.push("¡ñÑáéíóúÁÉÍÓÚ¿ - $ # % & *");
+  lines.push("Regla de ancho (1 línea exacta):");
+  let ruler = "";
+  for (let i = 1; i <= cols; i++) ruler += i % 10 === 0 ? String((i / 10) % 10) : i % 5 === 0 ? "+" : "-";
+  lines.push(ruler);
   lines.push(divider("-", cols));
-  lines.push(padLine("TOTAL DE PRUEBA:", formatCurrency(1250, "CUP", targetRates), cols));
+  lines.push("Acentos y símbolos:");
+  lines.push("áéíóú ÁÉÍÓÚ ñÑ üÜ ¿? ¡! º ª");
+  lines.push("0123456789 $ # % & * / ( ) - +");
+  lines.push(divider("-", cols));
+  lines.push(boldLines(padLine("TOTAL DE PRUEBA:", formatCurrency(1250, "CUP", targetRates), cols)));
   lines.push(divider("=", cols));
   lines.push(centerText("¡Impresora configurada con éxito!", cols));
-  lines.push(centerText("CajaMaster Pro POS v2.5", cols));
+  lines.push(centerText("Si ves signos raros en vez de acentos, desactiva «Acentos» en la impresora.", cols));
   lines.push("");
-
-  const res = await executePrint(lines.join("\n"), targetPrinter);
-  return { success: res.success, message: res.message };
+  return lines.join("\n");
 }

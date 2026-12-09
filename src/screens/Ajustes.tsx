@@ -283,7 +283,7 @@ export function AjustesScreen({
   const handleTestPrint = async () => {
     try {
       setIsTestingPrinter(true);
-      const res = await printTestTicket(defaultPrinter);
+      const res = await printTestTicket(defaultPrinter, state.business, state.rates);
       setPrinterToast(res.message);
     } catch (err: any) {
       setPrinterToast(err.message || "Error al imprimir prueba.");
