@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { paymentMethodLabel } from "../utils/paymentMethod";
 import { fiscalIdLines, receiptHeaderLines } from "../utils/receiptHeader";
 import { BleClient, type BleDevice } from "@capacitor-community/bluetooth-le";
 import type {
@@ -769,16 +770,7 @@ export function buildSaleReceiptText(
   lines.push(padLine("TOTAL A PAGAR:", formatCurrency(sale.total, saleCur, saleRates), cols));
 
   lines.push(divider(".", cols));
-  const methodLabel =
-    sale.paymentMethod === "cash"
-      ? "EFECTIVO"
-      : sale.paymentMethod === "transfermovil"
-      ? "TRANSFERMÓVIL"
-      : sale.paymentMethod === "enzona"
-      ? "ENZONA"
-      : sale.paymentMethod === "transfer"
-      ? "TRANSFERENCIA"
-      : "MIXTO";
+  const methodLabel = paymentMethodLabel(sale.paymentMethod, true);
   lines.push(padLine("MÉTODO DE PAGO:", methodLabel, cols));
 
   if (sale.cashPaid && sale.cashPaid > 0) {

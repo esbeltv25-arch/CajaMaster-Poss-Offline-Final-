@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { paymentMethodLabel } from "./paymentMethod";
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates, Product, Movement } from "../types";
 import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
@@ -259,18 +260,9 @@ export function buildTicketPdfPayload(
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
   
-  const paymentMethodLabel =
-    sale.paymentMethod === "cash"
-      ? "EFECTIVO"
-      : sale.paymentMethod === "transfermovil"
-      ? "TRANSFERMÓVIL"
-      : sale.paymentMethod === "enzona"
-      ? "ENZONA"
-      : sale.paymentMethod === "mixed"
-      ? "MIXTO"
-      : String(sale.paymentMethod).toUpperCase();
+  const methodText = paymentMethodLabel(sale.paymentMethod, true);
 
-  doc.text(`Método: ${paymentMethodLabel}`, 14, y);
+  doc.text(`Método: ${methodText}`, 14, y);
   const statusLabel = (sale.paymentStatus || sale.estado_pago || "COMPLETADO");
   doc.text(`Estado: ${statusLabel}`, pageWidth - 14, y, { align: "right" });
   y += 10;

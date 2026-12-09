@@ -1,4 +1,5 @@
 import { useState, useMemo, type FormEvent } from "react";
+import { paymentMethodLabel } from "../../utils/paymentMethod";
 import { NumericInput } from "../NumericInput";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -527,7 +528,7 @@ export function NewDeliveryOrderModal({
                       🛵 Envío: <strong className="text-slate-900">{formatCurrency(liveParsed.deliveryFee, state.selectedCurrency, state.rates)}</strong>
                     </span>
                     <span className="px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200">
-                      💳 Pago: <strong className="text-slate-900">{liveParsed.paymentMethod.toUpperCase()}</strong> ({liveParsed.paymentStatus})
+                      💳 Pago: <strong className="text-slate-900">{paymentMethodLabel(liveParsed.paymentMethod, true)}</strong> ({liveParsed.paymentStatus})
                     </span>
                     {liveParsed.notes && (
                       <span className="px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200 truncate max-w-xs">

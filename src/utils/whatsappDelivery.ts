@@ -9,6 +9,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from "../types";
+import { paymentMethodLabel } from "./paymentMethod";
 import { formatCurrency } from "./currency";
 
 /**
@@ -82,7 +83,7 @@ ${itemsList}
 
 🛵 *Costo de Envío:* ${formatCurrency(order.deliveryFee, "CUP", rates)}
 💵 *Total a Pagar:* *${totalStr}*
-💳 *Método de Pago:* ${order.paymentMethod.toUpperCase()}
+💳 *Método de Pago:* ${paymentMethodLabel(order.paymentMethod)}
 📍 *Dirección:* ${order.customerAddress}
 
 ${order.notes ? `📝 *Nota:* ${order.notes}\n` : ""}Te avisaremos en cuanto tu pedido salga en camino. ¡Muchas gracias!`;
@@ -123,7 +124,7 @@ ${itemsList}
 Subtotal: ${formatCurrency(order.itemsSubtotal, "CUP", rates)}
 Envío: ${formatCurrency(order.deliveryFee, "CUP", rates)}
 ${order.tip ? `Propina: ${formatCurrency(order.tip, "CUP", rates)}\n` : ""}*TOTAL:* *${totalStr}*
-Estado: ${order.paymentStatus === "COMPLETADO" ? "PAGADO ✅" : "PENDIENTE DE COBRO ⏳"} (${order.paymentMethod.toUpperCase()})
+Estado: ${order.paymentStatus === "COMPLETADO" ? "PAGADO ✅" : "PENDIENTE DE COBRO ⏳"} (${paymentMethodLabel(order.paymentMethod)})
 --------------------------------`;
 
     default:

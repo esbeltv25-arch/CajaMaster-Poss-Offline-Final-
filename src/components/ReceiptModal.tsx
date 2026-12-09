@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { paymentMethodLabel } from "../utils/paymentMethod";
 import { receiptHeaderLines, receiptHeaderText } from "../utils/receiptHeader";
 import { motion } from "motion/react";
 import {
@@ -106,7 +107,7 @@ export function ReceiptModal({
       text += `• ${it.qty} ${it.unit || "u"} x ${it.name} = ${formatCurrency(it.qty * it.price, saleCurrency, saleRates)}\n`;
     });
     text += `\n*TOTAL PAGADO:* ${formatCurrency(sale.total, saleCurrency, saleRates)}\n`;
-    text += `Método: ${String(sale.paymentMethod).toUpperCase()}\n`;
+    text += `Método: ${paymentMethodLabel(sale.paymentMethod)}\n`;
     if (sale.gatewayReference) {
       text += `Ref: ${sale.gatewayReference}\n`;
     }
@@ -340,17 +341,7 @@ export function ReceiptModal({
               <span>Método de pago:</span>
               <span className="font-bold uppercase text-slate-800 flex items-center gap-1.5">
                 <span>
-                  {sale.paymentMethod === "cash"
-                    ? "EFECTIVO"
-                    : sale.paymentMethod === "transfermovil"
-                    ? "TRANSFERMÓVIL"
-                    : sale.paymentMethod === "enzona"
-                    ? "ENZONA"
-                    : sale.paymentMethod === "transfer"
-                    ? "TRANSFERMÓVIL"
-                    : sale.paymentMethod === "mixed"
-                    ? "MIXTO"
-                    : String(sale.paymentMethod).toUpperCase()}
+                  {paymentMethodLabel(sale.paymentMethod, true)}
                 </span>
                 {/* Status indicator tag */}
                 {(sale.paymentStatus || sale.estado_pago) && (

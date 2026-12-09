@@ -11,6 +11,7 @@ import type { IPVRow } from "./ipv";
 import { sanitizeClosingData } from "./auditEngine";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { zShiftText } from "./zReport";
+import { paymentMethodLabel } from "./paymentMethod";
 import { fiscalIdLines } from "./receiptHeader";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
 import { saveToInternalOrDownload, type FileExportPayload } from "./fileStorage";
@@ -182,7 +183,7 @@ export function exportSalesReportToCsv(
       escapeCsv(s.ticketNumber || String(s.id).slice(-4)),
       escapeCsv(dateFormatted),
       escapeCsv(timeFormatted),
-      escapeCsv(s.paymentMethod || "cash"),
+      escapeCsv(paymentMethodLabel(s.paymentMethod || "cash")),
       escapeCsv(s.currency || "CUP"),
       escapeCsv((s.total || 0).toFixed(2)),
       escapeCsv(itemsCount),

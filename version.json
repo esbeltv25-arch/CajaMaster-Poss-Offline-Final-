@@ -1,9 +1,9 @@
 {
-  "version": "1.6.22",
-  "versionCode": 1430,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.22.zip",
+  "version": "1.6.23",
+  "versionCode": 1431,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.23.zip",
   "mandatory": false,
-  "changelog": "Datos fiscales en todos los informes: el titular, NIT, licencia y cuenta fiscal de Ajustes salen ahora también en el cierre Z (pantalla, PDF, WhatsApp/Telegram, impresora y Excel), en el IPV (pantalla y PDF) y en el PDF del Registro de Ingresos y Gastos (si no escribiste otro en «Ajustar»).",
+  "changelog": "Método de pago en español en todos los comprobantes: el texto de WhatsApp y Telegram decía «CASH» o «TRANSFER»; ahora pone Efectivo, Transferencia, Transfermóvil, EnZona o Mixto, igual que la pantalla, el PDF, la impresora, el historial de tickets, los envíos y el Excel de ventas. La transferencia bancaria ya no aparece como «Transfermóvil».",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }
