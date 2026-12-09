@@ -61,3 +61,29 @@ export function annulmentLine(a: ClosingAnnulment, money: (n: number) => string)
     (a.refunded ? ` · devuelto de la caja: ${money(a.refunded)}` : "")
   );
 }
+
+/**
+ * Cash that should be in the drawer right now (CUP equivalent), the same rule as the closing:
+ * opening fund + cash sales of the shift − cash expenses paid from the drawer − refunds already made.
+ * The fund is not known until the closing, so the one of the last closing is used (1000 by default).
+ */
+export function estimateDrawerCash(
+  state: {
+    sales?: Sale[];
+    closings?: DailyClosing[];
+    expenses?: { fromCashDrawer?: boolean; paymentMethod?: string; currency?: string; createdAt: number; amount: number }[];
+  },
+  now = Date.now()
+): number {
+  const start = currentShiftStart(state.closings || [], now);
+  const last = [...(state.closings || [])].sort((a, b) => b.closedAt - a.closedAt)[0];
+  const fund = last && typeof last.openingCash === "number" ? last.openingCash : 1000;
+  const sales = (state.sales || [])
+    .filter((s) => s.ts > start && s.ts <= now && s.paymentStatus !== "CANCELADO" && s.paymentStatus !== "FALLIDO")
+    .reduce((a, s) => a + saleCashPart(s), 0);
+  const expenses = (state.expenses || [])
+    .filter((e) => e.fromCashDrawer && e.paymentMethod === "cash" && (!e.currency || e.currency === "CUP") && e.createdAt > start)
+    .reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  const refunds = annulmentsRefundTotal(shiftAnnulments(state.sales || [], start, now));
+  return roundCurrency(fund + sales - expenses - refunds);
+}

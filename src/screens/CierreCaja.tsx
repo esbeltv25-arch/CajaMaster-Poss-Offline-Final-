@@ -108,7 +108,11 @@ export function CierreCajaScreen() {
   const { layoutMode } = useTheme();
   const isPhone = layoutMode === "phone";
 
-  const [openingCash, setOpeningCash] = useState<number>(1000); // Fondo de caja inicial sugerido
+  // Fondo de caja inicial sugerido: el del último cierre (1000 si no hay ninguno)
+  const [openingCash, setOpeningCash] = useState<number>(() => {
+    const last = [...(state.closings || [])].sort((a, b) => b.closedAt - a.closedAt)[0];
+    return last && typeof last.openingCash === "number" && last.openingCash >= 0 ? last.openingCash : 1000;
+  });
   const [showExpenses, setShowExpenses] = useState<null | "gastos" | "rig">(null);
   const [countedCash, setCountedCash] = useState<number | "">("");
   // Physical count of foreign currency cash (USD/EUR/MLC), in that currency
@@ -249,11 +253,15 @@ export function CierreCajaScreen() {
   const foreignCountedCUP = roundCurrency(foreignCash.reduce((a, r) => a + r.countedCUP, 0));
   // CUP that must be in the drawer: opening + sales charged in CUP
   const expectedCUPInDrawer = roundCurrency(expectedCashInDrawer - foreignExpectedCUP);
+  // A drawer can never hold less than 0: used when nothing was counted
+  const defaultCountCUP = Math.max(0, expectedCUPInDrawer);
+  const defaultCountTotal = Math.max(0, expectedCashInDrawer);
+  const expectedIsNegative = expectedCashInDrawer < 0;
   const anyCountEntered = countedCash !== "" || foreignCash.some((r) => r.entered);
 
   // Total counted, expressed in CUP (CUP count + foreign counts converted)
   const realCountedNum = roundCurrency(
-    (typeof countedCash === "number" ? countedCash : hasForeignCash ? expectedCUPInDrawer : 0) + foreignCountedCUP
+    (typeof countedCash === "number" ? Math.max(0, countedCash) : hasForeignCash ? defaultCountCUP : 0) + foreignCountedCUP
   );
   // Fórmula obligatoria: [Descuadre / Diferencia] = [Efectivo Contado (Físico)] - [Efectivo Esperado (Teórico)]
   const cashDiscrepancy = roundCurrency(realCountedNum - expectedCashInDrawer);
@@ -307,9 +315,9 @@ export function CierreCajaScreen() {
         transferSales: transferSalesTotal,
         totalSales: totalSalesAmount,
         totalTickets: todaySales.length,
-        countedCash: anyCountEntered ? realCountedNum : expectedCashInDrawer,
+        countedCash: anyCountEntered ? realCountedNum : defaultCountTotal,
         expectedCash: expectedCashInDrawer,
-        cashDiscrepancy: anyCountEntered ? cashDiscrepancy : 0,
+        cashDiscrepancy: anyCountEntered ? cashDiscrepancy : roundCurrency(defaultCountTotal - expectedCashInDrawer),
         inventoryUnitsCounted: totalPhysicalUnits,
         inventoryTotalCost: totalPhysicalCost,
         inventoryTotalValue: totalPhysicalValue,
@@ -343,9 +351,9 @@ export function CierreCajaScreen() {
   };
 
   const handleRegisterClosing = () => {
-    const finalCounted = anyCountEntered ? roundCurrency(realCountedNum) : expectedCashInDrawer;
+    const finalCounted = anyCountEntered ? roundCurrency(realCountedNum) : defaultCountTotal;
     const finalDiscrepancy = roundCurrency(finalCounted - expectedCashInDrawer);
-    const countedCUPOnly = countedCash === "" ? expectedCUPInDrawer : roundCurrency(countedCash);
+    const countedCUPOnly = countedCash === "" ? defaultCountCUP : roundCurrency(Math.max(0, countedCash));
     const cashByCurrency: CashCurrencyCount[] | undefined = hasForeignCash
       ? [
           {
@@ -660,11 +668,17 @@ export function CierreCajaScreen() {
                 <span className="text-slate-400 font-bold text-xs">CUP</span>
                 <input
                   type="number"
+                  min={0}
+                  inputMode="decimal"
+                  id="counted-cash"
                   value={countedCash}
-                  onChange={(e) =>
-                    setCountedCash(e.target.value === "" ? "" : parseFloat(e.target.value))
-                  }
-                  placeholder={String(hasForeignCash ? expectedCUPInDrawer : expectedCashInDrawer)}
+                  onChange={(e) => {
+                    if (e.target.value === "") return setCountedCash("");
+                    const v = parseFloat(e.target.value);
+                    // Counted cash can never be negative
+                    setCountedCash(Number.isFinite(v) ? Math.max(0, v) : "");
+                  }}
+                  placeholder={String(hasForeignCash ? defaultCountCUP : defaultCountTotal)}
                   className="flex-1 min-w-0 bg-transparent outline-none font-extrabold text-base text-[var(--color-ink)]"
                 />
               </div>
@@ -853,6 +867,11 @@ export function CierreCajaScreen() {
               {drawerRefundsCUP > 0 && (
                 <div className="text-[11px] text-rose-700 font-bold" id="drawer-refunds-note">
                   − {formatCurrency(drawerRefundsCUP, "CUP", state.rates)} devueltos de la caja por ventas anuladas de turnos anteriores
+                </div>
+              )}
+              {expectedIsNegative && (
+                <div className="mt-1.5 text-[11px] text-amber-900 font-semibold bg-amber-50 border border-amber-200 rounded-lg p-2 leading-snug" id="expected-negative-note">
+                  ⚠️ Sale negativo porque se anotaron como pagados de la caja más gastos o devoluciones que el dinero que había (fondo + ventas en efectivo). En una caja no puede haber menos de 0: cuenta el efectivo real. La diferencia saldrá como sobrante, y es correcto si ese dinero salió de otro sitio (tu bolsillo, la caja fuerte…).
                 </div>
               )}
               {hasForeignCash && (
