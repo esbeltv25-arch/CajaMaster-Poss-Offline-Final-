@@ -449,7 +449,7 @@ function OtaUpdateModalContent({ onClose, initialTab = "update" }: OtaUpdateModa
               {checkMessage && (
                 <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2 animate-pop">
                   <span>ℹ️</span>
-                  <span className="flex-1">{checkMessage}</span>
+                  <span className="flex-1 whitespace-pre-line">{checkMessage}</span>
                 </div>
               )}
 

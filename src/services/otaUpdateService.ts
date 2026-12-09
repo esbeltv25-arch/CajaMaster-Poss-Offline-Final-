@@ -1,5 +1,5 @@
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import JSZip from "jszip";
 
 export const CapWebView = registerPlugin<{
@@ -395,6 +395,39 @@ export async function checkOtaUpdate(
 }
 
 /**
+ * Downloads raw bytes with a timeout. Inside the APK, if the WebView fetch fails
+ * (CORS, proxy, flaky mobile data) it retries through the native HTTP stack.
+ */
+async function fetchBundleBytes(url: string, timeoutMs = 90000): Promise<ArrayBuffer> {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(url, { method: "GET", cache: "no-store", signal: ctrl?.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.arrayBuffer();
+  } catch (e: any) {
+    if (!Capacitor.isNativePlatform() || !/^https?:/i.test(url)) {
+      throw new Error(e?.name === "AbortError" ? "tiempo de espera agotado" : e?.message || "sin conexión");
+    }
+    const r = await CapacitorHttp.get({
+      url,
+      responseType: "arraybuffer",
+      connectTimeout: 20000,
+      readTimeout: timeoutMs,
+    });
+    if (r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r.status}`);
+    // CapacitorHttp returns binary bodies as base64.
+    const b64 = typeof r.data === "string" ? r.data : "";
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
  * Downloads the .zip web bundle and extracts it to device persistent storage.
  * It does NOT reload the app: call applyOtaUpdateAndReload() afterwards.
  */
@@ -424,38 +457,59 @@ export async function downloadAndExtractOtaBundle(
     }
     zipUrls.push(
       `https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v${info.version}.zip`,
-      `/api/ota/download-bundle?url=${encodeURIComponent(info.updateUrl)}`
+      `https://esbeltv25-arch.github.io/CajaMaster-Updates/updates/bundle-v${info.version}.zip`
     );
+    // The relative proxy only exists when the web app is served by server.ts.
+    // Inside the APK it resolves to the local WebView server, which answers
+    // index.html with HTTP 200 and used to hide the real network error.
+    if (!Capacitor.isNativePlatform()) {
+      zipUrls.push(`/api/ota/download-bundle?url=${encodeURIComponent(info.updateUrl)}`);
+    }
 
     let arrayBuffer: ArrayBuffer | null = null;
-    let lastDownloadError: any = null;
+    const failures: string[] = [];
+    let sawHtml = false;
+
+    const hostOf = (u: string) => {
+      try {
+        return new URL(u, "https://local").host || u;
+      } catch {
+        return u;
+      }
+    };
 
     for (const url of zipUrls.filter((u, i, arr) => u && arr.indexOf(u) === i)) {
+      const host = hostOf(url);
       try {
-        // No custom headers (see checkOtaUpdate): avoids an extra CORS preflight.
-        const res = await fetch(url, { method: "GET", cache: "no-store" });
-        if (!res.ok) {
-          lastDownloadError = new Error(`HTTP ${res.status} al descargar ${url}`);
-          continue;
+        onProgress?.(20, `Descargando desde ${host}...`);
+        const buf = await fetchBundleBytes(url);
+        onProgress?.(35, "Comprobando el archivo descargado (.zip)...");
+        const head = new Uint8Array(buf.slice(0, 16));
+        if (head[0] === 0x50 && head[1] === 0x4b && buf.byteLength >= 1024) {
+          arrayBuffer = buf;
+          break;
         }
-        onProgress?.(35, "Descargando contenido comprimido (.zip)...");
-        const buf = await res.arrayBuffer();
-        // Reject HTML error pages or truncated downloads
-        const head = new Uint8Array(buf.slice(0, 2));
-        if (buf.byteLength < 1024 || head[0] !== 0x50 || head[1] !== 0x4b) {
-          lastDownloadError = new Error("El archivo descargado no es un ZIP válido.");
-          continue;
+        const text = new TextDecoder().decode(head).trim().toLowerCase();
+        if (text.startsWith("<") || text.startsWith("<!doctype")) {
+          sawHtml = true;
+          failures.push(`${host}: la red devolvió una página web en vez del archivo`);
+        } else {
+          failures.push(`${host}: archivo incompleto (${Math.round(buf.byteLength / 1024)} KB)`);
         }
-        arrayBuffer = buf;
-        break;
-      } catch (e) {
-        lastDownloadError = e;
+      } catch (e: any) {
+        failures.push(`${host}: ${e?.message || "sin conexión"}`);
       }
     }
 
     if (!arrayBuffer) {
+      const hint = sawHtml
+        ? "Parece que la conexión muestra una página de acceso (por ejemplo el portal Nauta sin sesión iniciada o sin saldo de datos). "
+        : "";
       throw new Error(
-        lastDownloadError?.message || "Error al descargar paquete .zip desde el repositorio."
+        `No se pudo descargar la versión ${info.version}. ${hint}` +
+          "Comprueba la conexión e inténtalo de nuevo, o instala el paquete a mano: " +
+          "pide el archivo bundle-v" + info.version + ".zip por WhatsApp y usa «Instalar Archivo ZIP».\n\n" +
+          "Detalle: " + failures.join(" · ")
       );
     }
 

@@ -301,7 +301,7 @@ function AppContent() {
                 <p className="text-xs font-black text-amber-300">
                   Nueva versión {otaAvailable.version} disponible
                 </p>
-                <p className="text-[11px] text-slate-300 line-clamp-2">
+                <p className={`text-[11px] text-slate-300 whitespace-pre-line ${otaStatus.startsWith("Error") ? "max-h-40 overflow-y-auto" : "line-clamp-2"}`}>
                   {otaStatus || otaAvailable.changelog}
                 </p>
               </div>
