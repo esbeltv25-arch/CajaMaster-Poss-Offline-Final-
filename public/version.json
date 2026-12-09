@@ -1,9 +1,9 @@
 {
-  "version": "1.6.25",
-  "versionCode": 1433,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.25.zip",
+  "version": "1.6.26",
+  "versionCode": 1434,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.26.zip",
   "mandatory": false,
-  "changelog": "Copias de seguridad listas para producción: la copia total ahora lleva también los usuarios con sus PIN, el registro de auditoría, las impresoras y el bloqueo (la licencia no viaja: cada teléfono usa la suya). Al restaurar se muestra un resumen (fecha, productos, ventas, cierres, gastos, fotos, usuarios, auditoría), se guarda antes una copia de lo que había y se puede «Deshacer». Las exportaciones parciales ya no se aceptan como copia (antes borraban gastos y movimientos). Corregido: tras restaurar, los datos del negocio antiguos podían volver al reabrir la app. Manual ampliado.",
+  "changelog": "Actualizaciones más fiables con mala conexión: si falla la descarga se prueba otro servidor (GitHub Pages) y, dentro del APK, también la conexión nativa del teléfono. El error ya no dice «no es un ZIP válido» por equivocación: ahora explica qué pasó (sin conexión, tiempo agotado, portal Nauta o datos agotados) y recuerda que se puede instalar el ZIP recibido por WhatsApp con «Instalar Archivo ZIP».",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }
