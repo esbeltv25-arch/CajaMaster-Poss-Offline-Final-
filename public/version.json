@@ -1,9 +1,9 @@
 {
-  "version": "1.6.19",
-  "versionCode": 1427,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.19.zip",
+  "version": "1.6.20",
+  "versionCode": 1428,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.20.zip",
   "mandatory": false,
-  "changelog": "Fotos de los comprobantes en los gastos: al anotar un gasto puedes hacer una foto de la factura o elegirla de la galería. En la lista sale «📎 foto» para verla, compartirla o cambiarla. Al exportar el Registro (RIG) en PDF puedes marcar «Adjuntar las fotos de los comprobantes» y salen en un anexo al final. Las fotos se quedan en este teléfono y en sus copias de seguridad (no se envían a los otros equipos). Manual ampliado con capturas.",
+  "changelog": "Textos que se salían de su casilla: las fichas del IPVE (vista móvil) muestran ahora Inicial, Entradas, Disponible, Vendidas, Mermas y Final en dos filas de tres; los importes grandes del Cierre y de Gastos ya no se salen del recuadro; la tabla diaria del Registro se puede deslizar en pantallas estrechas y los botones de modo de color de Ajustes caben con letra grande.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }

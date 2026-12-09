@@ -542,16 +542,16 @@ export function CierreCajaScreen() {
           )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-            <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
+            <div className="bg-white/5 px-2.5 py-3 rounded-2xl border border-white/10 min-w-0">
               <div className="text-[10px] text-slate-400 font-bold uppercase">VENTAS EN EFECTIVO</div>
-              <div className="text-base font-extrabold text-white mt-0.5">
+              <div className="text-[15px] sm:text-base leading-tight font-extrabold text-white mt-0.5 tabular-nums break-words">
                 {formatCurrency(cashSalesTotal, "CUP", state.rates)}
               </div>
             </div>
 
-            <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
+            <div className="bg-white/5 px-2.5 py-3 rounded-2xl border border-white/10 min-w-0">
               <div className="text-[10px] text-slate-400 font-bold uppercase">TRANSFERENCIAS</div>
-              <div className="text-base font-extrabold text-white mt-0.5">
+              <div className="text-[15px] sm:text-base leading-tight font-extrabold text-white mt-0.5 tabular-nums break-words">
                 {formatCurrency(transferSalesTotal, "CUP", state.rates)}
               </div>
             </div>
