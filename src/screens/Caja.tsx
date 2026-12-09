@@ -31,13 +31,8 @@ import { isAdminSession } from "../services/userSession";
 import { CategorySlider } from "../components/CategorySlider";
 import { useTheme } from "../themeContext";
 import type { Sale, CurrencyCode, PaymentMethod, PaymentStatus, GatewayPayload } from "../types";
-import {
-  TransfermovilGateway,
-  EnzonaGateway,
-  openGatewayDeepLink,
-  fetchPaymentStatusFromBackend,
-} from "../services/paymentGateways";
-import { syncSalesWithBackend, pollPendingGatewaySales } from "../services/syncService";
+import { DigitalPaymentPanel, MarkPaidInline, type DigitalPaymentState } from "../components/DigitalPaymentPanel";
+import { syncSalesWithBackend } from "../services/syncService";
 
 
 const CART_SESSION_KEY = "cajamaster_cart_session_v1";
@@ -124,9 +119,6 @@ export function CajaScreen({
         setIsSyncing(true);
         // 1. Sync pending local sales to backend server
         await syncSalesWithBackend(state.sales);
-
-        // 2. Poll status for any pending online gateway payments
-        await pollPendingGatewaySales(state.sales);
       } catch (err) {
         console.warn("Background sync error:", err);
       } finally {
@@ -1647,36 +1639,10 @@ export function CajaScreen({
                         {/* Quick actions for Pending Online Gateway Sales */}
                         {isPending && (
                           <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between gap-2">
-                            <span className="text-[10px] text-amber-900 font-bold flex items-center gap-1">
-                              <span>⏳ Esperando acreditación</span>
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={async () => {
-                                  const result = await fetchPaymentStatusFromBackend(sale.id);
-                                  if (result) {
-                                    actions.updateSalePaymentStatus(
-                                      sale.id,
-                                      result.status,
-                                      result.reference
-                                    );
-                                  }
-                                }}
-                                className="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] flex items-center gap-1 transition cursor-pointer"
-                                title="Consultar pasarela"
-                              >
-                                <IconRotate size={11} /> Consultar
-                              </button>
-                              <button
-                                onClick={() => {
-                                  actions.updateSalePaymentStatus(sale.id, "COMPLETADO");
-                                }}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] flex items-center gap-1 transition cursor-pointer shadow-xs"
-                                title="Confirmar pago manualmente"
-                              >
-                                <IconCheck size={11} /> Marcar Pagado
-                              </button>
-                            </div>
+                            <span className="text-[10px] text-amber-900 font-bold shrink-0">⏳ Esperando el SMS</span>
+                            <MarkPaidInline
+                              onConfirm={(tx) => actions.updateSalePaymentStatus(sale.id, "COMPLETADO", tx)}
+                            />
                           </div>
                         )}
                       </div>
@@ -1751,41 +1717,33 @@ function UnifiedTicketAndCheckout({
   const cashBlocked = paymentMethod === "cash" && shortfall > 0;
   const totalItemsCount = ticket.items.reduce((a, b) => a + b.qty, 0);
 
-  // Online / Offline Connectivity Check
-  const isOnline =
-    state.connectivityMode === "online" &&
-    (typeof navigator === "undefined" || navigator.onLine);
+  // Transfermóvil / EnZona: QR shown to the customer + SMS transaction number
+  const [digital, setDigital] = useState<DigitalPaymentState>({ txId: "", status: "PENDIENTE" });
+  const isDigital = paymentMethod === "transfermovil" || paymentMethod === "transfer" || paymentMethod === "enzona";
+  useEffect(() => {
+    setDigital({ txId: "", status: "PENDIENTE" });
+  }, [paymentMethod, ticket.items.length === 0]);
 
-  // Gateway Pending vs Completed mode state
-  const [gatewayStatusSelection, setGatewayStatusSelection] = useState<PaymentStatus>("PENDIENTE");
-  const [copiedUSSD, setCopiedUSSD] = useState(false);
-
-  // Pre-generate gateway payloads for current ticket
-  const phoneTarget = state.business.phone || "+53 5000-0000";
-  const conceptText = `Ticket #${state.ticketSequence}`;
-
-  const transfermovilPayload = useMemo(() => {
-    return TransfermovilGateway.generatePaymentPayload(totalCUP, phoneTarget, conceptText);
-  }, [totalCUP, phoneTarget, conceptText]);
-
-  const enzonaPayload = useMemo(() => {
-    return EnzonaGateway.generatePaymentPayload(totalCUP, phoneTarget, conceptText);
-  }, [totalCUP, phoneTarget, conceptText]);
-
-  const handleLaunchGateway = (gateway: "transfermovil" | "enzona") => {
-    if (gateway === "transfermovil") {
-      openGatewayDeepLink(transfermovilPayload.deepLink);
-    } else {
-      openGatewayDeepLink(enzonaPayload.deepLink);
+  const confirmCheckout = (e: SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const method = paymentMethod;
+    if (method === "cash") {
+      onFinishSale(method, undefined, "COMPLETADO", undefined, undefined, e);
+      return;
     }
-  };
-
-  const handleCopyUSSD = () => {
-    if (transfermovilPayload.ussdCode) {
-      navigator.clipboard?.writeText(transfermovilPayload.ussdCode);
-      setCopiedUSSD(true);
-      setTimeout(() => setCopiedUSSD(false), 2500);
-    }
+    const txId = digital.txId.trim();
+    const status: PaymentStatus = isDigital ? (txId ? "COMPLETADO" : digital.status) : "PENDIENTE";
+    const payload: GatewayPayload | undefined = isDigital
+      ? {
+          provider: method === "enzona" ? "enzona" : "transfermovil",
+          transactionId: txId || undefined,
+          concept: digital.qrKind === "pago_en_linea" ? "Pago en Línea" : digital.qrKind === "transferencia" ? "Transferencia" : digital.qrKind === "enzona" ? "EnZona QR" : undefined,
+          initiatedAt: Date.now(),
+          confirmedAt: status === "COMPLETADO" ? Date.now() : undefined,
+        }
+      : undefined;
+    onFinishSale(method, undefined, status, txId || undefined, payload, e);
   };
 
   return (
@@ -2022,17 +1980,6 @@ function UnifiedTicketAndCheckout({
             <label className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider block">
               MÉTODO DE PAGO
             </label>
-            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-              {isOnline ? (
-                <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-md">
-                  <IconWifi size={11} /> Pasarelas Online
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-md">
-                  <IconWifiOff size={11} /> Modo Offline
-                </span>
-              )}
-            </div>
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
@@ -2215,206 +2162,14 @@ function UnifiedTicketAndCheckout({
           </div>
         )}
 
-        {/* Transfermóvil Online Gateway Flow */}
-        {(paymentMethod === "transfermovil" || paymentMethod === "transfer") && (
-          <div className="bg-[var(--color-card-bg)] rounded-2xl p-3.5 border border-black/10 dark:border-white/10 space-y-3">
-            {!isOnline ? (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
-                <div className="flex items-center gap-1.5 font-black text-amber-950">
-                  <IconAlert size={14} className="text-amber-600 shrink-0" />
-                  <span>Sin conexión online para pasarelas</span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-amber-900/90">
-                  Transfermóvil requiere conectividad a internet para validar el pago. Puedes cobrar en Efectivo o habilitar el Modo Online.
-                </p>
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod("cash")}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-extrabold text-[11px] cursor-pointer"
-                  >
-                    💵 Cambiar a Efectivo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => actions.setConnectivityMode("online")}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] cursor-pointer"
-                  >
-                    🌐 Activar Modo Online
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-black flex items-center justify-center">
-                      TM
-                    </span>
-                    <div>
-                      <span className="font-extrabold text-xs text-slate-900 block">
-                        Pasarela Transfermóvil
-                      </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        Destino: {phoneTarget}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="font-mono text-xs font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
-                    {formatCurrency(totalCUP, "CUP", state.rates)}
-                  </span>
-                </div>
-
-                {/* Direct Action Launchers */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleLaunchGateway("transfermovil")}
-                    className="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
-                  >
-                    <IconBolt size={14} /> Abrir Transfermóvil
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyUSSD}
-                    className="py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1 transition cursor-pointer active:scale-95"
-                  >
-                    <span>{copiedUSSD ? "✓ Copiado" : "📲 Código USSD"}</span>
-                  </button>
-                </div>
-
-                {/* Status Choice */}
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider block">
-                    ESTADO INICIAL DEL TICKET
-                  </label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setGatewayStatusSelection("PENDIENTE")}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        gatewayStatusSelection === "PENDIENTE"
-                          ? "bg-amber-400 text-slate-950 font-black shadow-xs"
-                          : "bg-white border border-slate-200 text-slate-700"
-                      }`}
-                    >
-                      ⏳ Pago Pendiente
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGatewayStatusSelection("COMPLETADO")}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        gatewayStatusSelection === "COMPLETADO"
-                          ? "bg-emerald-600 text-white font-black shadow-xs"
-                          : "bg-white border border-slate-200 text-slate-700"
-                      }`}
-                    >
-                      ✅ Ya Confirmado
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-slate-500 pt-0.5">
-                    {gatewayStatusSelection === "PENDIENTE"
-                      ? "El ticket se registrará como Pendiente hasta recibir confirmación por SMS o pasarela."
-                      : "El cobro se marcará de inmediato como Completado en caja."}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* EnZona Online Gateway Flow */}
-        {paymentMethod === "enzona" && (
-          <div className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
-            {!isOnline ? (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
-                <div className="flex items-center gap-1.5 font-black text-amber-950">
-                  <IconAlert size={14} className="text-amber-600 shrink-0" />
-                  <span>Sin conexión online para EnZona</span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-amber-900/90">
-                  EnZona requiere conectividad a internet para procesar la transacción y recibir la confirmación.
-                </p>
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod("cash")}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-extrabold text-[11px] cursor-pointer"
-                  >
-                    💵 Cambiar a Efectivo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => actions.setConnectivityMode("online")}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] cursor-pointer"
-                  >
-                    🌐 Activar Modo Online
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-red-600 text-white text-xs font-black flex items-center justify-center">
-                      EZ
-                    </span>
-                    <div>
-                      <span className="font-extrabold text-xs text-slate-900 block">
-                        Pasarela EnZona
-                      </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        Comercio: {state.business.name || "Cajamaster POS"}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="font-mono text-xs font-black text-red-700 bg-red-50 px-2 py-0.5 rounded-md">
-                    {formatCurrency(totalCUP, "CUP", state.rates)}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleLaunchGateway("enzona")}
-                  className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
-                >
-                  <IconBolt size={14} /> Abrir App EnZona
-                </button>
-
-                {/* Status Choice */}
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider block">
-                    ESTADO INICIAL DEL TICKET
-                  </label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setGatewayStatusSelection("PENDIENTE")}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        gatewayStatusSelection === "PENDIENTE"
-                          ? "bg-amber-400 text-slate-950 font-black shadow-xs"
-                          : "bg-white border border-slate-200 text-slate-700"
-                      }`}
-                    >
-                      ⏳ Pago Pendiente
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGatewayStatusSelection("COMPLETADO")}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        gatewayStatusSelection === "COMPLETADO"
-                          ? "bg-emerald-600 text-white font-black shadow-xs"
-                          : "bg-white border border-slate-200 text-slate-700"
-                      }`}
-                    >
-                      ✅ Ya Confirmado
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+        {/* Transfermóvil / EnZona: business QR + SMS transaction number */}
+        {isDigital && (
+          <DigitalPaymentPanel
+            provider={paymentMethod === "enzona" ? "enzona" : "transfermovil"}
+            amountLabel={formatCurrency(totalCUP, "CUP", state.rates)}
+            value={digital}
+            onChange={setDigital}
+          />
         )}
 
         {/* Optional Notes */}
@@ -2467,42 +2222,8 @@ function UnifiedTicketAndCheckout({
         <button
           id="btn-confirm-checkout"
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const method = paymentMethod;
-            const status =
-              method === "cash"
-                ? "COMPLETADO"
-                : gatewayStatusSelection;
-            const payload =
-              method === "transfermovil" || method === "transfer"
-                ? transfermovilPayload
-                : method === "enzona"
-                ? enzonaPayload
-                : undefined;
-            const ref = payload?.reference;
-
-            onFinishSale(method, undefined, status, ref, payload, e);
-          }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const method = paymentMethod;
-            const status =
-              method === "cash"
-                ? "COMPLETADO"
-                : gatewayStatusSelection;
-            const payload =
-              method === "transfermovil" || method === "transfer"
-                ? transfermovilPayload
-                : method === "enzona"
-                ? enzonaPayload
-                : undefined;
-            const ref = payload?.reference;
-
-            onFinishSale(method, undefined, status, ref, payload, e);
-          }}
+          onClick={confirmCheckout}
+          onTouchEnd={confirmCheckout}
           disabled={ticket.items.length === 0 || cashBlocked}
           className={`flex-1 h-12 rounded-2xl font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer select-none ${
             ticket.items.length > 0 && !cashBlocked
@@ -2514,7 +2235,7 @@ function UnifiedTicketAndCheckout({
           <span>
             {cashBlocked
               ? `FALTAN ${money(shortfall)}`
-              : paymentMethod !== "cash" && gatewayStatusSelection === "PENDIENTE"
+              : isDigital && !digital.txId && digital.status === "PENDIENTE"
               ? `REGISTRAR PENDIENTE (${formatCurrency(ticket.total, state.selectedCurrency, state.rates)})`
               : `CONFIRMAR COBRO (${formatCurrency(ticket.total, state.selectedCurrency, state.rates)})`}
           </span>

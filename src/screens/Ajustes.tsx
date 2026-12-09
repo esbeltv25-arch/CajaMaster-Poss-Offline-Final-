@@ -39,6 +39,7 @@ import { SyncSettingsModal } from "../components/SyncSettingsModal";
 import { BusinessCustomizationModal } from "../components/BusinessCustomizationModal";
 import { syncService } from "../services/multiDeviceSync";
 import { AiSettingsCard } from "../components/AiSettingsCard";
+import { GatewaysCard } from "../components/GatewaysCard";
 import { OwnerRemoteCard } from "../components/OwnerRemoteCard";
 import { AuditLogCard } from "../components/AuditLogCard";
 import {
@@ -814,6 +815,9 @@ export function AjustesScreen({
             })}
           </div>
         </div>
+
+        {/* Transfermóvil / EnZona: card, phone and business QRs */}
+        <GatewaysCard />
 
         {/* AI provider (Gemini, Z.ai, DeepSeek or another compatible one) */}
         <AiSettingsCard isPhone={isPhone} />
