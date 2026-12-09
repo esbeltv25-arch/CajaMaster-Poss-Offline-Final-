@@ -1199,7 +1199,7 @@ export function AjustesScreen({
               <button
                 type="button"
                 onClick={() => setDarkModePref("light")}
-                className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`py-2 px-1.5 rounded-xl text-xs font-black flex flex-col min-[400px]:flex-row items-center justify-center gap-0.5 min-[400px]:gap-1.5 text-center leading-tight transition cursor-pointer ${
                   darkModePref === "light"
                     ? "bg-white text-slate-950 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -1212,7 +1212,7 @@ export function AjustesScreen({
               <button
                 type="button"
                 onClick={() => setDarkModePref("dark")}
-                className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`py-2 px-1.5 rounded-xl text-xs font-black flex flex-col min-[400px]:flex-row items-center justify-center gap-0.5 min-[400px]:gap-1.5 text-center leading-tight transition cursor-pointer ${
                   darkModePref === "dark"
                     ? "bg-slate-900 text-cyan-300 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -1225,7 +1225,7 @@ export function AjustesScreen({
               <button
                 type="button"
                 onClick={() => setDarkModePref("system")}
-                className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`py-2 px-1.5 rounded-xl text-xs font-black flex flex-col min-[400px]:flex-row items-center justify-center gap-0.5 min-[400px]:gap-1.5 text-center leading-tight transition cursor-pointer ${
                   darkModePref === "system"
                     ? "bg-amber-400 text-slate-950 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"

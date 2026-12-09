@@ -1660,37 +1660,35 @@ export function ReportesScreen() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-5 gap-1.5 text-center text-xs">
-                      <div className="p-1.5 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[8.5px] font-extrabold text-slate-400 uppercase">INICIAL</div>
-                        <div className="font-mono font-bold text-slate-800">{formatQuantity(r.invInicialCant)}</div>
+                    {/* 3 per row on phones (6 in one row on wide screens): labels never overflow */}
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center text-xs">
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">INICIAL</div>
+                        <div className="font-mono font-bold text-slate-800 truncate">{formatQuantity(r.invInicialCant)}</div>
                       </div>
-                      <div className="p-1.5 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[8.5px] font-extrabold text-slate-400 uppercase">ENTRADAS</div>
-                        <div className="font-mono font-bold text-emerald-700">
-                          {r.entradasCant > 0 ? `+${formatQuantity(r.entradasCant)}` : "0"}
-                        </div>
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">ENTRADAS</div>
+                        <div className="font-mono font-bold text-emerald-700 truncate">{r.entradasCant > 0 ? `+${formatQuantity(r.entradasCant)}` : "0"}</div>
                       </div>
-                      <div className="p-1.5 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[8.5px] font-extrabold text-slate-400 uppercase">DISPONIBLE</div>
-                        <div className="font-mono font-bold text-slate-900">{formatQuantity(r.dispVentaCant)}</div>
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">DISPONIBLE</div>
+                        <div className="font-mono font-bold text-slate-900 truncate">{formatQuantity(r.dispVentaCant)}</div>
                       </div>
-                      <div className="p-1.5 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[8.5px] font-extrabold text-rose-400 uppercase">MERMAS</div>
-                        <div className="font-mono font-bold text-rose-600">
-                          {r.mermasCant > 0 ? `-${formatQuantity(r.mermasCant)}` : "0"}
-                        </div>
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">VENDIDAS</div>
+                        <div className="font-mono font-bold text-amber-700 truncate">{r.vendidoCant > 0 ? `-${formatQuantity(r.vendidoCant)}` : "0"}</div>
                       </div>
-                      <div className="p-1.5 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[8.5px] font-extrabold text-slate-400 uppercase">FINAL</div>
-                        <div className="font-mono font-bold text-slate-800">{formatQuantity(r.invFinalCant)}</div>
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-rose-400 uppercase leading-tight">MERMAS</div>
+                        <div className="font-mono font-bold text-rose-600 truncate">{r.mermasCant > 0 ? `-${formatQuantity(r.mermasCant)}` : "0"}</div>
+                      </div>
+                      <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
+                        <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">FINAL</div>
+                        <div className="font-mono font-bold text-slate-800 truncate">{formatQuantity(r.invFinalCant)}</div>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between text-xs pt-1 border-t border-slate-200 gap-2">
-                      <span className="text-slate-600 font-semibold">
-                        Vendidas: <strong className="text-slate-900">{formatQuantity(r.vendidoCant)} {cleanUnit}</strong>
-                      </span>
                       <span className="text-slate-600 font-semibold">
                         Costo Venta: <strong className="text-slate-900">{formatAccounting(r.costoTotal)}</strong>
                       </span>

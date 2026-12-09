@@ -231,17 +231,17 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-white/10 p-2">
+            <div className="rounded-xl bg-white/10 px-1 py-2 min-w-0">
               <div className="text-[10px] uppercase font-bold text-emerald-200">Ingresos</div>
-              <div className="font-extrabold text-[13px]" id="rig-total-ingresos">{fmt(rig.totalIngresos)}</div>
+              <div className="font-extrabold text-[12px] min-[380px]:text-[13px] leading-tight tabular-nums" id="rig-total-ingresos">{fmt(rig.totalIngresos)}</div>
             </div>
-            <div className="rounded-xl bg-white/10 p-2">
+            <div className="rounded-xl bg-white/10 px-1 py-2 min-w-0">
               <div className="text-[10px] uppercase font-bold text-rose-200">Gastos</div>
-              <div className="font-extrabold text-[13px]" id="rig-total-gastos">{fmt(rig.totalGastos)}</div>
+              <div className="font-extrabold text-[12px] min-[380px]:text-[13px] leading-tight tabular-nums" id="rig-total-gastos">{fmt(rig.totalGastos)}</div>
             </div>
-            <div className={`rounded-xl p-2 ${rig.utilidad >= 0 ? "bg-emerald-500/30" : "bg-rose-500/30"}`}>
+            <div className={`rounded-xl px-1 py-2 min-w-0 ${rig.utilidad >= 0 ? "bg-emerald-500/30" : "bg-rose-500/30"}`}>
               <div className="text-[10px] uppercase font-bold text-white/80">{rig.utilidad >= 0 ? "Ganancia" : "Pérdida"}</div>
-              <div className="font-extrabold text-[13px]" id="rig-utilidad">{fmt(rig.utilidad)}</div>
+              <div className="font-extrabold text-[12px] min-[380px]:text-[13px] leading-tight tabular-nums" id="rig-utilidad">{fmt(rig.utilidad)}</div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5 bg-white/10 rounded-2xl p-1">
@@ -260,7 +260,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
         </div>
 
         {toast && (
-          <div className="mx-4 mt-3 text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2" role="status" id="rig-toast">
+          <div className="mx-4 mt-3 text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-2" role="status" id="rig-toast">
             {toast}
           </div>
         )}
@@ -397,19 +397,20 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
               )}
 
               <div className="rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="flex items-center justify-between px-3 py-2 bg-slate-50">
+                <div className="flex items-center justify-between px-2 py-2 bg-slate-50">
                   <span className="text-xs font-extrabold">Ingresos y gastos por día</span>
                   <button type="button" onClick={() => setShowAllDays(!showAllDays)} className="text-[11px] font-bold text-emerald-800 cursor-pointer">
                     {showAllDays ? "Solo días con movimiento" : "Ver todos los días"}
                   </button>
                 </div>
-                <table className="w-full text-[11.5px]" id="rig-table">
+                <div className="overflow-x-auto">
+                <table className="w-full text-[11.5px] tabular-nums" id="rig-table">
                   <thead>
                     <tr className="text-slate-500 text-[10.5px] uppercase">
-                      <th className="text-left px-3 py-1.5">Día</th>
+                      <th className="text-left px-2 py-1.5">Día</th>
                       <th className="text-right px-2 py-1.5">Ingresos</th>
                       <th className="text-right px-2 py-1.5">Gastos</th>
-                      <th className="text-right px-3 py-1.5">Resultado</th>
+                      <th className="text-right px-2 py-1.5">Resultado</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -422,22 +423,23 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                     )}
                     {daysToShow.map((d) => (
                       <tr key={d.date} className="border-t border-slate-100">
-                        <td className="px-3 py-1.5 font-bold">{String(d.day).padStart(2, "0")}/{String(rig.month + 1).padStart(2, "0")}</td>
+                        <td className="px-2 py-1.5 font-bold">{String(d.day).padStart(2, "0")}/{String(rig.month + 1).padStart(2, "0")}</td>
                         <td className="px-2 py-1.5 text-right">{formatCurrency(d.ingresos, "CUP", state.rates).replace("CUP ", "")}</td>
                         <td className="px-2 py-1.5 text-right text-rose-700">{formatCurrency(d.gastos, "CUP", state.rates).replace("CUP ", "")}</td>
-                        <td className={`px-3 py-1.5 text-right font-extrabold ${d.resultado >= 0 ? "text-emerald-800" : "text-rose-700"}`}>
+                        <td className={`px-2 py-1.5 text-right font-extrabold ${d.resultado >= 0 ? "text-emerald-800" : "text-rose-700"}`}>
                           {formatCurrency(d.resultado, "CUP", state.rates).replace("CUP ", "")}
                         </td>
                       </tr>
                     ))}
                     <tr className="border-t-2 border-slate-300 bg-slate-50 font-extrabold">
-                      <td className="px-3 py-2">Total</td>
+                      <td className="px-2 py-2">Total</td>
                       <td className="px-2 py-2 text-right">{formatCurrency(rig.totalIngresos, "CUP", state.rates).replace("CUP ", "")}</td>
                       <td className="px-2 py-2 text-right text-rose-700">{formatCurrency(rig.totalGastos, "CUP", state.rates).replace("CUP ", "")}</td>
-                      <td className="px-3 py-2 text-right">{formatCurrency(rig.utilidad, "CUP", state.rates).replace("CUP ", "")}</td>
+                      <td className="px-2 py-2 text-right">{formatCurrency(rig.utilidad, "CUP", state.rates).replace("CUP ", "")}</td>
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-[11.5px]">
@@ -809,7 +811,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
             </div>
 
             {error && (
-              <div className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" id="exp-error">
+              <div className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-xl px-2 py-2" id="exp-error">
                 {error}
               </div>
             )}
