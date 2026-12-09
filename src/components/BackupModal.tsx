@@ -12,7 +12,6 @@ import {
   IconShare,
 } from "./Icons";
 import { useStore, actions } from "../store";
-import type { AppState } from "../types";
 import {
   downloadOrShareInventoryCatalogCsv,
   downloadOrShareAllClosingsCsv,
@@ -28,6 +27,11 @@ import {
   saveAutoBackupSettings,
   getBackupHistory,
   recordBackupInHistory,
+  parseBackupFile,
+  applyBackupSettings,
+  savePreRestoreCopy,
+  getPreRestoreCopy,
+  type ParsedBackup,
   type BackupMetadata,
   type AutoBackupSettings,
 } from "../utils/backupEngine";
@@ -42,7 +46,9 @@ export function BackupModal({
   const state = useStore();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeTab, setActiveTab] = useState<"export" | "auto" | "import" | "history">("export");
-  const [importedData, setImportedData] = useState<AppState | null>(null);
+  const [importedData, setImportedData] = useState<ParsedBackup | null>(null);
+  const [preCopy, setPreCopy] = useState<ParsedBackup | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [storagePayload, setStoragePayload] = useState<FileExportPayload | null>(null);
@@ -50,6 +56,12 @@ export function BackupModal({
   // Auto-backup configuration state
   const [autoConfig, setAutoConfig] = useState<AutoBackupSettings>(() => getAutoBackupSettings());
   const [historyList, setHistoryList] = useState<BackupMetadata[]>(() => getBackupHistory());
+
+  useEffect(() => {
+    if (isOpen && activeTab === "import") {
+      getPreRestoreCopy().then(setPreCopy).catch(() => setPreCopy(null));
+    }
+  }, [isOpen, activeTab]);
 
   useEffect(() => {
     if (isOpen) {
@@ -165,43 +177,74 @@ export function BackupModal({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Allow choosing the same file again later
+    e.target.value = "";
     if (!file) return;
 
     setImportError(null);
+    setImportedData(null);
     const reader = new FileReader();
     reader.onload = (ev) => {
-      try {
-        const raw = ev.target?.result as string;
-        const parsed = JSON.parse(raw);
-
-        // Accept either full payload wrapper or direct state
-        const targetState = parsed.snapshot ? parsed.snapshot : parsed;
-
-        if (!targetState.products || !Array.isArray(targetState.products)) {
-          throw new Error("El archivo no contiene una estructura válida de productos.");
-        }
-
-        setImportedData(targetState);
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : "El archivo JSON no tiene un formato válido.";
-        setImportError(msg);
+      const res = parseBackupFile(String(ev.target?.result ?? ""));
+      if (res.ok) {
+        setImportedData(res.backup);
+        setTimeout(() => document.getElementById("restore-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
       }
+      else setImportError((res as { ok: false; error: string }).error);
     };
     reader.onerror = () => setImportError("Error al leer el archivo seleccionado.");
     reader.readAsText(file);
   };
 
-  const handleConfirmRestore = () => {
-    if (!importedData) return;
-    actions.restoreBackup(importedData);
-    setSuccessMsg("¡Base de datos restaurada con éxito!");
-    setImportedData(null);
-    setTimeout(() => {
-      setSuccessMsg(null);
-      onClose();
-    }, 1800);
+  /**
+   * Restores a full copy: 1) saves the current data first (to undo), 2) writes the device
+   * settings (users, PINs, audit log, printers…), 3) replaces the data, 4) writes it to disk
+   * and 5) restarts the app so every screen and service reads the restored settings.
+   */
+  const performRestore = async (backup: ParsedBackup, doneMsg: string) => {
+    setRestoring(true);
+    setImportError(null);
+    try {
+      const pre = await savePreRestoreCopy(state);
+      if (
+        !pre.saved &&
+        !window.confirm(
+          "No se pudo guardar una copia de los datos actuales antes de restaurar, así que no podrás deshacerlo.\n\n¿Restaurar igualmente?"
+        )
+      ) {
+        setRestoring(false);
+        return;
+      }
+      applyBackupSettings(backup.settings);
+      actions.restoreBackup(backup.snapshot);
+      await actions.flushToDisk();
+      setImportedData(null);
+      setSuccessMsg(`${doneMsg} La app se reinicia para aplicar todos los ajustes…`);
+      setTimeout(() => window.location.reload(), 1800);
+    } catch (err: any) {
+      setImportError("No se pudo completar la restauración: " + (err?.message || "error desconocido"));
+      setRestoring(false);
+    }
   };
+
+  const handleConfirmRestore = () => {
+    if (!importedData || restoring) return;
+    void performRestore(importedData, "¡Copia restaurada con éxito!");
+  };
+
+  const handleUndoRestore = () => {
+    if (!preCopy || restoring) return;
+    if (
+      !window.confirm(
+        "¿Volver a los datos que había antes de la última restauración?\n\nLo que hay ahora se guardará a su vez como copia previa."
+      )
+    )
+      return;
+    void performRestore(preCopy, "Restauración deshecha: se han recuperado los datos anteriores.");
+  };
+
+  const fmtDate = (ts: number | null) =>
+    ts ? new Date(ts).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "fecha desconocida";
 
   return (
     <>
@@ -331,7 +374,7 @@ export function BackupModal({
                       <span className="text-emerald-950">Productos y Ventas (JSON)</span>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-tight">
-                      Exporta el catálogo completo, precios, costos, existencias físicas y el registro histórico de todas las ventas.
+                      Exporta el catálogo completo, precios, costos, existencias físicas y el registro histórico de todas las ventas. Es para consultar o analizar: no sirve para restaurar (usa el Respaldo Total).
                     </p>
                   </button>
 
@@ -573,7 +616,7 @@ export function BackupModal({
                     <span>Restauración de Copia de Seguridad</span>
                   </div>
                   <p className="leading-relaxed">
-                    Al cargar un archivo JSON de respaldo, se restaurará el catálogo de productos, las existencias, el historial de ventas y los arqueos de caja tal como estaban cuando se creó el respaldo.
+                    Elige una copia total («CajaMaster_Respaldo_….json»). Se restauran todos los datos tal como estaban al crearla: productos con fotos, existencias, ventas, cierres, gastos, envíos, datos del negocio y, en copias desde la versión 1.6.25, también usuarios con sus PIN, registro de auditoría e impresoras. La licencia no viaja en la copia: cada teléfono usa la suya.
                   </p>
                 </div>
 
@@ -596,42 +639,80 @@ export function BackupModal({
                       Seleccionar Archivo JSON
                     </button>
                     <p className="text-[11px] text-slate-500 mt-1.5">
-                      Admite respaldos completos de CajaMaster POS (.json)
+                      Solo copias totales de CajaMaster POS (.json). Las exportaciones parciales se rechazan.
                     </p>
                   </div>
                 </div>
 
+                {preCopy && !importedData && (
+                  <div id="undo-restore-box" className="p-3 rounded-2xl border border-slate-200 bg-white text-xs text-slate-700 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-slate-900">Copia de antes de la última restauración</div>
+                      <div className="text-[11px] text-slate-500">
+                        {fmtDate(preCopy.summary.createdAt)} · {preCopy.summary.products} productos · {preCopy.summary.sales} ventas
+                      </div>
+                    </div>
+                    <button
+                      id="btn-undo-restore"
+                      onClick={handleUndoRestore}
+                      disabled={restoring}
+                      className="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-black text-[11px] cursor-pointer"
+                    >
+                      Deshacer
+                    </button>
+                  </div>
+                )}
+
                 {importedData && (
-                  <div className="p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 space-y-3 animate-pop">
+                  <div id="restore-preview" className="p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 space-y-3 animate-pop">
                     <div className="flex items-center gap-2 text-emerald-950 font-black text-xs">
                       <IconCheck size={16} className="text-emerald-600" />
-                      <span>Archivo Válido Detectado</span>
+                      <span>Copia total válida</span>
                     </div>
 
-                    <div className="text-xs text-slate-700 grid grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-emerald-200">
-                      <div>
-                        <strong>Productos:</strong> {importedData.products?.length || 0}
+                    <div className="text-xs text-slate-700 grid grid-cols-2 gap-x-3 gap-y-1.5 bg-white p-3 rounded-xl border border-emerald-200">
+                      <div className="col-span-2">
+                        <strong>Negocio:</strong> {importedData.summary.businessName || "Sin nombre"}
                       </div>
-                      <div>
-                        <strong>Ventas:</strong> {importedData.sales?.length || 0}
+                      <div className="col-span-2">
+                        <strong>Creada:</strong> {fmtDate(importedData.summary.createdAt)}
+                        {importedData.summary.appVersion ? ` · app ${importedData.summary.appVersion}` : ""}
                       </div>
-                      <div>
-                        <strong>Cierres Z:</strong> {importedData.closings?.length || 0}
-                      </div>
-                      <div>
-                        <strong>Negocio:</strong> {importedData.business?.name || "Sin nombre"}
-                      </div>
+                      <div><strong>Productos:</strong> {importedData.summary.products}</div>
+                      <div><strong>Ventas:</strong> {importedData.summary.sales}</div>
+                      <div><strong>Cierres Z:</strong> {importedData.summary.closings}</div>
+                      <div><strong>Gastos:</strong> {importedData.summary.expenses}</div>
+                      <div><strong>Movimientos:</strong> {importedData.summary.movements}</div>
+                      <div><strong>Fotos:</strong> {importedData.summary.photos}</div>
+                      {importedData.summary.hasSettings && (
+                        <>
+                          <div><strong>Usuarios:</strong> {importedData.summary.users}</div>
+                          <div><strong>Auditoría:</strong> {importedData.summary.auditEntries} registros</div>
+                        </>
+                      )}
                     </div>
+
+                    {!importedData.summary.hasSettings && (
+                      <p className="text-[11px] text-amber-800 bg-amber-100 border border-amber-200 rounded-xl p-2">
+                        Esta copia es de una versión anterior: trae los datos del negocio pero no los usuarios, los PIN, el registro de auditoría ni las impresoras. Se conservan los que hay ahora en este teléfono.
+                      </p>
+                    )}
+                    <p className="text-[11px] text-slate-600">
+                      Se sustituirán los datos actuales. Antes se guarda automáticamente una copia de lo que hay ahora, para poder deshacerlo.
+                    </p>
 
                     <div className="flex gap-2">
                       <button
+                        id="btn-confirm-restore"
                         onClick={handleConfirmRestore}
-                        className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer shadow-md"
+                        disabled={restoring}
+                        className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-black text-xs transition cursor-pointer shadow-md"
                       >
-                        Confirmar y Restaurar Base de Datos
+                        {restoring ? "Restaurando…" : "Confirmar y Restaurar Base de Datos"}
                       </button>
                       <button
                         onClick={() => setImportedData(null)}
+                        disabled={restoring}
                         className="px-3 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition cursor-pointer"
                       >
                         Cancelar
@@ -645,7 +726,7 @@ export function BackupModal({
 
           {/* Footer Bar */}
           <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0">
-            <span className="text-[11px]">CajaMaster POS • Motor Offline v1.3.3</span>
+            <span className="text-[11px]">CajaMaster POS • Copias formato 2.0</span>
             <button
               onClick={onClose}
               className="px-4 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs transition cursor-pointer"

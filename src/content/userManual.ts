@@ -892,29 +892,70 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     id: "respaldos",
     icon: "💾",
     title: "Copias de seguridad",
-    summary: "Guardar y restaurar todos tus datos. Imprescindible antes de reinstalar o cambiar de teléfono.",
+    summary: "Guardar y restaurar todos tus datos. Imprescindible antes de reinstalar, borrar datos o cambiar de teléfono.",
     sections: [
       {
-        title: "Hacer una copia",
+        title: "Hacer una copia total",
         images: [{ file: "respaldo.jpg", caption: "Gestor de Respaldos: «Respaldo Total del Sistema (JSON)» guarda todo; también hay copias parciales y Excel." }],
         steps: [
           "Ajustes → «Copias de Seguridad & Respaldos JSON» → «Abrir Gestor de Respaldos».",
-          "Elige «Respaldo Total del Sistema (JSON)» para guardarlo todo (productos, ventas, stock, cierres, configuración).",
-          "Guarda el archivo o envíalo a tu correo, Google Drive o a ti mismo por WhatsApp o Telegram.",
+          "Toca «Respaldo Total del Sistema (JSON)».",
+          "Guárdala en el teléfono y, sobre todo, envíatela FUERA del teléfono: a ti mismo por WhatsApp o Telegram, al correo o a Google Drive. Si el teléfono se rompe o se pierde, la copia que solo está dentro se pierde con él.",
         ],
         bullets: [
-          "También hay copias parciales (solo inventario, solo ventas) y exportaciones a Excel (.xlsx).",
-          "«Respaldo Automático al Cerrar Caja»: guarda una copia en cada cierre Z.",
+          "Qué guarda: productos con sus fotos, existencias, ventas (también las anuladas), cierres Z, gastos con las fotos de los comprobantes, movimientos, envíos, datos del negocio y fiscales, usuarios con sus PIN, registro de auditoría, impresoras y ajustes de bloqueo.",
+          "Qué NO guarda: la licencia (cada teléfono tiene la suya), las claves de sincronización y de pasarelas o IA, ni el turno abierto.",
+          "El archivo se llama «CajaMaster_Respaldo_<fecha>_<hora>_Manual.json». Con fotos puede pesar varios MB: es normal.",
+          "«Productos y Ventas», «solo inventario» y los Excel son exportaciones para consultar; no sirven para restaurar.",
         ],
+      },
+      {
+        title: "Copia automática al cerrar caja",
+        steps: [
+          "En el Gestor, pestaña «Respaldo Automático», activa «Respaldo Automático al Cerrar Caja».",
+          "En cada cierre Z se guarda en silencio una copia total «…_CierreZ.json» en la carpeta Documentos del teléfono (app «Archivos»).",
+        ],
+        tips: ["Una vez por semana, envía la última copia de Documentos fuera del teléfono (WhatsApp, Telegram o correo)."],
       },
       {
         title: "Restaurar una copia",
         steps: [
-          "En el Gestor de Respaldos toca «Seleccionar Archivo JSON».",
-          "Elige el archivo de respaldo. La app comprueba que es válido.",
-          "Toca «Confirmar y Restaurar Base de Datos».",
+          "En el Gestor, pestaña «Restaurar» → «Seleccionar Archivo JSON» y elige la copia (de Documentos, Descargas, WhatsApp, Telegram…).",
+          "La app comprueba que es una copia total y te muestra un resumen: negocio, fecha, productos, ventas, cierres, gastos, fotos, usuarios y registros de auditoría. Revísalo.",
+          "Toca «Confirmar y Restaurar Base de Datos». La app guarda antes una copia de lo que había, restaura y se reinicia sola.",
+          "Si hay usuarios, la app pide quién entra: cada uno usa su PIN de siempre.",
         ],
-        warning: "Restaurar reemplaza los datos actuales por los de la copia.",
+        warning: "Restaurar sustituye los datos actuales por los de la copia. Si te equivocas de archivo, usa «Deshacer» (ver abajo).",
+      },
+      {
+        title: "Deshacer una restauración",
+        steps: [
+          "En la pestaña «Restaurar» aparece «Copia de antes de la última restauración» con su fecha.",
+          "Toca «Deshacer» y confirma: vuelven los datos que había justo antes de restaurar.",
+        ],
+        bullets: ["En el teléfono esa copia previa también se guarda en Documentos como «…_AntesDeRestaurar.json»."],
+      },
+      {
+        title: "Pasar a otro teléfono o tras borrar los datos",
+        steps: [
+          "En el teléfono viejo, haz una copia total y envíatela por WhatsApp, Telegram o correo.",
+          "En el teléfono nuevo instala CajaMaster y actívalo con SU licencia: la licencia va ligada a cada teléfono (pide una para el nuevo con su identificador).",
+          "Si solo has borrado los datos del mismo teléfono, vuelve a escribir tu clave de licencia de siempre.",
+          "Gestor de Respaldos → «Restaurar» → elige la copia → revisa el resumen → «Confirmar».",
+          "Comprueba un par de cosas: número de ventas, el stock de un producto, que los usuarios entran con su PIN y Ajustes → Registro de auditoría → verificar integridad.",
+        ],
+        tips: [
+          "No uses los dos teléfonos como la misma caja a la vez: tras pasar los datos, trabaja en el nuevo (o vincúlalos con la sincronización entre dispositivos).",
+          "Las copias de versiones anteriores a la 1.6.25 también se pueden restaurar: traen los datos del negocio, pero no los usuarios ni la auditoría (se conservan los del teléfono).",
+        ],
+      },
+      {
+        title: "Si algo falla",
+        bullets: [
+          "«Es una exportación parcial»: has elegido «Productos y Ventas», un inventario o un Excel. Busca el archivo «CajaMaster_Respaldo_…json».",
+          "«No es una copia de seguridad de CajaMaster»: el archivo está dañado o no es de la app (por ejemplo, un PDF).",
+          "El archivo sale en gris y no se puede elegir: guárdalo primero en Descargas o en Documentos (desde WhatsApp: abrir el archivo → «Guardar») y vuelve a intentarlo.",
+        ],
       },
     ],
   },
