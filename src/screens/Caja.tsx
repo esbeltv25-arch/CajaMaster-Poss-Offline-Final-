@@ -1,4 +1,5 @@
 import { estimateDrawerCash, saleCashPart, saleFromEarlierShift } from "../utils/annulments";
+import { paymentMethodLabel } from "../utils/paymentMethod";
 import { useState, useMemo, useEffect, type SyntheticEvent } from "react";
 import { NumericInput } from "../components/NumericInput";
 import { motion, AnimatePresence } from "motion/react";
@@ -1570,15 +1571,7 @@ export function CajaScreen({
                                 Ticket #{sale.ticketNumber || String(sale.id).slice(-4)}
                               </span>
                               <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 font-bold text-slate-700 uppercase">
-                                {sale.paymentMethod === "cash"
-                                  ? "EFECTIVO"
-                                  : sale.paymentMethod === "transfermovil"
-                                  ? "TRANSFERMÓVIL"
-                                  : sale.paymentMethod === "enzona"
-                                  ? "ENZONA"
-                                  : sale.paymentMethod === "transfer"
-                                  ? "TRANSFERMÓVIL"
-                                  : "MIXTO"}
+                                {paymentMethodLabel(sale.paymentMethod, true)}
                               </span>
                               <span
                                 className={`text-[9.5px] px-2 py-0.5 rounded-full font-black uppercase ${

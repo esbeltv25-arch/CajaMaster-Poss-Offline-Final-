@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { paymentMethodLabel } from "./utils/paymentMethod";
 import { readStoredState, saveState, onStorageError, clearStoredState } from "./services/stateStorage";
 import type {
   AppState,
@@ -1309,7 +1310,7 @@ export const actions = {
           saleId: sale.id,
           ticketNumber: sale.ticketNumber,
           reason: `Venta Ticket #${sale.ticketNumber}`,
-          notes: `Salida automática por Venta - Ticket #${sale.ticketNumber} (${sale.paymentMethod.toUpperCase()})`,
+          notes: `Salida automática por Venta - Ticket #${sale.ticketNumber} (${paymentMethodLabel(sale.paymentMethod)})`,
         });
         return { ...p, stock: nextStock };
       }

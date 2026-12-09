@@ -5,6 +5,7 @@
  */
 
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
+import { paymentMethodLabel } from "./paymentMethod";
 import { formatCurrency } from "./currency";
 import { zReportBodyLines, zShiftText } from "./zReport";
 import { fiscalIdText, receiptHeaderText } from "./receiptHeader";
@@ -114,7 +115,7 @@ export function generateTelegramTicketText(
     lines.push(`💵 Equivalente: ~${formatCurrency(sale.total, "USD", rates)}`);
   }
 
-  lines.push(`*Método de Pago:* ${String(sale.paymentMethod).toUpperCase()}`);
+  lines.push(`*Método de Pago:* ${paymentMethodLabel(sale.paymentMethod)}`);
 
   if (sale.cashPaid && sale.cashPaid > 0) {
     lines.push(`*Efectivo Entregado:* ${m(sale.cashPaid)}`);
