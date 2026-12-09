@@ -153,16 +153,31 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
       },
       {
-        title: "Cobrar por Transfermóvil o EnZona",
+        title: "Configurar Transfermóvil y EnZona (una sola vez)",
         steps: [
-          "En el cobro elige «Transfermóvil» o «EnZona».",
-          "Estas pasarelas necesitan internet; sin conexión la app te ofrece cobrar en efectivo o activar el Modo Online.",
-          "Elige el estado inicial: «Pago Pendiente» (aún no ha llegado el dinero) o «Ya Confirmado».",
-          "Opcional: escribe una nota o el número de referencia de la transferencia.",
-          "Confirma la venta.",
+          "Ve a Ajustes → «Cobros con Transfermóvil y EnZona».",
+          "Pago en Línea (recomendado): haz una captura o foto nítida del QR de pago de tu negocio (el que lleva el logo de Transfermóvil en el centro) y toca «Subir foto del QR». La app lo lee y lo guarda.",
+          "Transferencia: escribe tu número de tarjeta (16 dígitos) y el móvil a confirmar y toca «Guardar». Con eso la app genera el QR de transferencia. Si subes una foto de tu QR de transferencia, rellena la tarjeta y el móvil sola.",
+          "EnZona (opcional): sube una foto del QR de cobro de tu comercio.",
         ],
         tips: [
-          "Las ventas pendientes se ven en el Historial de Tickets con «⏳ Esperando acreditación». Cuando llegue el dinero, toca «Marcar Pagado».",
+          "El Pago en Línea es el que exige la normativa a los negocios, y el cliente recibe bonificación. La transferencia queda como alternativa.",
+          "Estos datos viajan en la copia de seguridad total.",
+        ],
+      },
+      {
+        title: "Cobrar por Transfermóvil o EnZona",
+        steps: [
+          "En el cobro elige «Transfermóvil» o «EnZona». Aparecen tu QR y el importe.",
+          "Si tienes los dos QR de Transfermóvil, elige arriba «Pago en Línea» o «Transferencia».",
+          "Toca «Mostrar al cliente» para ver el QR a pantalla completa con el importe. El cliente lo escanea con su app y paga desde su teléfono.",
+          "Si no puede escanear, díctale la tarjeta y el móvil a confirmar que aparecen debajo del QR.",
+          "Cuando te llegue el SMS, escribe el número de transacción y confirma. La venta queda cobrada y el número sale en el ticket.",
+          "Si el SMS aún no ha llegado, deja «Aún no llega el SMS» y registra la venta como pendiente.",
+        ],
+        tips: [
+          "No hace falta internet en la caja: el pago lo hace el cliente desde su teléfono.",
+          "Las ventas pendientes se ven en el Historial de Tickets con «⏳ Esperando el SMS». Cuando llegue, toca «Marcar pagado», escribe el número de transacción y confirma.",
         ],
       },
       {

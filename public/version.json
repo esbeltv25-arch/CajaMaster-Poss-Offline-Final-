@@ -1,9 +1,9 @@
 {
-  "version": "1.6.26",
-  "versionCode": 1434,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.26.zip",
+  "version": "1.6.27",
+  "versionCode": 1435,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.27.zip",
   "mandatory": false,
-  "changelog": "Actualizaciones más fiables con mala conexión: si falla la descarga se prueba otro servidor (GitHub Pages) y, dentro del APK, también la conexión nativa del teléfono. El error ya no dice «no es un ZIP válido» por equivocación: ahora explica qué pasó (sin conexión, tiempo agotado, portal Nauta o datos agotados) y recuerda que se puede instalar el ZIP recibido por WhatsApp con «Instalar Archivo ZIP».",
+  "changelog": "Transfermóvil y EnZona funcionan como en la vida real: en Ajustes subes la foto de tu QR de Pago en Línea (o pones tu tarjeta y móvil) y, al cobrar, la app enseña el QR y el importe al cliente, a pantalla completa si hace falta. Si no puede escanear, le dictas la tarjeta y el móvil. Escribes el número de transacción del SMS y la venta queda cobrada con ese número en el ticket. Si el SMS tarda, queda pendiente y luego «Marcar pagado» pide el número. Ya no hace falta internet ni se intenta abrir un enlace que no funcionaba. Los datos de cobro viajan en la copia de seguridad.",
   "releaseDate": "2026-12-09",
   "minNativeVersionCode": 1000
 }

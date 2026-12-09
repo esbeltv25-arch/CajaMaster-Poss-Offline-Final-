@@ -70,6 +70,7 @@ export const BACKUP_SETTINGS_KEYS = [
   "cajamaster_auto_backup_config_v1", // automatic backups
   "cajamaster_ipue_custom_settings_v8", // IPV report settings
   "cajamaster_notif_config", // notifications
+  "cajamaster_gateway_config_v1", // Transfermóvil / EnZona collection details
 ] as const;
 
 const USERS_KEY = "cajamaster_users_v1";
