@@ -207,7 +207,7 @@ export async function saveFileWithDestination(
 export async function saveToInternalOrDownload(
   blob: Blob,
   filename: string,
-  opts: { silent?: boolean } = {}
+  opts: { silent?: boolean; mimeType?: string } = {}
 ): Promise<{ nativeSaved: boolean }> {
   if (isCapacitorNative()) {
     try {
@@ -225,7 +225,7 @@ export async function saveToInternalOrDownload(
       await universalShare({
         title: filename,
         text: `Documento generado: ${filename}`,
-        file: { blob, filename },
+        file: { blob, filename, ...(opts.mimeType ? { mimeType: opts.mimeType } : {}) },
         dialogTitle: `Guardar o Abrir ${filename}`,
       });
       return { nativeSaved: true };
@@ -236,7 +236,7 @@ export async function saveToInternalOrDownload(
         await universalShare({
           title: filename,
           text: `Documento: ${filename}`,
-          file: { blob, filename },
+          file: { blob, filename, ...(opts.mimeType ? { mimeType: opts.mimeType } : {}) },
         });
         return { nativeSaved: true };
       } catch (shareErr) {
