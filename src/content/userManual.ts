@@ -873,6 +873,17 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: ["Funciona mejor si cada persona lleva sus propias cuentas o mesas y se evita que dos personas editen la misma cuenta a la vez."],
       },
       {
+        title: "¿Qué equipo debe ser la caja principal?",
+        isNew: true,
+        intro: "El equipo que ya venía usando el negocio (el que tiene el historial de ventas) debe ser la caja principal, y los demás se vinculan a él. Las ventas que un equipo hizo antes de convertirse en terminal secundario se quedan solo en ese equipo: no pasan al IPV ni al cierre de la caja principal.",
+        bullets: [
+          "Si intentas convertir en terminal un equipo que ya tiene ventas, la app avisa: «Este equipo ya tiene N ventas».",
+          "«Hacer de este equipo la caja principal (recomendado)»: se queda como caja principal y te lleva a su código QR para vincular los demás.",
+          "«Continuar como terminal secundario»: sigue adelante; sus ventas anteriores se quedan solo en él. Haz antes una copia de seguridad para conservar ese historial.",
+          "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene.",
+        ],
+      },
+      {
         title: "Conectar los dispositivos paso a paso",
         steps: [
           "En la caja principal: Ajustes → «Sincronización Multidispositivo» → «Vincular / Ajustar» → rol «Caja principal».",
@@ -1002,6 +1013,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Qué NO guarda: la licencia (cada teléfono tiene la suya), las claves de sincronización y de pasarelas o IA, ni el turno abierto.",
           "El archivo se llama «CajaMaster_Respaldo_<fecha>_<hora>_Manual.json». Con fotos puede pesar varios MB: es normal.",
           "«Productos y Ventas», «solo inventario» y los Excel son exportaciones para consultar; no sirven para restaurar.",
+          "Con varios dispositivos, haz la copia en la caja principal: es la que tiene todo el historial. Los terminales solo reciben las ventas de la caja de las últimas 5 semanas, además de las suyas.",
         ],
       },
       {

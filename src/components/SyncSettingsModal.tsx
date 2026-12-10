@@ -47,6 +47,8 @@ export function SyncSettingsModal({
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
+  /** Asked before turning a device that already has sales into a terminal (what to do next). */
+  const [historyWarning, setHistoryWarning] = useState<null | "role" | "scan">(null);
 
   // Keep state in sync with service
   useEffect(() => {
@@ -118,6 +120,31 @@ export function SyncSettingsModal({
   const handleUpdateConfig = (updates: Partial<SyncConfig>) => {
     syncService.saveConfig(updates);
     setConfig(syncService.getConfig());
+  };
+
+  // A device with its own sales that becomes a terminal keeps them to itself: they never reach
+  // the Caja Central's report. Warn first, so the device with the history is the Caja Central.
+  const ownSalesCount = (store.sales || []).length;
+  const needsHistoryWarning = () => config.role !== "secondary" && ownSalesCount > 0;
+  const chooseSecondary = () => {
+    if (needsHistoryWarning()) setHistoryWarning("role");
+    else handleUpdateConfig({ role: "secondary" as DeviceRole });
+  };
+  const openScanner = () => {
+    if (needsHistoryWarning()) setHistoryWarning("scan");
+    else setIsQrScannerOpen(true);
+  };
+  const continueAsTerminal = () => {
+    const next = historyWarning;
+    setHistoryWarning(null);
+    if (next === "scan") setIsQrScannerOpen(true);
+    else handleUpdateConfig({ role: "secondary" as DeviceRole });
+  };
+  const keepAsPrimary = () => {
+    setHistoryWarning(null);
+    handleUpdateConfig({ role: "primary" as DeviceRole });
+    setActiveTab("qr");
+    showToast("Este equipo es la caja principal: vincula los demás escaneando su código QR");
   };
 
   const handleCopyPairingLink = () => {
@@ -221,7 +248,7 @@ export function SyncSettingsModal({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setIsQrScannerOpen(true)}
+                onClick={openScanner}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer shadow-sm active:scale-95"
                 title="Activar cámara para escanear código QR de la Caja Central"
               >
@@ -261,7 +288,7 @@ export function SyncSettingsModal({
             </button>
             <button
               type="button"
-              onClick={() => setIsQrScannerOpen(true)}
+              onClick={openScanner}
               className="px-3 py-2 text-xs font-bold rounded-t-xl transition border-b-2 whitespace-nowrap cursor-pointer flex items-center gap-1.5 border-transparent text-emerald-700 bg-emerald-50 hover:bg-emerald-100/70"
             >
               <IconScan size={14} className="text-emerald-600" /> Escanear QR (Cámara)
@@ -352,7 +379,7 @@ export function SyncSettingsModal({
                   </button>
 
                   <button
-                    onClick={() => handleUpdateConfig({ role: "secondary" as DeviceRole })}
+                    onClick={chooseSecondary}
                     className={`p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex flex-col gap-1 ${
                       !isServer
                         ? "border-emerald-600 bg-emerald-50 shadow-sm ring-2 ring-emerald-600/20"
@@ -475,7 +502,7 @@ export function SyncSettingsModal({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setIsQrScannerOpen(true)}
+                        onClick={openScanner}
                         className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200"
                         title="Escanear QR con la cámara"
                       >
@@ -540,7 +567,7 @@ export function SyncSettingsModal({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsQrScannerOpen(true)}
+                  onClick={openScanner}
                   className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-98 shrink-0"
                 >
                   <IconCamera size={16} /> Abrir Lector QR Integrado
@@ -932,6 +959,55 @@ export function SyncSettingsModal({
         </div>
       </div>
     </div>
+
+    {historyWarning && (
+      <div
+        className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4"
+        onClick={() => setHistoryWarning(null)}
+      >
+        <div
+          id="sync-history-warning"
+          className="bg-white rounded-3xl w-full max-w-md p-5 space-y-3 text-slate-900 shadow-xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h3 className="font-extrabold text-base">⚠️ Este equipo ya tiene {ownSalesCount} {ownSalesCount === 1 ? "venta" : "ventas"}</h3>
+          <p className="text-sm text-slate-700 leading-snug">
+            Si lo conviertes en <strong>terminal secundario</strong>, esas ventas se quedan solo en este equipo:{" "}
+            <strong>no pasan al informe IPV ni al cierre de la caja principal</strong>.
+          </p>
+          <p className="text-sm text-slate-700 leading-snug">
+            Si este es el equipo que ya venía usando el negocio, lo normal es que sea la <strong>caja principal</strong> y que los
+            demás se vinculen a él.
+          </p>
+          <p className="text-xs text-slate-500 leading-snug">
+            Si de todos modos lo pasas a terminal, haz antes una copia de seguridad (Ajustes → «Copias de Seguridad & Respaldos JSON») para conservar su
+            historial.
+          </p>
+          <div className="flex flex-col gap-2 pt-1">
+            <button
+              id="btn-history-keep-primary"
+              onClick={keepAsPrimary}
+              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer"
+            >
+              Hacer de este equipo la caja principal (recomendado)
+            </button>
+            <button
+              id="btn-history-continue-terminal"
+              onClick={continueAsTerminal}
+              className="w-full py-3 rounded-xl border-2 border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
+            >
+              Continuar como terminal secundario
+            </button>
+            <button
+              onClick={() => setHistoryWarning(null)}
+              className="w-full py-2 text-slate-500 text-xs font-bold cursor-pointer"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
 
     {/* Integrated In-App QR Camera Scanner */}
     <QrScannerModal
