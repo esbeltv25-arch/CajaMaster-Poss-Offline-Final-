@@ -603,7 +603,14 @@ export function exportIpvReportToCsv(
     [escapeCsv("Stock Final en Existencia"), escapeCsv(`${auditedTotals.invFinalCant} unidades`)].join(","),
     [escapeCsv("Valoración a Precio de Costo (Capital Inmovilizado)"), escapeCsv(`${auditedTotals.invFinalValorCosto.toFixed(2)} CUP`)].join(","),
     [escapeCsv("Valoración a Precio de Venta (PVP)"), escapeCsv(`${auditedTotals.invFinalValorVenta.toFixed(2)} CUP`)].join(","),
-    [escapeCsv("Arqueo de Efectivo Conciliado (100% Cuadre)"), escapeCsv(`${auditedTotals.importeVendido.toFixed(2)} CUP`)].join(","),
+    [
+      escapeCsv(
+        sentinel.negativeStockItems.length
+          ? `Arqueo de Efectivo (REVISAR: inventario final negativo en ${sentinel.negativeStockItems.join("; ")})`
+          : "Arqueo de Efectivo Conciliado (100% Cuadre)"
+      ),
+      escapeCsv(`${auditedTotals.importeVendido.toFixed(2)} CUP`),
+    ].join(","),
     "",
     [escapeCsv("ANÁLISIS DE INMOVILIZACIÓN DE CAPITAL Y RENTABILIDAD POR PRODUCTO")].join(","),
     [

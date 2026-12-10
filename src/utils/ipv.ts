@@ -98,9 +98,14 @@ export function generateIPVReport(
       .reduce((a, b) => a + b.qty, 0);
 
     let invInicialCant = 0;
-    if (movsBefore.length > 0 || salesBefore > 0) {
+    // Products created in the app always have an «INITIAL» movement (even with stock 0), so the
+    // chain of movements is the truth. Rebuilding from the live stock is only for old products with
+    // no movement at all (the live stock never goes below 0, so it would hide goods sold without stock).
+    const hasAnyMovement = movsBefore.length > 0 || (state.movements || []).some((m) => m.productId === p.id);
+    if (hasAnyMovement || salesBefore > 0) {
       // Historical movement chain available
-      invInicialCant = Math.max(0, entriesBefore - lossesBefore - salesBefore);
+      // Negative = goods sold before this period without a recorded entry: shown as is
+      invInicialCant = entriesBefore - lossesBefore - salesBefore;
     } else {
       // If no movements before period, reconstruct initial stock from live stock and period flows
       // liveStock = invInicial + entradas - mermas - vendido (for period 'all' or active session)
@@ -113,10 +118,8 @@ export function generateIPVReport(
     const dispVentaCant = invInicialCant + entradasCant;
 
     // [INV. FINAL] = [DISP. VENTA] - [MERMAS] - [VENDIDO]
-    const invFinalCant = Math.max(
-      0,
-      dispVentaCant - mermasCant - vendidoCant
-    );
+    // Not rounded up to 0: a negative final stock means more was sold than was recorded as available
+    const invFinalCant = dispVentaCant - mermasCant - vendidoCant;
 
     // 6. Financial valuations at unit cost and sale price
     const invInicialValor = roundCurrency(invInicialCant * cost);

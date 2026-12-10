@@ -77,6 +77,9 @@ export interface SentinelIPVResult {
   concentrationRiskAlerts: string[];
   anomaliesDetected: SentinelAnomaly[];
   healedCount: number;
+  /** Products whose final stock is below zero: more was sold (or written off) than was recorded
+   *  as available. Shown as is (never rounded up to 0) and flagged in the report. */
+  negativeStockItems: string[];
   timestamp: number;
 }
 
@@ -224,7 +227,9 @@ export function runIPVSentinel(
     const unit = normalizeUnit(raw.unit);
 
     // Valores cuantitativos garantizados >= 0
-    let invInicialCant = Math.max(0, Number(raw.invInicialCant) || 0);
+    // Not clamped to 0: a negative stock means goods sold without a recorded entry, and the
+    // report must show it instead of hiding it
+    let invInicialCant = Number(raw.invInicialCant) || 0;
     let entradasCant = Math.max(0, Number(raw.entradasCant) || 0);
     let mermasCant = Math.max(0, Number(raw.mermasCant) || 0);
     let vendidoCant = Math.max(0, Number(raw.vendidoCant) || 0);
@@ -248,11 +253,9 @@ export function runIPVSentinel(
       healedCount++;
     }
 
-    // Regla 2: Inventario Final = Disponible - Mermas - Vendido (con cota inferior 0)
-    const expectedFinalCant = Math.max(
-      0,
-      Math.round((dispVentaCant - mermasCant - vendidoCant) * 100) / 100
-    );
+    // Regla 2: Inventario Final = Disponible - Mermas - Vendido (sin redondear a 0: un negativo
+    // indica mercancía vendida sin entrada registrada)
+    const expectedFinalCant = Math.round((dispVentaCant - mermasCant - vendidoCant) * 100) / 100;
     let invFinalCant = Number(raw.invFinalCant) || 0;
     if (Math.abs(invFinalCant - expectedFinalCant) > 0.001) {
       anomalies.push({
@@ -461,6 +464,7 @@ export function runIPVSentinel(
     concentrationRiskAlerts,
     anomaliesDetected: anomalies,
     healedCount,
+    negativeStockItems: healedRows.filter((r) => r.invFinalCant < 0).map((r) => r.name),
     timestamp: Date.now(),
   };
 }

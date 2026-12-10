@@ -613,6 +613,41 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
       },
       {
+        title: "Cómo leer las columnas (y comprobar que cuadra)",
+        isNew: true,
+        bullets: [
+          "INV. INICIAL: lo que había al empezar el período. ENTRADAS: la mercancía que entró (compras, devoluciones). DISP. VENTA = inicial + entradas.",
+          "MERMAS: lo que salió sin venderse. VENDIDO: unidades vendidas (las ventas anuladas no cuentan).",
+          "INV. FINAL = disponible − mermas − vendido. Ejemplo: 41 entradas − 6 mermas − 1 vendido = 34.",
+          "Si todo cuadra, el informe dice «Control Oficial Verificado» y, en el pie, «Verificado Conforme (100% Cuadre)».",
+        ],
+      },
+      {
+        title: "Aviso «vendido sin entrada registrada» (inventario negativo)",
+        isNew: true,
+        intro: "Si se vende un producto que, según la app, no tenía existencias (por ejemplo, se dio de alta con stock 0 y nunca se registró su entrada), el inventario final sale en negativo. El informe lo muestra tal cual, en rojo, para que lo veas; nunca lo esconde poniendo 0.",
+        bullets: [
+          "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
+          "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
+        ],
+        steps: [
+          "Mira qué productos salen en el aviso.",
+          "Si la mercancía sí entró, regístrala: en «STOCK», toca «Movimiento» en el producto → «Entrada (+)», con la cantidad que llegó y su costo.",
+          "Si fue un error de conteo, corrígelo con «Ajuste Físico» (fija la existencia real).",
+          "Vuelve a generar el informe: el aviso desaparece cuando cuadra.",
+        ],
+        tips: ["Para que el informe cuadre desde el principio, registra siempre una «Entrada (+)» cuando llega mercancía, y da de alta los productos con su stock real."],
+      },
+      {
+        title: "Con varios dispositivos: el informe oficial, en la caja principal",
+        isNew: true,
+        bullets: [
+          "La caja principal recibe todas las ventas de los terminales (cada venta espera su confirmación), así que su informe es el completo. Saca el IPV oficial y el cierre desde ella.",
+          "Los terminales también reciben las ventas y anulaciones de la caja principal. Cada pocos minutos, y cada vez que se reconectan, comparan con la caja un resumen por día y reciben lo que les falte. Si un terminal estuvo sin conexión, se pone al día solo.",
+          "Las ventas que un terminal hizo antes de vincularse con la caja se quedan solo en ese terminal: no se añaden a la caja principal, para no mezclar ventas de antes con el informe oficial.",
+        ],
+      },
+      {
         title: "Personalizar el encabezado y las firmas",
         steps: [
           "Toca «Editar Encabezado».",
@@ -808,6 +843,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "Cuentas y mesas (crear, cambiar, cerrar): por ejemplo, un terminal añade 2 cervezas a la Mesa 4 o a la cuenta de un cliente.",
           "Ventas nuevas: un ticket cobrado en cualquier terminal.",
+          "Historial de ventas y anulaciones de las últimas 5 semanas: el terminal compara cada pocos minutos un resumen por día con la caja principal y recibe solo los días que no coinciden (por ejemplo, ventas de la caja hechas mientras el terminal estaba sin conexión o antes de vincularlo).",
           "Stock: al vender, baja en todos los dispositivos.",
           "Productos (crear, editar, borrar): por ejemplo, cambias un precio en la caja central.",
           "Categorías: por ejemplo, creas la categoría «Postres».",

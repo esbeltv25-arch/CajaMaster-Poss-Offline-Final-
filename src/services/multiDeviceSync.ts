@@ -17,6 +17,7 @@ import type {
 import { getPersistentDeviceId } from "../utils/licenseSecurity";
 import { getRoomCrypto, sealMessage, openMessage, generateRoomKey, type RoomCrypto } from "./syncCrypto";
 import { isNativePlatform, getLocalIp, startSyncServer, stopSyncServer } from "../utils/nativeBridge";
+import { digestByDay, differingDays, salesByDay, dayKey, lightSale, chunk, windowStart } from "./salesReconcile";
 
 const getDeviceId = () => getPersistentDeviceId();
 
@@ -114,6 +115,17 @@ export class MultiDeviceSyncService {
   private lastOutboxSend = 0;
   /** Last time anything arrived from a Caja Central (any message, pings included). */
   private lastPrimarySeen = 0;
+  // ---- Sales reconciliation (see salesReconcile.ts) ----
+  /** Reads this device's sales (set by the store). */
+  private salesProvider: (() => Sale[]) | null = null;
+  /** Terminal: last «sales:digest» sent. */
+  private lastDigestSent = 0;
+  /** Caja Central: last batch sent per «terminal:day:summary» (avoids answering the same request in a loop). */
+  private lastBatchSent = new Map<string, number>();
+  /** Terminal: parts of the batches being received, per day. */
+  private batchParts = new Map<string, { parts: number; got: Set<number>; ids: Set<string> }>();
+  /** Terminal: own sales the Caja Central does not have (e.g. made before pairing). Not in the digest. */
+  private localOnlySaleIds: Set<string> = MultiDeviceSyncService.loadLocalOnly();
   /** Message key + public room tag derived from the room key (see syncCrypto). */
   private rc: RoomCrypto | null = null;
   private warnedUnreadable = false;
@@ -142,6 +154,7 @@ export class MultiDeviceSyncService {
     remoteExpense: new Set<EventCallback<{ expense: Expense; senderName: string }>>(),
     remoteExpenseDelete: new Set<EventCallback<{ id: string; senderName: string }>>(),
     remoteSaleAnnul: new Set<EventCallback<{ saleId: string; annul: any; senderName: string }>>(),
+    remoteSalesBatch: new Set<EventCallback<{ sales: Sale[] }>>(),
     stateRequested: new Set<EventCallback<{ requesterId: string; requesterName: string }>>(),
     toast: new Set<EventCallback<{ message: string; type: "info" | "success" | "warning" }>>(),
   };
@@ -995,6 +1008,7 @@ export class MultiDeviceSyncService {
         this.sendPeerSingle(peerConn, pingPayload);
       }
       this.resendPendingSales();
+      this.sendSalesDigest();
     }, 12000);
   }
 
@@ -1177,6 +1191,7 @@ export class MultiDeviceSyncService {
       const wasAway = !this.primaryOnline();
       this.lastPrimarySeen = Date.now();
       if (wasAway && this.saleOutbox.size) setTimeout(() => this.resendPendingSales(true), 1500);
+      if (wasAway) setTimeout(() => this.sendSalesDigest(true), 4000);
     }
 
     // Deduplication check
@@ -1250,7 +1265,23 @@ export class MultiDeviceSyncService {
             cb({ state: msg.state, senderName: senderName || "Terminal Central" })
           );
           this.emitToast(`Catálogo y mesas sincronizados desde ${senderName || "Terminal Central"}`, "success");
+          // Then check that this terminal has the same sales as the Caja Central
+          setTimeout(() => this.sendSalesDigest(true), 2500);
         }
+        break;
+      }
+
+      case "sales:digest": {
+        if (this.config.role === "primary" && msg.days && typeof msg.days === "object") {
+          this.answerSalesDigest(String(senderId || ""), msg.days);
+        }
+        break;
+      }
+
+      case "sales:batch": {
+        if (this.config.role !== "secondary" || (senderRole && senderRole !== "primary")) break;
+        if (msg.to && msg.to !== getDeviceId()) break;
+        if (Array.isArray(msg.sales) && typeof msg.day === "string") this.receiveSalesBatch(msg);
         break;
       }
 
@@ -1494,6 +1525,99 @@ export class MultiDeviceSyncService {
 
   public broadcastSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
     this.broadcastToAll({ type: "sync:event", event: "sale:annul", saleId, annul });
+  }
+
+  // ----------------------------------------------------
+  // Sales reconciliation: the terminal ends up with the same sales (and annulments) as the Caja Central
+  // ----------------------------------------------------
+  private static readonly LOCAL_ONLY_KEY = "cajamaster_sync_local_only_v1";
+  /** How often a terminal checks its sales against the Caja Central (a few hundred bytes). */
+  static readonly DIGEST_EVERY_MS = 180000;
+
+  private static loadLocalOnly(): Set<string> {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MultiDeviceSyncService.LOCAL_ONLY_KEY) || "[]");
+      return new Set(Array.isArray(arr) ? arr.filter((x: any) => typeof x === "string") : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  private saveLocalOnly() {
+    try {
+      const arr = [...this.localOnlySaleIds].slice(-2000);
+      localStorage.setItem(MultiDeviceSyncService.LOCAL_ONLY_KEY, JSON.stringify(arr));
+    } catch {}
+  }
+
+  /** The store gives read access to the sales (used to build the daily summaries). */
+  public setSalesProvider(fn: () => Sale[]) {
+    this.salesProvider = fn;
+  }
+
+  /** Terminal → Caja Central: one short code per day of the last weeks. */
+  public sendSalesDigest(force = false) {
+    if (!this.config.enabled || this.config.role !== "secondary" || !this.salesProvider) return;
+    if (!this.primaryOnline() || !this.hasTransport()) return;
+    const wait = force ? 5000 : MultiDeviceSyncService.DIGEST_EVERY_MS;
+    if (Date.now() - this.lastDigestSent < wait) return;
+    this.lastDigestSent = Date.now();
+    const exclude = new Set<string>([...this.saleOutbox.keys(), ...this.localOnlySaleIds]);
+    this.broadcastToAll({ type: "sales:digest", days: digestByDay(this.salesProvider(), exclude) });
+  }
+
+  /** Caja Central: sends the sales of every day that differs from the terminal's summary. */
+  private answerSalesDigest(terminalId: string, theirDays: Record<string, string>) {
+    if (!this.salesProvider || !terminalId) return;
+    const mine = this.salesProvider();
+    const days = differingDays(digestByDay(mine), theirDays).filter((d) => d >= dayKey(windowStart()));
+    if (!days.length) return;
+    const byDay = salesByDay(mine);
+    const now = Date.now();
+    for (const day of days) {
+      // Same terminal, same day, same summary as a minute ago: the batch is already on its way
+      const key = `${terminalId}:${day}:${theirDays[day] || "-"}`;
+      if (now - (this.lastBatchSent.get(key) || 0) < 60000) continue;
+      this.lastBatchSent.set(key, now);
+      const parts = chunk((byDay.get(day) || []).map(lightSale));
+      parts.forEach((sales, part) =>
+        this.broadcastToAll({ type: "sales:batch", to: terminalId, day, part, parts: parts.length, sales })
+      );
+    }
+    if (this.lastBatchSent.size > 500) this.lastBatchSent.clear();
+  }
+
+  /** Terminal: applies a part of a day's sales; when the day is complete, notes its own extra sales. */
+  private receiveSalesBatch(msg: any) {
+    const sales: Sale[] = msg.sales.filter((x: any) => x && x.id);
+    if (sales.length) this.listeners.remoteSalesBatch.forEach((cb) => cb({ sales }));
+    const day: string = msg.day;
+    const parts = Math.max(1, Number(msg.parts) || 1);
+    const entry = this.batchParts.get(day) || { parts, got: new Set<number>(), ids: new Set<string>() };
+    entry.parts = parts;
+    entry.got.add(Number(msg.part) || 0);
+    for (const x of sales) entry.ids.add(x.id);
+    this.batchParts.set(day, entry);
+    if (entry.got.size < entry.parts) return;
+    this.batchParts.delete(day);
+    // Sales of this day that only this terminal has (and are not waiting to be sent): keep them
+    // here, but leave them out of the summary so they do not cause a new batch every time
+    const local = (this.salesProvider?.() || []).filter((x) => x && x.ts && dayKey(x.ts) === day);
+    let changed = false;
+    for (const x of local) {
+      if (entry.ids.has(x.id)) {
+        changed = this.localOnlySaleIds.delete(x.id) || changed;
+      } else if (!this.saleOutbox.has(x.id) && !this.localOnlySaleIds.has(x.id)) {
+        this.localOnlySaleIds.add(x.id);
+        changed = true;
+      }
+    }
+    if (changed) this.saveLocalOnly();
+  }
+
+  public onRemoteSalesBatch(cb: EventCallback<{ sales: Sale[] }>): () => void {
+    this.listeners.remoteSalesBatch.add(cb);
+    return () => this.listeners.remoteSalesBatch.delete(cb);
   }
 
   public onRemoteSaleAnnul(cb: EventCallback<{ saleId: string; annul: any; senderName: string }>): () => void {

@@ -237,6 +237,7 @@ export function ReportesScreen() {
   const totals = sentinelResult.healedTotals;
   // Products with stock or sales but no cost: valuation at cost and profit would be wrong
   const noCostRows = allIpvRows.filter((r) => !(r.costoUnitario > 0) && r.precioVenta > 0 && (r.invFinalCant > 0 || r.vendidoCant > 0));
+  const negativeStockItems = sentinelResult.negativeStockItems;
   const capitalAnalysis = sentinelResult.capitalAnalysis;
   const concentrationRiskAlerts = sentinelResult.concentrationRiskAlerts;
 
@@ -1573,7 +1574,7 @@ export function ReportesScreen() {
                           <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono font-medium text-rose-600 dark:text-rose-400">
                             {r.mermasCant > 0 ? `-${formatQuantity(r.mermasCant)}` : "0"}
                           </td>
-                          <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
+                          <td className={`p-2 border border-slate-200 dark:border-slate-800 text-right font-mono font-bold ${r.invFinalCant < 0 ? "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40" : "text-slate-800 dark:text-slate-200"}`}>
                             {formatQuantity(r.invFinalCant)}
                           </td>
                           <td className="p-2 border border-slate-200 dark:border-slate-800 text-right font-mono font-extrabold text-slate-950 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/40">
@@ -1697,7 +1698,7 @@ export function ReportesScreen() {
                       </div>
                       <div className="px-1 py-1.5 rounded-xl bg-white border border-slate-200 min-w-0">
                         <div className="text-[9px] font-extrabold text-slate-400 uppercase leading-tight">FINAL</div>
-                        <div className="font-mono font-bold text-slate-800 truncate">{formatQuantity(r.invFinalCant)}</div>
+                        <div className={`font-mono font-bold truncate ${r.invFinalCant < 0 ? "text-rose-600" : "text-slate-800"}`}>{formatQuantity(r.invFinalCant)}</div>
                       </div>
                     </div>
 
@@ -1715,6 +1716,14 @@ export function ReportesScreen() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {negativeStockItems.length > 0 && (
+            <div id="ipv-negative-stock-warning" className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs font-semibold">
+              ⚠️ {negativeStockItems.length === 1 ? "Producto vendido sin entrada registrada" : `${negativeStockItems.length} productos vendidos sin entrada registrada`}:{" "}
+              <strong>{negativeStockItems.join(", ")}</strong>. Su inventario final sale negativo: se vendió más de lo que consta como
+              disponible. Registra la mercancía que entró (STOCK → «Movimiento» → «Entrada (+)») o corrígela con «Ajuste Físico» para que el informe cuadre.
             </div>
           )}
 
@@ -1803,7 +1812,9 @@ export function ReportesScreen() {
               <div className="border-t border-slate-900 pt-2 font-bold text-slate-900">
                 Arqueo: CUP {formatAccounting(totals.importeVendido)}
               </div>
-              <div className="text-[10px] text-slate-500">Verificado conforme (100% Cuadre)</div>
+              <div className={`text-[10px] ${negativeStockItems.length ? "text-rose-600 font-bold" : "text-slate-500"}`}>
+                {negativeStockItems.length ? "Revisar: inventario final negativo" : "Verificado conforme (100% Cuadre)"}
+              </div>
             </div>
             <div className="p-3 bg-slate-50/50 rounded-2xl border border-slate-100 print:bg-transparent print:border-none">
               <div className="border-t border-slate-900 pt-2 font-bold text-slate-900">
