@@ -1,9 +1,9 @@
 {
-  "version": "1.6.29",
-  "versionCode": 1437,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.29.zip",
+  "version": "1.6.30",
+  "versionCode": 1438,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.30.zip",
   "mandatory": false,
-  "changelog": "Sincronización entre varios equipos con nombres neutros: «Caja principal» y «Terminal secundario (vendedor, camarero, segunda caja…)» en lugar de servidor, camarero o comandero, porque sirve para cualquier negocio: tiendas con varios vendedores, dos puntos de venta o restaurantes. Manual actualizado con ejemplos de uso y capturas nuevas.",
+  "changelog": "Sincronización más fiable: si la conexión directa entre equipos falla, ahora hay tres servidores de respaldo en la nube (HiveMQ, EMQX y Mosquitto) en lugar de uno, y basta con que los dos equipos lleguen a cualquiera de ellos. «Diagnóstico» muestra cuántos están conectados. El contador de terminales ya no suma conexiones antiguas, y al conectarse un terminal el catálogo completo se envía una sola vez (antes se repetía, gastando más datos).",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }
