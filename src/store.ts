@@ -770,7 +770,7 @@ export const actions = {
   },
 
   // Product actions
-  addOrUpdateProduct(p: Product, isNew: boolean) {
+  addOrUpdateProduct(p: Product, isNew: boolean, initialLot?: { expiryDate?: string; lot?: string }) {
     // Ensure product category is registered in categories list
     if (p.category) {
       const catExists = _state.categories.some(
@@ -808,6 +808,8 @@ export const actions = {
         user: currentUserName("Administrador"),
         reason: "Alta inicial de producto",
         notes: "Inventario inicial al registrar el producto en catálogo",
+        ...(p.stock > 0 && initialLot?.expiryDate ? { expiryDate: initialLot.expiryDate } : {}),
+        ...(p.stock > 0 && initialLot?.lot?.trim() ? { lot: initialLot.lot.trim() } : {}),
       };
       _state.movements = [initMovement, ..._state.movements];
       logAudit("producto_creado", `${p.name} · precio ${p.price} · costo ${p.cost} · existencia ${p.stock} ${p.unit}`, currentUserName("Administrador"));
@@ -920,8 +922,14 @@ export const actions = {
     notes?: string;
     user?: string;
     unitCost?: number;
+    /** Entries: batch expiry «YYYY-MM-DD» and lot number. */
+    expiryDate?: string;
+    lot?: string;
+    /** LOSS of an expired batch: id of that batch's entry. */
+    lotRef?: string;
   }) {
     const { productId, type, qty, reason, notes, user = currentUserName("Cajero"), unitCost } = params;
+    const isEntry = type === "ENTRY" || type === "INITIAL";
     const p = _state.products.find((x) => x.id === productId);
     if (!p || qty <= 0) return;
 
@@ -956,6 +964,9 @@ export const actions = {
       user,
       reason,
       notes: notes || reason,
+      ...(isEntry && params.expiryDate ? { expiryDate: params.expiryDate } : {}),
+      ...(isEntry && params.lot?.trim() ? { lot: params.lot.trim() } : {}),
+      ...(type === "LOSS" && params.lotRef ? { lotRef: params.lotRef } : {}),
     };
 
     const prevProducts = _state.products;

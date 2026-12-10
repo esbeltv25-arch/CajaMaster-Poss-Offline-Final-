@@ -58,11 +58,12 @@ export function BarcodeScannerModal({
   }, []);
 
   const accept = useCallback(
-    (raw: string) => {
+    (raw: string, fromCamera = true) => {
       const code = normalizeBarcode(raw);
       if (!code) return;
       // Remembered so the camera does not add the same product again while it is still in view
-      lastAcceptedRef.current = { code, ts: performance.now(), misses: 0 };
+      // (a code typed by hand does not change what the camera is looking at)
+      if (fromCamera) lastAcceptedRef.current = { code, ts: performance.now(), misses: 0 };
       scanFeedback();
       const msg = onCodeRef.current(code);
       if (!continuousRef.current) {
@@ -193,8 +194,7 @@ export function BarcodeScannerModal({
     const c = normalizeBarcode(manual);
     if (!c) return;
     setManual("");
-    lastAcceptedRef.current = null;
-    accept(c);
+    accept(c, false);
   };
 
   const close = () => {

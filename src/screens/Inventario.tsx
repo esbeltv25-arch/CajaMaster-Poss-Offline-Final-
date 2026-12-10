@@ -29,6 +29,8 @@ import { StockMovementModal } from "../components/StockMovementModal";
 import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
 import { useBarcodeGun } from "../hooks/useBarcodeGun";
 import { findProductByBarcode, scanFeedback } from "../services/barcodeScan";
+import { ExpiryModal } from "../components/ExpiryModal";
+import { expiringLots, getExpiryAlertDays } from "../utils/expiry";
 import { LowStockHighlightSection } from "../components/LowStockHighlightSection";
 import { LowStockAlertModal } from "../components/LowStockAlertModal";
 import type { Product, AppState } from "../types";
@@ -74,6 +76,13 @@ export function InventarioScreen({
   const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
   const [isLowStockAlertModalOpen, setIsLowStockAlertModalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [expiryOpen, setExpiryOpen] = useState(false);
+  const [expiryDays, setExpiryDays] = useState(getExpiryAlertDays);
+  const expiryAlerts = useMemo(
+    () => expiringLots(state.products, state.movements, expiryDays),
+    [state.products, state.movements, expiryDays]
+  );
+  const expiredCount = expiryAlerts.filter((l) => l.daysLeft < 0).length;
 
   /** Scanned code: known product → its stock movement (Entrada); unknown → new product with that code. */
   const handleScannedCode = (code: string) => {
@@ -92,7 +101,7 @@ export function InventarioScreen({
       scanFeedback();
       handleScannedCode(code);
     },
-    !scannerOpen && !isMovementModalOpen && !isCatManagerOpen
+    !scannerOpen && !isMovementModalOpen && !isCatManagerOpen && !expiryOpen
   );
 
   const handleExportPdf = async (preferShare = false) => {
@@ -330,6 +339,25 @@ export function InventarioScreen({
           </button>
         </div>
       </div>
+
+      {expiryAlerts.length > 0 && (
+        <button
+          id="expiry-banner"
+          onClick={() => setExpiryOpen(true)}
+          className={`mx-3 md:mx-5 mb-2 p-2.5 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 shadow-sm cursor-pointer border ${
+            expiredCount > 0 ? "bg-rose-50 border-rose-300 text-rose-800" : "bg-amber-50 border-amber-300 text-amber-900"
+          }`}
+        >
+          <span>
+            ⏰{" "}
+            {expiredCount > 0 && `${expiredCount} lote${expiredCount === 1 ? "" : "s"} vencido${expiredCount === 1 ? "" : "s"}`}
+            {expiredCount > 0 && expiryAlerts.length > expiredCount && " · "}
+            {expiryAlerts.length > expiredCount &&
+              `${expiryAlerts.length - expiredCount} por vencer en ${expiryDays} días`}
+          </span>
+          <span className="underline shrink-0">Ver</span>
+        </button>
+      )}
 
       {pdfToast && (
         <div className="mx-3 md:mx-5 mb-2 p-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-between shadow-md animate-pop">
@@ -591,6 +619,19 @@ export function InventarioScreen({
         onClose={() => setScannerOpen(false)}
         onCode={handleScannedCode}
         title="Escanear para registrar entrada"
+      />
+
+      <ExpiryModal
+        isOpen={expiryOpen}
+        onClose={() => setExpiryOpen(false)}
+        products={state.products}
+        movements={state.movements}
+        days={expiryDays}
+        onDaysChange={setExpiryDays}
+        onWrittenOff={(msg) => {
+          setPdfToast(msg);
+          setTimeout(() => setPdfToast(null), 3000);
+        }}
       />
 
       {/* Quick Movement Modal */}

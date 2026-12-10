@@ -117,6 +117,12 @@ export type Movement = {
   user?: string; // e.g. "Cajero", "Administrador", "Sistema POS", "Cierre Z"
   saleId?: string;
   ticketNumber?: number;
+  /** Entries (ENTRY / INITIAL): expiry date of this batch, «YYYY-MM-DD». */
+  expiryDate?: string;
+  /** Entries: supplier lot / batch number. */
+  lot?: string;
+  /** LOSS written off as expired: id of the entry (batch) it closes. */
+  lotRef?: string;
 };
 
 export type PhysicalCountItem = {

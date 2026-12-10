@@ -92,6 +92,9 @@ export function EditProductScreen({
   const [unit, setUnit] = useState(initial?.unit ?? "u");
   const [barcode, setBarcode] = useState(initial?.barcode ?? "");
   const [scanOpen, setScanOpen] = useState(false);
+  // New product: optional expiry date and lot of the initial stock
+  const [initialExpiry, setInitialExpiry] = useState("");
+  const [initialLot, setInitialLot] = useState("");
   const duplicateOwner = barcode.trim() ? barcodeOwner(store.products || [], barcode, initial?.id) : undefined;
   const [active, setActive] = useState(initial?.active ?? true);
   const [emoji, setEmoji] = useState(initial?.emoji ?? "📦");
@@ -215,7 +218,7 @@ export function EditProductScreen({
       lowStockAlert: Math.max(0, Math.floor(lowAlert)),
       createdAt: initial?.createdAt ?? Date.now(),
     };
-    actions.addOrUpdateProduct(p, isNew);
+    actions.addOrUpdateProduct(p, isNew, isNew ? { expiryDate: initialExpiry || undefined, lot: initialLot } : undefined);
     onClose();
   }
 
@@ -459,6 +462,31 @@ export function EditProductScreen({
               <IconPlus size={16} />
             </button>
           </div>
+          {isNew && stock > 0 && (
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <label className="text-[11px] font-bold text-slate-500">
+                Caduca el (opcional)
+                <input
+                  id="input-initial-expiry"
+                  type="date"
+                  value={initialExpiry}
+                  onChange={(e) => setInitialExpiry(e.target.value)}
+                  className="mt-1 w-full neu-inset rounded-xl px-3 h-10 bg-transparent outline-none text-xs font-bold text-[var(--color-ink)]"
+                />
+              </label>
+              <label className="text-[11px] font-bold text-slate-500">
+                Lote (opcional)
+                <input
+                  id="input-initial-lot"
+                  value={initialLot}
+                  onChange={(e) => setInitialLot(e.target.value)}
+                  placeholder="Ej. L2304"
+                  maxLength={40}
+                  className="mt-1 w-full neu-inset rounded-xl px-3 h-10 bg-transparent outline-none text-xs font-bold text-[var(--color-ink)]"
+                />
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Cost & Price in CUP */}

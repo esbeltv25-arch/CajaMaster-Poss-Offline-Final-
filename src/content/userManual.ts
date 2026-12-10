@@ -307,7 +307,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Escribe el nombre (obligatorio). Con la Inteligencia Artificial configurada en Ajustes, «Sugerir con IA» propone categoría y datos.",
           "Elige la categoría.",
           "Escribe el precio de venta y el costo: la app calcula el margen y la ganancia por unidad.",
-          "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5).",
+          "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5). Si el producto caduca (yogur, carne, medicinas…), aparecen «Caduca el» y «Lote» para esas primeras unidades; son opcionales.",
           "Opcional: código de barras / SKU. Toca «📷 Escanear» para leerlo con la cámara (o dispara la pistola lectora con el cursor en esa casilla); si el producto no trae código, «Generar Código» crea uno interno. También puedes elegir un color de identificación.",
           "Toca «REGISTRAR PRODUCTO EN CATÁLOGO».",
         ],
@@ -339,13 +339,48 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: ["Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK."],
       },
       {
+        title: "Fecha de caducidad y lote de cada entrada",
+        isNew: true,
+        intro:
+          "Para productos que vencen, anota la fecha de caducidad (y si quieres el número de lote) cada vez que entra mercancía. La app te avisará antes de que venzan. Es opcional: los productos sin fecha funcionan igual que siempre.",
+        steps: [
+          "En «STOCK», toca «Movimiento» en el producto (o escanéalo) y deja el tipo «Entrada (+)».",
+          "Escribe la cantidad y el costo como siempre.",
+          "En «Caduca el», elige la fecha impresa en el envase. En «Lote», escribe el número de lote del proveedor si lo trae (por ejemplo L2304).",
+          "Toca «Confirmar Movimiento». Cada entrada es un lote distinto con su propia fecha.",
+          "En «Historial / Kardex», toca el movimiento: en su detalle verás «Lote L2304 · caduca el 15/01/2027» (en pantallas anchas también aparece debajo del motivo).",
+        ],
+        bullets: [
+          "¿Cuánto queda de cada lote? La app lo calcula sola: supone que se venden primero las unidades que entraron antes (lo normal en la estantería). Por eso no tienes que elegir el lote al vender.",
+          "Si colocas lo nuevo delante y lo viejo se queda atrás, la estimación puede no coincidir: cuenta lo que hay y corrige con «Ajuste Físico».",
+        ],
+        tips: [
+          "Con varios dispositivos, registra las entradas en la caja principal: las fechas de caducidad se guardan en el equipo donde se registra la entrada y viajan en sus copias de seguridad.",
+        ],
+      },
+      {
+        title: "Productos por vencer: aviso y baja como merma",
+        isNew: true,
+        steps: [
+          "Cuando un lote está vencido o vence pronto, en «STOCK» aparece arriba un aviso: «⏰ 1 lote vencido · 2 por vencer en 7 días». Tócalo.",
+          "Se abre «Productos por vencer»: cada fila muestra el producto, el lote, la fecha, cuántos días faltan (o hace cuántos venció) y cuántas unidades quedan.",
+          "Arriba eliges con cuántos días de antelación avisar: 3, 7, 15 o 30 días. La app lo recuerda.",
+          "Si el producto ya venció o lo vas a retirar, toca «Dar de baja» y confirma: se registra una merma con el motivo «Caducado (lote L2304), vence 15/01/2027».",
+          "Ese lote desaparece del aviso. La merma sale en el Kardex, en el cierre de caja y en el IPV.",
+        ],
+        tips: [
+          "Revisa el aviso una vez al día, al abrir: lo que vence en 2–3 días puedes venderlo con descuento antes de tener que tirarlo.",
+          "Si algo de un lote ya no está (se vendió o se rompió), corrige el stock con «Ajuste Físico»; el aviso se recalcula solo.",
+        ],
+      },
+      {
         title: "Recibir mercancía escaneando",
         isNew: true,
         intro: "Cuando llega un pedido del proveedor, escanea cada producto para registrar la entrada sin buscarlo en la lista.",
         steps: [
           "Abre la pestaña «STOCK» y toca «📷 Escanear» (junto al buscador), o dispara la pistola lectora al código.",
           "Si el producto ya existe, se abre «Registrar Movimiento de Stock» con ese producto y el tipo «Entrada (+)» ya elegidos.",
-          "Escribe la cantidad recibida y el costo unitario, y toca «Confirmar Movimiento».",
+          "Escribe la cantidad recibida, el costo unitario y, si vence, la fecha de caducidad y el lote. Toca «Confirmar Movimiento».",
           "Si el código no está registrado, se abre la ficha de «Nuevo producto» con el código ya puesto: completa nombre, precio, costo y stock, y guarda.",
           "Repite con el siguiente producto del pedido.",
         ],
