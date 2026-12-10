@@ -214,7 +214,7 @@ export function SyncSettingsModal({
                   </span>
                 </div>
                 <p className="text-xs text-white/70">
-                  Red Local Wi-Fi & Nube para Restaurantes, Comanderos y Cajas
+                  Red Local Wi-Fi & Nube para varias cajas y vendedores
                 </p>
               </div>
             </div>
@@ -307,7 +307,7 @@ export function SyncSettingsModal({
                     Sincronización en Tiempo Real
                   </h4>
                   <p className="text-xs text-slate-500">
-                    Permite que comandas, mesas, stock y ventas se compartan al instante.
+                    Permite que ventas, pedidos, cuentas y stock se compartan al instante entre los equipos.
                   </p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -338,7 +338,7 @@ export function SyncSettingsModal({
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
                         <IconServer size={16} className="text-emerald-700" />
-                        Terminal Principal (Host / Caja Central)
+                        Caja principal (Caja Central)
                       </span>
                       {isServer && (
                         <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">
@@ -347,7 +347,7 @@ export function SyncSettingsModal({
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight mt-1">
-                      Es el servidor central. Guarda la base de datos maestra y emite datos a los comandadores.
+                      Es el equipo central: guarda los datos maestros (catálogo, precios, stock) y recibe las ventas de los demás.
                     </p>
                   </button>
 
@@ -362,7 +362,7 @@ export function SyncSettingsModal({
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
                         <IconSmartphone size={16} className="text-blue-700" />
-                        Terminal Secundario (Camarero / Comandero)
+                        Terminal Secundario (vendedor, camarero, segunda caja…)
                       </span>
                       {!isServer && (
                         <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">
@@ -371,7 +371,7 @@ export function SyncSettingsModal({
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight mt-1">
-                      Toma pedidos desde mesas o mostrador secundario y los envía de inmediato a la caja central.
+                      Vende o toma pedidos desde otro teléfono (otro vendedor, un camarero, una segunda caja) y lo envía al instante a la caja principal.
                     </p>
                   </button>
                 </div>
@@ -462,7 +462,7 @@ export function SyncSettingsModal({
                     type="text"
                     value={config.deviceName}
                     onChange={(e) => handleUpdateConfig({ deviceName: e.target.value })}
-                    placeholder="Ej. Caja Central, Comandero 1"
+                    placeholder="Ej. Caja Central, Vendedor 1, Mesa Terraza"
                     className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
@@ -532,7 +532,7 @@ export function SyncSettingsModal({
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5 font-black text-sm">
                     <IconScan size={18} className="text-amber-300" />
-                    <span>¿Estás en un teléfono de camarero o terminal cliente?</span>
+                    <span>¿Estás en un terminal secundario (vendedor, camarero…)?</span>
                   </div>
                   <p className="text-xs text-emerald-100 font-medium">
                     Activa la cámara dentro de esta app para leer el código QR de la Caja Central o ingresa el PIN abajo.
@@ -551,7 +551,7 @@ export function SyncSettingsModal({
                 <div className="max-w-sm mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-2" id="weak-room-key-warning">
                   <p className="leading-snug">
                     <b>⚠️ Clave de sala corta.</b> Es fácil de adivinar. Genera una clave segura (CM-XXXX-XXXX) y vuelve a vincular los
-                    teléfonos de los camareros con el nuevo QR.
+                    terminales secundarios con el nuevo QR.
                   </p>
                   <button
                     type="button"
@@ -722,7 +722,7 @@ export function SyncSettingsModal({
                     No hay otros dispositivos vinculados aún
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
-                    Ve a la pestaña "Vincular / Código QR" para emparejar un teléfono de camarero o comandero.
+                    Ve a la pestaña "Vincular / Código QR" para emparejar un terminal secundario.
                   </p>
                 </div>
               ) : (
@@ -755,7 +755,7 @@ export function SyncSettingsModal({
                             <span>
                               Rol:{" "}
                               <strong className="capitalize text-slate-700">
-                                {dev.role === "primary" ? "Servidor / Host" : "Camarero / Cliente"}
+                                {dev.role === "primary" ? "Caja principal" : "Terminal secundario"}
                               </strong>
                             </span>
                             <span>•</span>
@@ -880,7 +880,7 @@ export function SyncSettingsModal({
                       Sincronización Total Forzada (Broadcast Snapshot)
                     </h5>
                     <p className="text-[11px] text-emerald-800 leading-relaxed mt-0.5">
-                      Transmite de forma inmediata todo el inventario de productos, categorías, cuentas abiertas y configuraciones a todos los camareros conectados.
+                      Transmite de forma inmediata todo el inventario de productos, categorías, cuentas abiertas y configuraciones a todos los terminales conectados.
                     </p>
                   </div>
                 </div>
@@ -903,7 +903,7 @@ export function SyncSettingsModal({
           <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
             <span className="font-mono font-bold text-slate-700">Sala: {config.roomKey}</span>
             <span>•</span>
-            <span>{config.role === "primary" ? "Modo Servidor" : "Modo Cliente"}</span>
+            <span>{config.role === "primary" ? "Caja principal" : "Terminal secundario"}</span>
           </div>
           <button
             onClick={onClose}

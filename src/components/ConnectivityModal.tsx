@@ -203,7 +203,7 @@ export function ConnectivityModal({
                 </div>
                 <div className="text-[10px] text-emerald-700 font-medium">
                   {syncService.getConfig().enabled
-                    ? `${syncService.getConfig().role === "primary" ? "Servidor" : "Camarero"} • ${
+                    ? `${syncService.getConfig().role === "primary" ? "Caja principal" : "Terminal"} • ${
                         syncService.getStatus() === "connected" ? "Conectado" : "Reconectando"
                       }`
                     : "Desactivada (Clic para configurar)"}

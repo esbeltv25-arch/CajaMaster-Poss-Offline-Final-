@@ -738,7 +738,7 @@ export async function generateUserManualPdf(businessName = "CajaMaster POS", pre
   y += 4;
 
   renderStep("1", "Impresoras Térmicas de Tickets (ESC/POS)", "Conecte impresoras térmicas de 58mm u 80mm mediante Bluetooth inalámbrico, cable USB OTG o por IP en red local Wi-Fi. Puede emitir un ticket de prueba para calibrar cortes y márgenes.");
-  renderStep("2", "Red Local Multi-Dispositivo (Wi-Fi)", "Permite conectar los teléfonos de los camareros a la caja principal mediante la red Wi-Fi del negocio sin requerir conexión a Internet ni pagar servidores externos.");
+  renderStep("2", "Red Local Multi-Dispositivo (Wi-Fi)", "Permite conectar otros teléfonos (vendedores, camareros, segundas cajas) a la caja principal mediante la red Wi-Fi del negocio sin requerir conexión a Internet ni pagar servidores externos.");
   renderStep("3", "Selección de Tema Visual y Modo Oscuro", "Personalice la apariencia visual eligiendo entre 'Modo Oscuro OLED' (para ahorrar batería y operar de noche) o 'Modo Claro de Alto Contraste' (para atención bajo luz solar).");
   renderStep("4", "Tasas de Cambio de Divisas (USD, EUR, MLC)", "Actualice diariamente los valores de conversión respecto al Peso Cubano (CUP). Todas las operaciones de caja y redondeos se ajustarán automáticamente.");
   renderStep("5", "Copias de Seguridad en Archivo JSON", "Presione 'Exportar Base de Datos (JSON)' para descargar una copia integra de sus productos, ventas, histórico y arqueos. Guárdela en una memoria USB o tarjeta SD.");
