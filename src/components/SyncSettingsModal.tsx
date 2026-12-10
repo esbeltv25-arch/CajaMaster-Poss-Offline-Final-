@@ -817,6 +817,15 @@ export function SyncSettingsModal({
                   </span>
                 </div>
 
+                {config.connectionMode === "cloud" && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-500">Relé CajaMaster (puerto 443):</span>
+                    <span id="sync-relay-status" className={`font-bold ${stats.relayConnected ? "text-emerald-700" : "text-slate-500"}`}>
+                      {stats.relayConnected ? "🟢 Conectado" : "⚪ Sin conexión / reintentando"}
+                    </span>
+                  </div>
+                )}
+
                 {config.connectionMode === "local" && (
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-500">WebSocket Local:</span>

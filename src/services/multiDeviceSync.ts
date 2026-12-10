@@ -43,6 +43,8 @@ export interface SyncStats {
   mqttConnected?: boolean;
   /** Public brokers currently connected (out of MQTT_BROKERS.length). */
   mqttBrokersConnected?: number;
+  /** CajaMaster's own relay (port 443) is connected. */
+  relayConnected?: boolean;
   wsConnected?: boolean;
   /** Sales of this terminal not yet confirmed by the Caja Central */
   pendingSales?: number;
@@ -83,6 +85,10 @@ export class MultiDeviceSyncService {
   private hostConnection: DataConnection | null = null;
   /** One client per public broker: all devices join all of them, so any broker they share carries the messages. */
   private mqttClients: Array<{ url: string; client: MqttClient }> = [];
+  // CajaMaster's own relay (wss on port 443), for networks that block MQTT and WebRTC
+  private relayWs: WebSocket | null = null;
+  private relayRetryTimer: any = null;
+  private relayFailures = 0;
   /** P2P connection id -> device id (from its «join»), to drop stale connections of the same device. */
   private peerDeviceIds = new Map<string, string>();
   
@@ -248,6 +254,7 @@ export class MultiDeviceSyncService {
       p2pPeersCount: this.countOpenPeers(),
       mqttConnected: this.mqttClients.some((m) => m.client.connected),
       mqttBrokersConnected: this.mqttClients.filter((m) => m.client.connected).length,
+      relayConnected: this.relayOpen(),
     };
   }
 
@@ -369,6 +376,7 @@ export class MultiDeviceSyncService {
       } catch (e) {}
     }
     this.mqttClients = [];
+    this.closeRelay();
     this.peerDeviceIds.clear();
     this.stats.mqttConnected = false;
     this.stats.mqttBrokersConnected = 0;
@@ -412,6 +420,7 @@ export class MultiDeviceSyncService {
       // Run WebRTC (PeerJS) AND Public MQTT over WSS in parallel
       this.connectCloudWebRtc();
       this.connectCloudMqtt();
+      this.connectRelay(this.sessionGen);
     } else {
       // LOCAL WI-FI MODE:
       // Connect to local Node/Vite server WebSocket
@@ -703,9 +712,107 @@ export class MultiDeviceSyncService {
     }
   }
 
+  // ----------------------------------------------------
+  // CajaMaster relay: wss://api.cajamasterpos.com/sync (port 443)
+  // ----------------------------------------------------
+  /** Same messages as MQTT (already sealed with the room key); the server copies them to the
+   *  other devices of the room. Gets through firewalls that only allow normal web traffic. */
+  static readonly RELAY_URL = "wss://api.cajamasterpos.com/sync";
+
+  private relayOpen(): boolean {
+    return Boolean(this.relayWs && this.relayWs.readyState === WebSocket.OPEN);
+  }
+
+  private closeRelay() {
+    if (this.relayRetryTimer) clearTimeout(this.relayRetryTimer);
+    this.relayRetryTimer = null;
+    const old = this.relayWs;
+    this.relayWs = null;
+    if (old) {
+      old.onopen = old.onmessage = old.onerror = old.onclose = null;
+      try {
+        old.close();
+      } catch {}
+    }
+  }
+
+  private connectRelay(gen: number) {
+    if (typeof window === "undefined" || typeof WebSocket === "undefined" || !this.roomTag) return;
+    if (gen !== this.sessionGen || !this.config.enabled || this.config.connectionMode !== "cloud") return;
+    this.closeRelay();
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(`${MultiDeviceSyncService.RELAY_URL}?room=${this.roomTag}`);
+    } catch (e) {
+      console.warn("[SYNC-RELAY] No se pudo abrir el relé:", e);
+      return;
+    }
+    this.relayWs = ws;
+    ws.onopen = () => {
+      if (this.relayWs !== ws) return;
+      this.relayFailures = 0;
+      console.log("[SYNC-RELAY] Conectado al relé de CajaMaster");
+      this.stats.connectedAt = this.stats.connectedAt || Date.now();
+      this.setStatus("connected");
+      try {
+        ws.send(
+          JSON.stringify({
+            type: "join",
+            roomKey: this.roomTag,
+            deviceId: getDeviceId(),
+            deviceName: this.config.deviceName,
+            role: this.config.role,
+            mode: this.config.connectionMode,
+            timestamp: Date.now(),
+          })
+        );
+        this.stats.packetsSent++;
+      } catch {}
+      if (this.config.role === "secondary") {
+        setTimeout(() => {
+          this.requestFullState();
+          this.resendPendingSales(true);
+        }, 400);
+      }
+    };
+    ws.onmessage = (ev) => {
+      if (this.relayWs !== ws || typeof ev.data !== "string" || ev.data === "pong") return;
+      try {
+        const msg = JSON.parse(ev.data);
+        this.stats.packetsReceived++;
+        this.stats.lastSyncTimestamp = Date.now();
+        this.handleInboundSyncMessage(msg);
+      } catch (e) {
+        console.error("[SYNC-RELAY] Mensaje no válido:", e);
+      }
+    };
+    ws.onerror = () => {
+      /* onclose follows */
+    };
+    ws.onclose = () => {
+      if (this.relayWs !== ws) return;
+      this.closeRelay();
+      // 3 s, 6 s, 12 s… up to 60 s while the network or the server is unreachable
+      const delay = Math.min(60000, 3000 * 2 ** Math.min(this.relayFailures, 5));
+      this.relayFailures++;
+      this.relayRetryTimer = setTimeout(() => this.connectRelay(gen), delay);
+    };
+  }
+
   private sendMqttRaw(payload: any) {
+    const relayUp = this.relayOpen();
+    if (relayUp) {
+      try {
+        this.relayWs!.send(JSON.stringify(payload));
+      } catch (e) {
+        console.warn("[SYNC-RELAY] Error al enviar:", e);
+      }
+    }
     const connected = this.mqttClients.filter((m) => m.client.connected);
-    if (!connected.length) return;
+    if (!connected.length) {
+      if (relayUp) this.stats.packetsSent++;
+      return;
+    }
     const topic = `cajamaster/sync/${this.roomTag}`;
     const body = JSON.stringify(payload);
     for (const { url, client } of connected) {
@@ -929,6 +1036,7 @@ export class MultiDeviceSyncService {
   private hasTransport(): boolean {
     return Boolean(
       this.mqttClients.some((m) => m.client.connected) ||
+        this.relayOpen() ||
         (this.ws && this.ws.readyState === WebSocket.OPEN) ||
         (this.hostConnection && this.hostConnection.open) ||
         this.peerConnections.size > 0

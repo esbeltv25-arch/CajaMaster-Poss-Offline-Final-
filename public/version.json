@@ -1,9 +1,9 @@
 {
-  "version": "1.6.30",
-  "versionCode": 1438,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.30.zip",
+  "version": "1.6.31",
+  "versionCode": 1439,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.31.zip",
   "mandatory": false,
-  "changelog": "Sincronización más fiable: si la conexión directa entre equipos falla, ahora hay tres servidores de respaldo en la nube (HiveMQ, EMQX y Mosquitto) en lugar de uno, y basta con que los dos equipos lleguen a cualquiera de ellos. «Diagnóstico» muestra cuántos están conectados. El contador de terminales ya no suma conexiones antiguas, y al conectarse un terminal el catálogo completo se envía una sola vez (antes se repetía, gastando más datos).",
+  "changelog": "Sincronización en redes con cortafuegos (oficinas, hoteles): nuevo relé propio de CajaMaster por el puerto 443, el de cualquier página web. Si la red bloquea la conexión directa y los servidores MQTT, los equipos se siguen sincronizando a través de api.cajamasterpos.com. Los mensajes siguen cifrados con la clave de la sala: el servidor no puede leerlos. «Diagnóstico» muestra el estado del relé.",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

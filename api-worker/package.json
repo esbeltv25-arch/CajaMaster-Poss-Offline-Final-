@@ -5,7 +5,7 @@
   "description": "CajaMaster API on Cloudflare: elTOQUE rates, CajaMaster IA and owner relay",
   "scripts": {
     "deploy": "wrangler deploy",
-    "test": "npx -y tsx test/api.test.ts && npx -y tsx test/services.test.ts"
+    "test": "npx -y tsx test/api.test.ts && npx -y tsx test/services.test.ts && npx -y tsx test/sync.test.ts"
   },
   "devDependencies": {
     "aedes": "0.51.3"

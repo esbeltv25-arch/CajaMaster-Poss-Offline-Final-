@@ -776,6 +776,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "Conexión directa entre dispositivos (WebRTC / PeerJS): un servidor público solo sirve para que se «presenten»; después los datos van directamente de un dispositivo a otro.",
           "Servidores de mensajes en la nube (MQTT): si la conexión directa falla, los mensajes pasan por tres servidores públicos a la vez (HiveMQ, EMQX y Mosquitto). Basta con que los dos equipos lleguen a uno de ellos; en «Diagnóstico» verás cuántos están conectados (por ejemplo «2 de 3 conectados»).",
+          "Relé de CajaMaster (puerto 443): algunas redes (oficinas, hoteles, wifi públicas) bloquean la conexión directa y los servidores MQTT. Por eso hay un cuarto camino, el servidor de CajaMaster, que usa el mismo puerto que cualquier página web y casi nunca está bloqueado. Los mensajes van cifrados con la clave de la sala, así que el servidor no puede leerlos. En «Diagnóstico» verás «Relé CajaMaster: 🟢 Conectado».",
           "Las dos vías funcionan a la vez. Cada mensaje lleva un identificador único, así que aunque llegue por las dos se aplica una sola vez.",
           "Cada venta de un secundario espera la confirmación de la caja principal. Si se pierde por el camino (el teléfono se bloqueó, cambió de red o se quedó sin internet), se reenvía sola en cuanto vuelven a estar conectados. En «Diagnóstico» el secundario muestra «Ventas sin confirmar por la caja».",
           "Requisito: internet en todos los dispositivos.",
