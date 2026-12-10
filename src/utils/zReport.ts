@@ -14,11 +14,21 @@ export function zExpectedCash(c: DailyClosing): number {
   return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0) - (c.cashRefunds || 0));
 }
 
-/** «Turno: desde las 09:55 hasta las 16:04» (or «desde el inicio del día»), so each Z says what it covers. */
+/**
+ * «Turno: desde las 09:55 hasta las 16:04» (or «desde el inicio del día»), so each Z says what it covers.
+ * A shift that spans two days shows the dates: «Turno: desde el 09/12 18:00 hasta el 10/12 02:05».
+ */
 export function zShiftText(c: Pick<DailyClosing, "periodStart" | "closedAt">): string {
   if (!c.periodStart) return "";
   const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const dm = (ts: number) => {
+    const d = new Date(ts);
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  };
   const start = new Date(c.periodStart);
+  if (start.toDateString() !== new Date(c.closedAt).toDateString()) {
+    return `Turno: desde el ${dm(c.periodStart)} ${hm(c.periodStart)} hasta el ${dm(c.closedAt)} ${hm(c.closedAt)}`;
+  }
   const fromMidnight = start.getHours() === 0 && start.getMinutes() === 0 && start.getSeconds() === 0;
   return `Turno: ${fromMidnight ? "desde el inicio del día (00:00)" : `desde las ${hm(c.periodStart)}`} hasta las ${hm(c.closedAt)}`;
 }

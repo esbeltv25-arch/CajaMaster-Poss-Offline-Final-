@@ -1006,7 +1006,20 @@ export function buildZReportText(
   lines.push(padLine("HORA CIERRE:", new Date(closing.closedAt).toLocaleTimeString("es-ES"), cols));
   if (closing.periodStart) {
     const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-    lines.push(padLine("TURNO:", `${hm(closing.periodStart)} - ${hm(closing.closedAt)}`, cols));
+    const twoDays = new Date(closing.periodStart).toDateString() !== new Date(closing.closedAt).toDateString();
+    const dm = (ts: number) => {
+      const d = new Date(ts);
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    };
+    lines.push(
+      padLine(
+        "TURNO:",
+        twoDays
+          ? `${dm(closing.periodStart)} ${hm(closing.periodStart)} - ${dm(closing.closedAt)} ${hm(closing.closedAt)}`
+          : `${hm(closing.periodStart)} - ${hm(closing.closedAt)}`,
+        cols
+      )
+    );
   }
   for (const l of fiscalIdLines(biz)) lines.push(padLine(`${l.label.toUpperCase()}:`, l.value, cols));
   if (closing.cashier || biz.owner) {

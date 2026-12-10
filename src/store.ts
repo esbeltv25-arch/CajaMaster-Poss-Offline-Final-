@@ -1406,7 +1406,7 @@ export const actions = {
     if (!sale || sale.paymentStatus === "CANCELADO" || !reason.trim()) return false;
     const user = currentUserName("Administrador");
     // Money back from the drawer only makes sense for a cash sale already counted in an earlier closing
-    const refund = refundCash && saleFromEarlierShift(sale, _state.closings) ? roundCurrency(saleCashPart(sale)) : 0;
+    const refund = refundCash && saleFromEarlierShift(sale, _state.closings, Date.now(), _state.sales) ? roundCurrency(saleCashPart(sale)) : 0;
     const annul = {
       annulledAt: Date.now(),
       annulledBy: user,
