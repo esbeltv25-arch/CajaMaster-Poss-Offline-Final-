@@ -15,7 +15,7 @@ import {
   IconScan,
   IconCamera,
 } from "./Icons";
-import { syncService } from "../services/multiDeviceSync";
+import { syncService, MultiDeviceSyncService } from "../services/multiDeviceSync";
 import { generateRoomKey, isWeakRoomKey } from "../services/syncCrypto";
 import type { SyncConfig, ConnectedDevice, DeviceRole, SyncConnectionMode } from "../types";
 import { useStore } from "../store";
@@ -809,9 +809,11 @@ export function SyncSettingsModal({
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-500">Broker Nube MQTT (WSS):</span>
-                  <span className={`font-bold ${stats.mqttConnected ? "text-emerald-700" : "text-slate-500"}`}>
-                    {stats.mqttConnected ? "🟢 Conectado (HiveMQ WSS:8884)" : "⚪ Inactivo / Reconectando"}
+                  <span className="font-medium text-slate-500">Servidores nube MQTT (respaldo):</span>
+                  <span id="sync-mqtt-status" className={`font-bold ${stats.mqttConnected ? "text-emerald-700" : "text-slate-500"}`}>
+                    {stats.mqttConnected
+                      ? `🟢 ${stats.mqttBrokersConnected || 1} de ${MultiDeviceSyncService.MQTT_BROKERS.length} conectados`
+                      : "⚪ Ninguno / reconectando"}
                   </span>
                 </div>
 

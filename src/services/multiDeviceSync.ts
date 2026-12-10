@@ -41,6 +41,8 @@ export interface SyncStats {
   reconnectAttempts: number;
   p2pPeersCount?: number;
   mqttConnected?: boolean;
+  /** Public brokers currently connected (out of MQTT_BROKERS.length). */
+  mqttBrokersConnected?: number;
   wsConnected?: boolean;
   /** Sales of this terminal not yet confirmed by the Caja Central */
   pendingSales?: number;
@@ -68,7 +70,7 @@ function isLanHost(host: string): boolean {
   return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h.endsWith(".local");
 }
 
-class MultiDeviceSyncService {
+export class MultiDeviceSyncService {
   private config: SyncConfig;
   private status: SyncConnectionStatus = "disconnected";
   private devices: ConnectedDevice[] = [];
@@ -79,7 +81,10 @@ class MultiDeviceSyncService {
   private peer: Peer | null = null;
   private peerConnections: Map<string, DataConnection> = new Map();
   private hostConnection: DataConnection | null = null;
-  private mqttClient: MqttClient | null = null;
+  /** One client per public broker: all devices join all of them, so any broker they share carries the messages. */
+  private mqttClients: Array<{ url: string; client: MqttClient }> = [];
+  /** P2P connection id -> device id (from its «join»), to drop stale connections of the same device. */
+  private peerDeviceIds = new Map<string, string>();
   
   // Timers
   private reconnectTimer: any = null;
@@ -240,7 +245,9 @@ class MultiDeviceSyncService {
     this.stats.pendingSales = this.saleOutbox?.size || 0;
     return {
       ...this.stats,
-      p2pPeersCount: this.peerConnections.size + (this.hostConnection ? 1 : 0),
+      p2pPeersCount: this.countOpenPeers(),
+      mqttConnected: this.mqttClients.some((m) => m.client.connected),
+      mqttBrokersConnected: this.mqttClients.filter((m) => m.client.connected).length,
     };
   }
 
@@ -356,13 +363,15 @@ class MultiDeviceSyncService {
     this.stats.p2pPeersCount = 0;
 
     // 3. Close Cloud MQTT Client
-    if (this.mqttClient) {
+    for (const { client } of this.mqttClients) {
       try {
-        this.mqttClient.end(true);
+        client.end(true);
       } catch (e) {}
-      this.mqttClient = null;
     }
+    this.mqttClients = [];
+    this.peerDeviceIds.clear();
     this.stats.mqttConnected = false;
+    this.stats.mqttBrokersConnected = 0;
 
     this.setStatus("disconnected");
     this.devices = [];
@@ -552,6 +561,20 @@ class MultiDeviceSyncService {
     });
 
     conn.on("data", (data: any) => {
+      // A device that reconnects opens a new channel: close its old ones so they are not counted twice
+      if (data && data.type === "join" && typeof data.deviceId === "string") {
+        this.peerDeviceIds.set(conn.peer, data.deviceId);
+        for (const [peerId, devId] of this.peerDeviceIds) {
+          if (peerId !== conn.peer && devId === data.deviceId) {
+            this.peerDeviceIds.delete(peerId);
+            const old = this.peerConnections.get(peerId);
+            this.peerConnections.delete(peerId);
+            try {
+              old?.close();
+            } catch {}
+          }
+        }
+      }
       this.stats.packetsReceived++;
       this.stats.lastSyncTimestamp = Date.now();
       this.handleInboundSyncMessage(data);
@@ -559,7 +582,8 @@ class MultiDeviceSyncService {
 
     conn.on("close", () => {
       console.log("[SYNC-PEER] Conexión P2P cerrada con:", conn.peer);
-      this.peerConnections.delete(conn.peer);
+      if (this.peerConnections.get(conn.peer) === conn) this.peerConnections.delete(conn.peer);
+      this.peerDeviceIds.delete(conn.peer);
       if (this.hostConnection === conn) {
         this.hostConnection = null;
       }
@@ -589,32 +613,53 @@ class MultiDeviceSyncService {
   // ----------------------------------------------------
   // TRANSPORT 2: CLOUD MQTT RELAY OVER WSS (PORT 443 / 8884)
   // ----------------------------------------------------
+  /** Number of distinct open P2P channels (the host channel is also in peerConnections). */
+  private countOpenPeers(): number {
+    const open = new Set<string>();
+    for (const [id, c] of this.peerConnections) if (c.open) open.add(id);
+    if (this.hostConnection?.open) open.add(this.hostConnection.peer);
+    return open.size;
+  }
+
+  /**
+   * Public MQTT brokers (secure WebSockets). Every device connects to all of them and publishes
+   * to every connected one; messages carry an id, so copies arriving through several brokers are
+   * applied once. If one broker is down or blocked on a network, the others keep the relay alive.
+   */
+  static readonly MQTT_BROKERS = [
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://test.mosquitto.org:8081/mqtt",
+  ];
+
+  private refreshMqttStats() {
+    const n = this.mqttClients.filter((m) => m.client.connected).length;
+    this.stats.mqttBrokersConnected = n;
+    this.stats.mqttConnected = n > 0;
+  }
+
   private connectCloudMqtt() {
     if (typeof window === "undefined") return;
-    try {
-      const topic = `cajamaster/sync/${this.roomTag}`;
-      
-      // Public, rock-solid broker with secure WebSockets
-      const brokerUrl = "wss://broker.hivemq.com:8884/mqtt";
-      const clientId = `cm_${getDeviceId().slice(0, 8)}_${Math.floor(Math.random() * 10000)}`;
+    const topic = `cajamaster/sync/${this.roomTag}`;
+    for (const brokerUrl of MultiDeviceSyncService.MQTT_BROKERS) {
+      try {
+        const clientId = `cm_${getDeviceId().slice(0, 8)}_${Math.floor(Math.random() * 100000)}`;
+        const client = mqtt.connect(brokerUrl, {
+          clientId,
+          clean: true,
+          connectTimeout: 8000,
+          reconnectPeriod: 8000,
+        });
+        this.mqttClients.push({ url: brokerUrl, client });
 
-      this.mqttClient = mqtt.connect(brokerUrl, {
-        clientId,
-        clean: true,
-        connectTimeout: 7000,
-        reconnectPeriod: 6000,
-      });
-
-      this.mqttClient.on("connect", () => {
-        console.log("[SYNC-MQTT] Conectado a la nube MQTT. Suscribiendo a:", topic);
-        this.stats.mqttConnected = true;
-        this.stats.connectedAt = this.stats.connectedAt || Date.now();
-        this.setStatus("connected");
-
-        this.mqttClient?.subscribe(topic, { qos: 0 }, (err) => {
-          if (!err) {
-            // Send JOIN message
-            this.sendMqttRaw({
+        client.on("connect", () => {
+          console.log("[SYNC-MQTT] Conectado a", brokerUrl, "· tema:", topic);
+          this.refreshMqttStats();
+          this.stats.connectedAt = this.stats.connectedAt || Date.now();
+          this.setStatus("connected");
+          client.subscribe(topic, { qos: 0 }, (err) => {
+            if (err) return;
+            const join = {
               type: "join",
               roomKey: this.roomTag,
               deviceId: getDeviceId(),
@@ -622,53 +667,57 @@ class MultiDeviceSyncService {
               role: this.config.role,
               mode: this.config.connectionMode,
               timestamp: Date.now(),
-            });
-
+            };
+            try {
+              client.publish(topic, JSON.stringify(join), { qos: 0 });
+              this.stats.packetsSent++;
+            } catch {}
             if (this.config.role === "secondary") {
               setTimeout(() => {
                 this.requestFullState();
                 this.resendPendingSales(true);
               }, 400);
             }
+          });
+        });
+
+        client.on("message", (_t, payload) => {
+          try {
+            const msg = JSON.parse(payload.toString());
+            this.stats.packetsReceived++;
+            this.stats.lastSyncTimestamp = Date.now();
+            this.handleInboundSyncMessage(msg);
+          } catch (e) {
+            console.error("[SYNC-MQTT] Error parsing MQTT message:", e);
           }
         });
-      });
 
-      this.mqttClient.on("message", (_t, payload) => {
-        try {
-          const raw = payload.toString();
-          const msg = JSON.parse(raw);
-          this.stats.packetsReceived++;
-          this.stats.lastSyncTimestamp = Date.now();
-          this.handleInboundSyncMessage(msg);
-        } catch (e) {
-          console.error("[SYNC-MQTT] Error parsing MQTT message:", e);
-        }
-      });
-
-      this.mqttClient.on("error", (err) => {
-        console.warn("[SYNC-MQTT] MQTT connection issue:", err);
-      });
-
-      this.mqttClient.on("close", () => {
-        this.stats.mqttConnected = false;
-      });
-    } catch (e) {
-      console.warn("[SYNC-MQTT] Failed to start MQTT relay:", e);
+        client.on("error", (err) => {
+          console.warn("[SYNC-MQTT] Problema con", brokerUrl, err?.message || err);
+        });
+        client.on("close", () => this.refreshMqttStats());
+        client.on("offline", () => this.refreshMqttStats());
+      } catch (e) {
+        console.warn("[SYNC-MQTT] No se pudo iniciar", brokerUrl, e);
+      }
     }
   }
 
   private sendMqttRaw(payload: any) {
-    if (this.mqttClient && this.mqttClient.connected) {
+    const connected = this.mqttClients.filter((m) => m.client.connected);
+    if (!connected.length) return;
+    const topic = `cajamaster/sync/${this.roomTag}`;
+    const body = JSON.stringify(payload);
+    for (const { url, client } of connected) {
       try {
-        const topic = `cajamaster/sync/${this.roomTag}`;
-        this.mqttClient.publish(topic, JSON.stringify(payload), { qos: 0 });
-        this.stats.packetsSent++;
+        client.publish(topic, body, { qos: 0 });
       } catch (e) {
-        console.warn("[SYNC-MQTT] Failed to publish message:", e);
+        console.warn("[SYNC-MQTT] Error al publicar en", url, e);
       }
     }
+    this.stats.packetsSent++;
   }
+
 
   private getWebSocketUrl(): string {
     if (typeof window === "undefined") return "";
@@ -879,7 +928,7 @@ class MultiDeviceSyncService {
   /** Is any way to the other devices open right now? */
   private hasTransport(): boolean {
     return Boolean(
-      (this.mqttClient && this.mqttClient.connected) ||
+      this.mqttClients.some((m) => m.client.connected) ||
         (this.ws && this.ws.readyState === WebSocket.OPEN) ||
         (this.hostConnection && this.hostConnection.open) ||
         this.peerConnections.size > 0
@@ -1053,14 +1102,15 @@ class MultiDeviceSyncService {
 
     switch (type) {
       case "join": {
+        // The same device announces itself once per transport (P2P + each broker): answer once
+        const joinKey = String(msg.deviceId || senderId || "");
+        const lastJoin = this.lastJoinBySender.get(joinKey) || 0;
+        if (joinKey) this.lastJoinBySender.set(joinKey, Date.now());
+        if (joinKey && Date.now() - lastJoin < 8000) break;
         // If we are primary and a secondary device joins, immediately send current state snapshot
         if (this.config.role === "primary") {
           this.emitToast(`📱 Terminal conectado: ${senderName || "Nuevo dispositivo"}`, "info");
-          setTimeout(() => {
-            this.listeners.stateRequested.forEach((cb) =>
-              cb({ requesterId: senderId, requesterName: senderName || "Terminal" })
-            );
-          }, 200);
+          setTimeout(() => this.answerStateRequest(joinKey || senderId, senderName || "Terminal"), 200);
         }
         break;
       }
@@ -1098,9 +1148,7 @@ class MultiDeviceSyncService {
 
       case "state:request": {
         if (this.config.role === "primary") {
-          this.listeners.stateRequested.forEach((cb) =>
-            cb({ requesterId: senderId, requesterName: senderName })
-          );
+          this.answerStateRequest(String(msg.requesterId || senderId || ""), senderName);
         }
         break;
       }
@@ -1365,7 +1413,22 @@ class MultiDeviceSyncService {
     this.emitToast("Catálogo y mesas transmitidos a todos los terminales", "success");
   }
 
-  public requestFullState() {
+  private lastStateRequest = 0;
+  private lastSnapshotFor = new Map<string, number>();
+
+  /** Caja Central: send the full state to a terminal, at most once every 4 s per terminal (join + request arrive together). */
+  private answerStateRequest(requesterId: string, requesterName?: string) {
+    const key = requesterId || "?";
+    if (Date.now() - (this.lastSnapshotFor.get(key) || 0) < 4000) return;
+    this.lastSnapshotFor.set(key, Date.now());
+    this.listeners.stateRequested.forEach((cb) => cb({ requesterId, requesterName: requesterName || "Terminal" }));
+  }
+  private lastJoinBySender = new Map<string, number>();
+
+  /** Asks the Caja Central for the full state (at most once every 5 s: several transports may open at once). */
+  public requestFullState(force = false) {
+    if (!force && Date.now() - this.lastStateRequest < 5000) return;
+    this.lastStateRequest = Date.now();
     this.broadcastToAll({
       type: "state:request",
       requesterId: getDeviceId(),
