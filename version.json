@@ -1,9 +1,9 @@
 {
-  "version": "1.6.31",
-  "versionCode": 1439,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.31.zip",
+  "version": "1.6.32",
+  "versionCode": 1440,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.32.zip",
   "mandatory": false,
-  "changelog": "Sincronización en redes con cortafuegos (oficinas, hoteles): nuevo relé propio de CajaMaster por el puerto 443, el de cualquier página web. Si la red bloquea la conexión directa y los servidores MQTT, los equipos se siguen sincronizando a través de api.cajamasterpos.com. Los mensajes siguen cifrados con la clave de la sala: el servidor no puede leerlos. «Diagnóstico» muestra el estado del relé.",
+  "changelog": "Manual: nueva guía paso a paso «Sin router: el Wi-Fi lo crea un teléfono», para sincronizar la caja y los terminales con la Zona Wi-Fi de un móvil, sin internet ni saldo. La pantalla de sincronización ya no dice que haga falta un router.",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

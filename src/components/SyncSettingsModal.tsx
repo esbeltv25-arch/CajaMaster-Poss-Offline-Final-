@@ -613,7 +613,7 @@ export function SyncSettingsModal({
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-amber-700 font-bold bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
-                      <IconWifiOff size={13} /> Red Local Wi-Fi (Requiere mismo router físico)
+                      <IconWifiOff size={13} /> Red Local Wi-Fi (mismo Wi-Fi: router o Zona Wi-Fi de un teléfono)
                     </span>
                   )}
                 </div>
