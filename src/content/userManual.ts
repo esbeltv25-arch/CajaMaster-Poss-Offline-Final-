@@ -712,24 +712,37 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     id: "dispositivos",
     icon: "📡",
     title: "Varios dispositivos (sincronización)",
-    summary: "Cómo trabajan juntos la caja principal y los teléfonos de los camareros: roles, modos de conexión, qué se comparte y seguridad.",
+    summary: "Cómo trabajan juntos la caja principal y los demás teléfonos (vendedores, camareros, segundas cajas): roles, modos de conexión, qué se comparte y seguridad.",
     isNew: true,
     sections: [
       {
         title: "La idea general",
         intro:
-          "Varios teléfonos o tablets del mismo negocio pueden trabajar sobre los mismos datos a la vez. Por ejemplo, un camarero toma el pedido de la Mesa 4 en su teléfono y aparece al instante en la caja principal, que cobra. Siempre hay un dispositivo que manda (la caja principal) y los demás se conectan a él.",
+          "Varios teléfonos o tablets del mismo negocio pueden trabajar sobre los mismos datos a la vez. Sirve para cualquier tipo de negocio: en una tienda, dos vendedores cobran cada uno en su teléfono y todas las ventas llegan a la caja principal; en un restaurante, un camarero toma el pedido de la Mesa 4 y aparece al instante en la caja, que cobra. Siempre hay un dispositivo que manda (la caja principal) y los demás se conectan a él.",
       },
       {
         title: "Los dos papeles (roles)",
         bullets: [
-          "Terminal principal (Caja central / «Host»): tiene la base de datos maestra (productos, precios, stock, cuentas abiertas y ventas). Debe haber solo uno por negocio.",
+          "Caja principal (Caja central): tiene la base de datos maestra (productos, precios, stock, cuentas abiertas y ventas). Debe haber solo uno por negocio.",
           "Cuando un dispositivo se conecta, la caja principal le envía una copia completa del estado actual.",
-          "La caja principal hace de repetidor: si un camarero envía un cambio, ella lo reenvía a los demás.",
-          "Terminal secundario (Camarero / Comandero): se conecta a la principal y descarga de ella el catálogo, los precios y las mesas. Puede tomar pedidos, añadir productos a las cuentas y vender; cada cambio se envía a la principal.",
+          "La caja principal hace de repetidor: si un terminal envía un cambio, ella lo reenvía a los demás.",
+          "Terminal secundario (vendedor, camarero, segunda caja…): se conecta a la principal y descarga de ella el catálogo, los precios y las cuentas o mesas. Puede vender, tomar pedidos y añadir productos a las cuentas; cada cambio se envía a la principal.",
           "Si un secundario se desconecta y vuelve, pide otra vez la copia completa a la principal para ponerse al día.",
         ],
-        images: [{ file: "sincronizacion.jpg", caption: "«Configuración & Rol»: el rol de este dispositivo (Principal o Secundario) y el modo de conexión (Nube / P2P o Red Local Wi-Fi)." }],
+        images: [{ file: "sincronizacion.jpg", caption: "«Configuración & Rol»: el rol de este dispositivo (Caja principal o Terminal secundario) y el modo de conexión (Nube / P2P o Red Local Wi-Fi)." }],
+      },
+      {
+        title: "Ejemplos de uso",
+        isNew: true,
+        bullets: [
+          "Tienda con varios vendedores: la caja principal en el mostrador y cada vendedor con su teléfono como terminal secundario. Todos venden del mismo catálogo y el stock baja en todos; el cierre Z de la caja principal recoge todas las ventas.",
+          "Dos puntos de venta de la misma empresa: en modo Nube funciona aunque estén en sitios distintos, porque va por internet. Comparten catálogo y stock, así que encaja cuando venden de un mismo almacén. Si cada punto tiene su propio stock, mejor usar una licencia y una sala distinta en cada uno.",
+          "Restaurante o cafetería: los camareros toman los pedidos por mesa en su teléfono y la caja principal cobra, o el propio camarero cobra desde su terminal.",
+        ],
+        tips: [
+          "La caja principal es el centro: si está apagada, las ventas de los terminales se guardan y se entregan solas cuando vuelve a estar en línea.",
+          "Para identificar cada equipo, ponle un nombre claro en «Nombre del Dispositivo / Terminal» (por ejemplo «Vendedor 1» o «Caja tienda 2»).",
+        ],
       },
       {
         title: "La clave de sala (PIN de vinculación)",
@@ -738,9 +751,9 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Solo se escuchan entre sí los dispositivos con la misma clave; los mensajes con otra clave se ignoran.",
           "El código QR que muestra la caja principal contiene esa clave: escanearlo en el secundario evita tener que escribirla.",
           "«Generar Nuevo» cambia la clave: los dispositivos que tenían la antigua quedan fuera y hay que volver a vincularlos.",
-          "Si tu sala todavía usa una clave corta antigua (CM- y 4 números), la app muestra «Clave de sala corta» con el botón «Generar clave segura». Úsalo y vuelve a vincular los camareros con el QR nuevo.",
+          "Si tu sala todavía usa una clave corta antigua (CM- y 4 números), la app muestra «Clave de sala corta» con el botón «Generar clave segura». Úsalo y vuelve a vincular los terminales con el QR nuevo.",
         ],
-        images: [{ file: "sync-qr.jpg", caption: "«Vincular / Código QR»: la clave de sala (PIN de vinculación), «Copiar PIN», «Generar Nuevo» y el código QR para los camareros." }],
+        images: [{ file: "sync-qr.jpg", caption: "«Vincular / Código QR»: la clave de sala (PIN de vinculación), «Copiar PIN», «Generar Nuevo» y el código QR para vincular los terminales." }],
       },
       {
         title: "Modo A: Red local Wi-Fi (sin internet)",
@@ -750,7 +763,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Ventajas: no necesita internet, es muy rápido y los datos no salen del local.",
           "Requisito: la caja principal debe ser un teléfono o tablet con la app instalada (APK); un navegador no puede abrir un servidor.",
           "Los secundarios también deben ser teléfonos o tablets con la APK. La versión de escritorio (en el navegador del ordenador) solo puede conectarse en el modo Nube / P2P.",
-          "Sin router: la caja principal puede activar su «Punto de acceso» (hotspot) y los camareros se conectan a ese Wi-Fi. No hace falta que tenga datos ni saldo.",
+          "Sin router: la caja principal puede activar su «Punto de acceso» (hotspot) y los demás teléfonos se conectan a ese Wi-Fi. No hace falta que tenga datos ni saldo.",
         ],
         tips: [
           "Si el router se reinicia, la IP de la caja principal puede cambiar: vuelve a vincular los secundarios con la IP nueva.",
@@ -772,7 +785,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       {
         title: "Qué se comparte",
         bullets: [
-          "Cuentas y mesas (crear, cambiar, cerrar): por ejemplo, el camarero añade 2 cervezas a la Mesa 4.",
+          "Cuentas y mesas (crear, cambiar, cerrar): por ejemplo, un terminal añade 2 cervezas a la Mesa 4 o a la cuenta de un cliente.",
           "Ventas nuevas: un ticket cobrado en cualquier terminal.",
           "Stock: al vender, baja en todos los dispositivos.",
           "Productos (crear, editar, borrar): por ejemplo, cambias un precio en la caja central.",
@@ -797,15 +810,15 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Gana el último cambio que llega: si dos personas modifican la misma mesa casi a la vez, se queda la versión que llegó la última.",
           "La caja principal es la referencia: al reconectarse, un secundario recibe su copia y se pone al día.",
         ],
-        tips: ["Funciona mejor si cada camarero lleva sus propias mesas y se evita que dos personas editen la misma cuenta a la vez."],
+        tips: ["Funciona mejor si cada persona lleva sus propias cuentas o mesas y se evita que dos personas editen la misma cuenta a la vez."],
       },
       {
         title: "Conectar los dispositivos paso a paso",
         steps: [
-          "En la caja principal: Ajustes → «Sincronización Multidispositivo» → «Vincular / Ajustar» → rol «Terminal Principal».",
+          "En la caja principal: Ajustes → «Sincronización Multidispositivo» → «Vincular / Ajustar» → rol «Caja principal».",
           "Elige el modo: «Red Local Wi-Fi» (mismo router, sin internet) o «Modo Nube / P2P» (por internet).",
           "Abre la pestaña «Vincular / Código QR»: aparecen el QR y la clave de sala.",
-          "En cada teléfono de camarero: rol «Terminal Secundario» → «Escanear QR» y apunta al código (o escribe la clave; en modo Wi-Fi, también la IP de la caja principal).",
+          "En cada uno de los demás teléfonos: rol «Terminal Secundario» → «Escanear QR» y apunta al código (o escribe la clave; en modo Wi-Fi, también la IP de la caja principal).",
           "El secundario descarga todo. Comprueba en «Equipos Conectados» que aparece, o usa «Diagnóstico».",
         ],
         images: [{ file: "sync-diagnostico.jpg", caption: "«Diagnóstico»: estado de la sincronización, vías activas (P2P, nube, Wi-Fi local), paquetes enviados y recibidos, y «Emitir Ping» para probar la conexión." }],

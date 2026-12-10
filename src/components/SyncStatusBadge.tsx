@@ -49,7 +49,7 @@ export function SyncStatusBadge({ onOpenModal }: { onOpenModal: () => void }) {
     <button
       type="button"
       onClick={onOpenModal}
-      title={`Sincronización Activa (${isServer ? "Servidor" : "Camarero"}) - ${
+      title={`Sincronización Activa (${isServer ? "Caja principal" : "Terminal"}) - ${
         isConnected ? "Conectado" : "Reconectando..."
       }`}
       aria-label="Estado de sincronización"
@@ -81,7 +81,7 @@ export function SyncStatusBadge({ onOpenModal }: { onOpenModal: () => void }) {
       </span>
 
       <span className="hidden sm:inline">
-        {isServer ? "Servidor" : "Camarero"}
+        {isServer ? "Caja principal" : "Terminal"}
       </span>
 
       {count > 0 && (

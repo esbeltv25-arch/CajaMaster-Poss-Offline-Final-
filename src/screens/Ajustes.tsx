@@ -629,7 +629,7 @@ export function AjustesScreen({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-snug break-words">
-                  {syncService.getConfig().role === "primary" ? "👑 Servidor / Host" : "📱 Camarero / Cliente"} • Red {syncService.getConfig().connectionMode === "local" ? "Wi-Fi Local" : "Nube"} • Sala: {syncService.getConfig().roomKey}
+                  {syncService.getConfig().role === "primary" ? "👑 Caja principal" : "📱 Terminal secundario"} • Red {syncService.getConfig().connectionMode === "local" ? "Wi-Fi Local" : "Nube"} • Sala: {syncService.getConfig().roomKey}
                 </p>
               </div>
             </div>
@@ -654,7 +654,7 @@ export function AjustesScreen({
 
           <div className="p-3 bg-white rounded-2xl border border-slate-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div className="text-slate-600 font-medium">
-              Conecta teléfonos de camareros o cajas secundarias por Wi-Fi sin depender de Internet.
+              Conecta otros teléfonos (vendedores, camareros o segundas cajas) por Wi-Fi local o por internet.
             </div>
             <div className="text-slate-900 font-bold flex items-center gap-1.5 shrink-0 pl-0 sm:pl-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

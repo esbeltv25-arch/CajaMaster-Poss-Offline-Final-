@@ -1,9 +1,9 @@
 {
-  "version": "1.6.28",
-  "versionCode": 1436,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.28.zip",
+  "version": "1.6.29",
+  "versionCode": 1437,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.29.zip",
   "mandatory": false,
-  "changelog": "Manual: los capítulos de Transfermóvil y EnZona ahora tienen imágenes (configuración en Ajustes, cobro con QR, pantalla para el cliente, transferencia con número de transacción y «Marcar pagado»). Corregido: en pantallas estrechas el botón «Confirmar» de «Marcar pagado» se salía de la tarjeta.",
-  "releaseDate": "2026-12-09",
+  "changelog": "Sincronización entre varios equipos con nombres neutros: «Caja principal» y «Terminal secundario (vendedor, camarero, segunda caja…)» en lugar de servidor, camarero o comandero, porque sirve para cualquier negocio: tiendas con varios vendedores, dos puntos de venta o restaurantes. Manual actualizado con ejemplos de uso y capturas nuevas.",
+  "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

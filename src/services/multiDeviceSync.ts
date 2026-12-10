@@ -266,7 +266,7 @@ class MultiDeviceSyncService {
         if (normalizedMode) update.connectionMode = normalizedMode;
         if (syncName) update.deviceName = syncName;
         else if (syncRole === "secondary" && (this.config.deviceName === "Caja Central" || !this.config.deviceName)) {
-          update.deviceName = "Comandero " + Math.floor(1 + Math.random() * 9);
+          update.deviceName = "Terminal " + Math.floor(1 + Math.random() * 9);
         }
 
         this.saveConfig(update);
@@ -1109,9 +1109,9 @@ class MultiDeviceSyncService {
       case "account:update": {
         if (msg.account) {
           this.listeners.remoteAccount.forEach((cb) =>
-            cb({ account: msg.account, senderName: senderName || "Camarero", action: msg.action || "updated" })
+            cb({ account: msg.account, senderName: senderName || "Terminal", action: msg.action || "updated" })
           );
-          this.emitToast(`Comanda actualizada: ${msg.account.name} (por ${senderName || "Camarero"})`, "info");
+          this.emitToast(`Pedido actualizado: ${msg.account.name} (por ${senderName || "Terminal"})`, "info");
         }
         break;
       }
@@ -1119,9 +1119,9 @@ class MultiDeviceSyncService {
       case "account:delete": {
         if (msg.accountId) {
           this.listeners.remoteAccountDelete.forEach((cb) =>
-            cb({ accountId: msg.accountId, senderName: senderName || "Camarero" })
+            cb({ accountId: msg.accountId, senderName: senderName || "Terminal" })
           );
-          this.emitToast(`Mesa/Cuenta cerrada desde ${senderName || "Camarero"}`, "info");
+          this.emitToast(`Cuenta cerrada desde ${senderName || "Terminal"}`, "info");
         }
         break;
       }
@@ -1660,7 +1660,7 @@ class MultiDeviceSyncService {
       // Determine default name for secondary
       if (!deviceName) {
         if (role === "secondary" && (this.config.deviceName === "Caja Central" || !this.config.deviceName)) {
-          deviceName = `Comandero ${Math.floor(1 + Math.random() * 9)}`;
+          deviceName = `Terminal ${Math.floor(1 + Math.random() * 9)}`;
         } else {
           deviceName = this.config.deviceName;
         }
