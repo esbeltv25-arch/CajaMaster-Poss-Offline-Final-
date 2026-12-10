@@ -1,9 +1,9 @@
 {
-  "version": "1.6.32",
-  "versionCode": 1440,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.32.zip",
+  "version": "1.6.33",
+  "versionCode": 1441,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.33.zip",
   "mandatory": false,
-  "changelog": "Manual: nueva guía paso a paso «Sin router: el Wi-Fi lo crea un teléfono», para sincronizar la caja y los terminales con la Zona Wi-Fi de un móvil, sin internet ni saldo. La pantalla de sincronización ya no dice que haga falta un router.",
+  "changelog": "Varios dispositivos: los terminales ya tienen las mismas ventas y anulaciones que la caja principal. Cada pocos minutos, y al reconectarse, comparan un resumen por día y reciben lo que les falte (ventas hechas mientras estaban sin conexión o antes de vincularse, y anulaciones perdidas). Informe IPV: si se vende un producto sin entrada registrada, el inventario final sale en negativo y en rojo con un aviso, en lugar de esconderlo como 0 y decir «100% Cuadre». Manual actualizado.",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

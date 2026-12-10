@@ -802,6 +802,7 @@ export function buildIPVReportPdfPayload(
   const sentinel = runIPVSentinel(rows, totals);
   const auditedRows = sentinel.healedRows;
   const auditedTotals = sentinel.healedTotals;
+  const negativeItems = sentinel.negativeStockItems || [];
 
   // 3. A4 Landscape document (842 pt width x 595 pt height)
   const doc = new jsPDF({
@@ -882,9 +883,12 @@ export function buildIPVReportPdfPayload(
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
-  doc.setTextColor(16, 185, 129); // emerald-600
+  if (negativeItems.length) doc.setTextColor(220, 38, 38); // red-600
+  else doc.setTextColor(16, 185, 129); // emerald-600
   doc.text(
-    `[OK] Control Oficial Verificado: ${auditedRows.length} productos`,
+    negativeItems.length
+      ? `[REVISAR] ${negativeItems.length} producto(s) vendidos sin entrada registrada (inventario final negativo)`
+      : `[OK] Control Oficial Verificado: ${auditedRows.length} productos`,
     pageWidth - marginX - 4,
     y,
     { align: "right" }
@@ -1047,7 +1051,12 @@ export function buildIPVReportPdfPayload(
     curX += cols[5].width;
 
     // 7. INV. FINAL
+    if (r.invFinalCant < 0) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(220, 38, 38); // red-600: sold without a recorded entry
+    }
     drawFittedNumber(doc, formatQuantity(r.invFinalCant), curX + cols[6].width - 4, numBaseY, cols[6].width - 7, 6.0);
+    doc.setTextColor(15, 23, 42);
     curX += cols[6].width;
 
     // 8. VENDIDO
@@ -1316,7 +1325,7 @@ export function buildIPVReportPdfPayload(
 
   const sigItems = [
     { title: sanitizeTextForPdf(settings.signature1 || "Conformado por (Dependiente)", 34), sub: "Firma y Cuño" },
-    { title: `Arqueo: CUP ${formatAccounting(auditedTotals.importeVendido)}`, sub: "Verificado Conforme (100% Cuadre)" },
+    { title: `Arqueo: CUP ${formatAccounting(auditedTotals.importeVendido)}`, sub: negativeItems.length ? "Revisar: inventario final negativo" : "Verificado Conforme (100% Cuadre)" },
     { title: sanitizeTextForPdf(settings.signature3 || "Aprobado por (Administrador)", 34), sub: "Cuño Oficial de Administración" },
   ];
 

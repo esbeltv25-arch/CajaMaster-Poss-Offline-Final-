@@ -1424,6 +1424,50 @@ export const actions = {
     return true;
   },
 
+  /**
+   * Terminal: sales sent by the Caja Central to fill gaps (sales or annulments that did not arrive).
+   * Stock is not touched: it comes from the Caja Central's catalogue. Returns the sales this
+   * terminal annulled but the Caja Central still has as valid (their annulment is sent again).
+   */
+  mergeSalesFromPrimary(incoming: Sale[]): string[] {
+    const reannul: string[] = [];
+    if (!Array.isArray(incoming) || !incoming.length) return reannul;
+    const byId = new Map(_state.sales.map((s) => [s.id, s] as [string, Sale]));
+    let changed = false;
+    let maxTicket = _state.ticketSequence;
+    for (const remote of incoming) {
+      if (!remote || !remote.id) continue;
+      maxTicket = Math.max(maxTicket, (remote.ticketNumber || 0) + 1);
+      const local = byId.get(remote.id);
+      if (!local) {
+        byId.set(remote.id, stripSaleImages(remote));
+        changed = true;
+      } else if (remote.paymentStatus === "CANCELADO" && local.paymentStatus !== "CANCELADO") {
+        byId.set(remote.id, {
+          ...local,
+          paymentStatus: "CANCELADO",
+          estado_pago: "CANCELADO",
+          annulledAt: remote.annulledAt,
+          annulledBy: remote.annulledBy,
+          annulReason: remote.annulReason,
+          ...(remote.refundedCash ? { refundedCash: remote.refundedCash } : {}),
+        });
+        changed = true;
+      } else if (local.paymentStatus === "CANCELADO" && remote.paymentStatus !== "CANCELADO") {
+        reannul.push(local.id);
+      }
+    }
+    if (changed || maxTicket !== _state.ticketSequence) {
+      _state = {
+        ..._state,
+        sales: changed ? [...byId.values()].sort((a, b) => b.ts - a.ts) : _state.sales,
+        ticketSequence: maxTicket,
+      };
+      emit();
+    }
+    return reannul;
+  },
+
   applyRemoteSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
     if (!_state.sales.some((s) => s.id === saleId && s.paymentStatus !== "CANCELADO")) return;
     _state = {
@@ -2170,6 +2214,20 @@ if (typeof window !== "undefined") {
   syncService.onRemoteExpense(({ expense }) => actions.applyRemoteExpense(expense));
   syncService.onRemoteExpenseDelete(({ id }) => actions.applyRemoteExpenseDelete(id));
   syncService.onRemoteSaleAnnul(({ saleId, annul }) => actions.applyRemoteSaleAnnul(saleId, annul));
+  syncService.setSalesProvider(() => _state.sales);
+  syncService.onRemoteSalesBatch(({ sales }) => {
+    for (const id of actions.mergeSalesFromPrimary(sales)) {
+      const s = _state.sales.find((x) => x.id === id);
+      if (s && s.annulledAt) {
+        syncService.broadcastSaleAnnul(id, {
+          annulledAt: s.annulledAt,
+          annulledBy: s.annulledBy || "",
+          annulReason: s.annulReason || "",
+          ...(s.refundedCash ? { refundedCash: s.refundedCash } : {}),
+        });
+      }
+    }
+  });
   syncService.onRemoteSnapshot(({ state }) => {
     actions.applyRemoteFullState(state);
   });
