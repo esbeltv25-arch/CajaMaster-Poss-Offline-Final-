@@ -116,6 +116,29 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: ["Los productos con poco stock muestran un aviso; si no queda stock no se pueden vender."],
       },
       {
+        title: "Vender escaneando el código de barras",
+        isNew: true,
+        intro:
+          "Si tus productos tienen código de barras (o le pusiste uno en su ficha), puedes añadirlos al ticket escaneándolos, con la cámara del teléfono o con una pistola lectora USB o Bluetooth.",
+        steps: [
+          "Con la cámara: en «CAJA» toca «📷 Escanear» (a la derecha del buscador). La primera vez, permite el uso de la cámara.",
+          "Apunta al código de barras dentro del recuadro, a unos 10–20 cm, con buena luz. Al leerlo suena un pitido y el producto se suma al ticket.",
+          "La cámara se queda abierta: escanea el siguiente producto. Para sumar otra unidad del mismo producto, apártalo del recuadro y vuelve a acercarlo: mientras siga delante de la cámara no se cuenta dos veces.",
+          "Toca «Listo» o la ✕ para cerrar la cámara y cobrar como siempre.",
+          "Con una pistola lectora: no hace falta tocar nada. Con la pantalla «CAJA» abierta, dispara al código y el producto se añade solo (también si el cursor está en el buscador).",
+        ],
+        bullets: [
+          "«✓ Café añadido (2)»: se sumó una unidad; entre paréntesis, las que lleva el ticket.",
+          "«⚠️ está agotado» o «No hay más en stock»: no se añade; registra una entrada en STOCK si realmente hay mercancía.",
+          "«Código … no registrado»: ningún producto tiene ese código. Toca «Crear producto» y se abre la ficha nueva con el código ya escrito.",
+        ],
+        tips: [
+          "Si la cámara no lee un código (arrugado, brillante o muy pequeño), escribe los números en la casilla «O escribe el código…» de abajo y toca «OK».",
+          "Con poca luz, usa el botón de la linterna 🔦 (solo en teléfonos que lo permiten).",
+          "Los códigos UPC (12 dígitos, de EE. UU.) y EAN-13 con un 0 delante se reconocen como el mismo producto.",
+        ],
+      },
+      {
         title: "Modificar el ticket",
         bullets: [
           "Botones + y −: cambian la cantidad de cada línea.",
@@ -285,10 +308,13 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Elige la categoría.",
           "Escribe el precio de venta y el costo: la app calcula el margen y la ganancia por unidad.",
           "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5).",
-          "Opcional: código de barras / SKU («Generar Código») y color de identificación.",
+          "Opcional: código de barras / SKU. Toca «📷 Escanear» para leerlo con la cámara (o dispara la pistola lectora con el cursor en esa casilla); si el producto no trae código, «Generar Código» crea uno interno. También puedes elegir un color de identificación.",
           "Toca «REGISTRAR PRODUCTO EN CATÁLOGO».",
         ],
-        tips: ["Los campos numéricos se pueden borrar por completo antes de escribir; ya no se queda un «0» pegado."],
+        tips: [
+          "Los campos numéricos se pueden borrar por completo antes de escribir; ya no se queda un «0» pegado.",
+          "Si el código que escribes o escaneas ya pertenece a otro producto, aparece un aviso en rojo: cada producto debe tener su propio código, si no el escáner no sabría cuál vender.",
+        ],
       },
       {
         title: "Editar o eliminar un producto",
@@ -311,6 +337,36 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Toca «Confirmar Movimiento».",
         ],
         tips: ["Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK."],
+      },
+      {
+        title: "Recibir mercancía escaneando",
+        isNew: true,
+        intro: "Cuando llega un pedido del proveedor, escanea cada producto para registrar la entrada sin buscarlo en la lista.",
+        steps: [
+          "Abre la pestaña «STOCK» y toca «📷 Escanear» (junto al buscador), o dispara la pistola lectora al código.",
+          "Si el producto ya existe, se abre «Registrar Movimiento de Stock» con ese producto y el tipo «Entrada (+)» ya elegidos.",
+          "Escribe la cantidad recibida y el costo unitario, y toca «Confirmar Movimiento».",
+          "Si el código no está registrado, se abre la ficha de «Nuevo producto» con el código ya puesto: completa nombre, precio, costo y stock, y guarda.",
+          "Repite con el siguiente producto del pedido.",
+        ],
+      },
+      {
+        title: "Pistola lectora USB o Bluetooth: cómo conectarla",
+        isNew: true,
+        intro:
+          "Sirve cualquier lector de códigos de barras que funcione «como teclado» (modo HID), que es el modo normal de casi todos, también de los baratos. La app reconoce la lectura porque llega muy rápido y termina con «Enter».",
+        steps: [
+          "USB en el ordenador: conéctala al puerto USB. No hace falta instalar nada.",
+          "USB en el teléfono o tableta Android: usa un adaptador OTG (USB-C o micro-USB a USB) y conéctala.",
+          "Bluetooth: enciende la pistola en modo emparejar (mira su manual; a menudo se escanea un código de su manual llamado «Bluetooth HID» o «Pair»). En el teléfono ve a Ajustes → Bluetooth y elígela en la lista.",
+          "Para probarla, abre una nota o el buscador de «CAJA» y dispara a un código: deben aparecer los números. Si aparecen, ya funciona en la app.",
+          "Comprueba en su manual que al final de cada lectura envía «Enter» (sufijo CR). Viene así de fábrica en la mayoría.",
+        ],
+        tips: [
+          "En Android, con una pistola Bluetooth conectada puede ocultarse el teclado de la pantalla: es normal, porque el sistema cree que hay un teclado físico. Para volver a verlo, apaga la pistola o actívalo en la barra de notificaciones.",
+          "Si los números salen cambiados (por ejemplo «&é\"» en vez de «123»), la pistola está configurada con teclado francés u otro idioma: en su manual escanea el código de «US keyboard» o «English».",
+          "La pistola solo actúa en las pantallas «CAJA» y «STOCK» y en la casilla del código de barras de la ficha. Mientras escribes en otra casilla (nombre, precio…) la app no la toma como escáner.",
+        ],
       },
       {
         title: "Mermas, roturas y consumo interno",

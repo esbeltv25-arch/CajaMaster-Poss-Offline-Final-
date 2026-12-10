@@ -1,9 +1,9 @@
 {
-  "version": "1.6.35",
-  "versionCode": 1443,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.35.zip",
+  "version": "1.6.36",
+  "versionCode": 1444,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.36.zip",
   "mandatory": false,
-  "changelog": "Varios dispositivos: si intentas convertir en terminal secundario un equipo que ya tiene ventas, la app avisa de que esas ventas no pasarán al informe de la caja principal y recomienda hacer de ese equipo la caja principal. Manual: nueva sección «¿Qué equipo debe ser la caja principal?» y en qué equipo hacer la copia de seguridad.",
+  "changelog": "Escáner de códigos de barras: en CAJA y STOCK, botón «📷 Escanear» para leer el código con la cámara, y compatibilidad con pistolas lectoras USB o Bluetooth (modo teclado). En CAJA el producto se suma al ticket; en STOCK se abre la entrada de mercancía; si el código no existe, se ofrece crear el producto con el código ya puesto. La ficha de producto avisa si el código ya lo tiene otro producto. Manual: cómo vender y recibir mercancía escaneando y cómo conectar una pistola lectora.",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

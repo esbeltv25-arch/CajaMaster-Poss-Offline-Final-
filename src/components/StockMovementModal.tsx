@@ -72,6 +72,7 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
     setProductId((cur) => selectedProductId || cur || (products.length > 0 ? products[0].id : ""));
     setUnitCost(null);
     setQty("1");
+    setType("ENTRY");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, selectedProductId]);
 

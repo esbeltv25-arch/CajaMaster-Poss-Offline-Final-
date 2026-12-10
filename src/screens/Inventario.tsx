@@ -26,6 +26,9 @@ import { CategorySlider } from "../components/CategorySlider";
 import { CategoryManagerModal } from "../components/CategoryManagerModal";
 import { StockHistoryView } from "../components/StockHistoryView";
 import { StockMovementModal } from "../components/StockMovementModal";
+import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
+import { useBarcodeGun } from "../hooks/useBarcodeGun";
+import { findProductByBarcode, scanFeedback } from "../services/barcodeScan";
 import { LowStockHighlightSection } from "../components/LowStockHighlightSection";
 import { LowStockAlertModal } from "../components/LowStockAlertModal";
 import type { Product, AppState } from "../types";
@@ -53,7 +56,7 @@ export function InventarioScreen({
   onAdd,
   onEdit,
 }: {
-  onAdd: () => void;
+  onAdd: (preset?: Partial<Product>) => void;
   onEdit: (p: Product) => void;
 }) {
   const state = useStore();
@@ -70,6 +73,27 @@ export function InventarioScreen({
   const [movementModalProductId, setMovementModalProductId] = useState<string | null>(null);
   const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
   const [isLowStockAlertModalOpen, setIsLowStockAlertModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  /** Scanned code: known product → its stock movement (Entrada); unknown → new product with that code. */
+  const handleScannedCode = (code: string) => {
+    const p = findProductByBarcode(state.products || [], code);
+    setScannerOpen(false);
+    if (p) {
+      setQuery("");
+      setMovementModalProductId(p.id);
+      setIsMovementModalOpen(true);
+    } else {
+      onAdd({ barcode: code });
+    }
+  };
+  useBarcodeGun(
+    (code) => {
+      scanFeedback();
+      handleScannedCode(code);
+    },
+    !scannerOpen && !isMovementModalOpen && !isCatManagerOpen
+  );
 
   const handleExportPdf = async (preferShare = false) => {
     if (!preferShare) {
@@ -420,10 +444,12 @@ export function InventarioScreen({
             <div className="neu-inset rounded-2xl flex items-center gap-2 px-3.5 h-11">
               <IconSearch size={17} className="text-slate-400 shrink-0" />
               <input
+                id="input-search-inventario"
+                data-scan-target
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar por producto o código..."
-                className="flex-1 bg-transparent outline-none text-xs font-semibold text-[var(--color-ink)]"
+                className="flex-1 min-w-0 bg-transparent outline-none text-xs font-semibold text-[var(--color-ink)]"
               />
               {query && (
                 <button
@@ -433,6 +459,14 @@ export function InventarioScreen({
                   ✕
                 </button>
               )}
+              <button
+                id="btn-scan-inventario"
+                onClick={() => setScannerOpen(true)}
+                title="Escanear código: entrada de mercancía o producto nuevo"
+                className="shrink-0 px-2 py-1 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
+              >
+                📷 Escanear
+              </button>
             </div>
 
             {/* Category & Low Stock Filter Slider */}
@@ -509,7 +543,7 @@ export function InventarioScreen({
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
                   <button
-                    onClick={onAdd}
+                    onClick={() => onAdd()}
                     className="flex-1 py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition cursor-pointer active:scale-95"
                   >
                     <IconPlus size={16} className="text-amber-400" />
@@ -533,7 +567,7 @@ export function InventarioScreen({
 
           {/* Floating Action Button */}
           <button
-            onClick={onAdd}
+            onClick={() => onAdd()}
             className="absolute right-4 bottom-4 w-13 h-13 sm:w-14 sm:h-14 rounded-full
                        bg-amber-400 hover:bg-amber-300 text-slate-950
                        shadow-2xl flex items-center justify-center
@@ -550,6 +584,13 @@ export function InventarioScreen({
       <CategoryManagerModal
         isOpen={isCatManagerOpen}
         onClose={() => setIsCatManagerOpen(false)}
+      />
+
+      <BarcodeScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onCode={handleScannedCode}
+        title="Escanear para registrar entrada"
       />
 
       {/* Quick Movement Modal */}
