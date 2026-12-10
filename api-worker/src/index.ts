@@ -10,6 +10,8 @@
  *   POST /api/ai/chat       «CajaMaster IA» (same as the Vercel version). Secret AI_UPSTREAM_API_KEY
  *                           (the Z.ai key); monthly counters in the free D1 database «DB».
  *   GET|POST /api/owner     «Dueño a distancia» over HTTPS, talking MQTT to the broker over TCP.
+ *   GET /sync?room=<tag>    WebSocket relay for multi-device sync (Durable Object «SyncRoom», see
+ *                           syncRoom.ts): the 443 fallback for networks that block MQTT and WebRTC.
  *
  * Phones call it with native HTTP (no Origin, CORS does not apply). Browser pages may call it
  * only from CajaMaster's own sites (see ALLOWED_ORIGIN).
@@ -19,6 +21,13 @@ import { handleAiRelay, type RelayCounters } from "../../src/relay/aiRelayCore";
 import { LICENSE_PUBLIC_KEY_HEX } from "../../src/utils/licensePublicKey";
 import { d1Counters, type D1Like } from "./d1Counters";
 import { ownerGet, ownerPost, type Dial } from "./owner";
+import { ROOM_TAG } from "./syncRoom";
+
+/** The parts of a Durable Object namespace the sync relay uses. */
+export interface RoomNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(request: Request): Promise<Response> };
+}
 
 export interface Env {
   ELTOQUE_TOKEN?: string;
@@ -30,6 +39,8 @@ export interface Env {
   /** host:port of the MQTT broker (TLS). Default broker.hivemq.com:8883 */
   OWNER_MQTT_HOST?: string;
   DB?: D1Like;
+  /** Durable Objects «SyncRoom»: one per sync room. */
+  SYNC_ROOMS?: RoomNamespace;
 }
 
 /** Things tests replace: the broker connection and the AI counters. */
@@ -144,6 +155,19 @@ export async function handle(
     return json({ error: "Usa GET o POST" }, 405, h);
   }
 
+  if (url.pathname === "/sync") {
+    // A browser page from another site may not use the relay (phones send CajaMaster's own origin)
+    if (origin && !ALLOWED_ORIGIN.test(origin)) return json({ error: "Origen no permitido" }, 403);
+    const room = (url.searchParams.get("room") || "").toLowerCase();
+    if (!ROOM_TAG.test(room)) return json({ error: "Sala no válida" }, 400, h);
+    if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") {
+      return json({ ok: true, relay: Boolean(env.SYNC_ROOMS) }, 200, h);
+    }
+    if (!env.SYNC_ROOMS) return json({ error: "El relé de sincronización aún no está configurado." }, 503, h);
+    const stub = env.SYNC_ROOMS.get(env.SYNC_ROOMS.idFromName(room));
+    return stub.fetch(request);
+  }
+
   if (request.method !== "GET") return json({ error: "Usa GET" }, 405, h);
 
   if (url.pathname === "/health") return json({ ok: true }, 200, h);
@@ -170,9 +194,3 @@ export async function handle(
 
   return json({ error: "No encontrado" }, 404, h);
 }
-
-export default {
-  fetch(request: Request, env: Env): Promise<Response> {
-    return handle(request, env);
-  },
-};
