@@ -49,6 +49,8 @@ export interface SyncStats {
   wsConnected?: boolean;
   /** Sales of this terminal not yet confirmed by the Caja Central */
   pendingSales?: number;
+  /** Sales only this terminal has (made before pairing); they are not in the Caja Central's report. */
+  localOnlySales?: number;
 }
 
 type EventCallback<T = any> = (data: T) => void;
@@ -268,6 +270,7 @@ export class MultiDeviceSyncService {
       mqttConnected: this.mqttClients.some((m) => m.client.connected),
       mqttBrokersConnected: this.mqttClients.filter((m) => m.client.connected).length,
       relayConnected: this.relayOpen(),
+      localOnlySales: this.localOnlySaleIds.size,
     };
   }
 

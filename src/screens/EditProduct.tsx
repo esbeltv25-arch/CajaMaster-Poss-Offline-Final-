@@ -20,6 +20,8 @@ import { CategoryManagerModal } from "../components/CategoryManagerModal";
 import { compressImage } from "../utils/imageUtils";
 import { suggestProductDetails, hasGeminiApiKey } from "../services/geminiService";
 import type { Product } from "../types";
+import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
+import { barcodeOwner } from "../services/barcodeScan";
 
 const EMOJI_PALETTE = [
   "☕", "🥤", "🥖", "🍗", "🍕", "🍦", "💧", "🍪", "🥪", "🍂",
@@ -60,9 +62,12 @@ const UNITS_OF_MEASURE = [
 export function EditProductScreen({
   initial: initialProp,
   draft,
+  preset,
   onClose,
 }: {
   initial?: Product;
+  /** Values for a new product (e.g. the barcode just scanned). */
+  preset?: Partial<Product>;
   /** Form saved before the camera when Android closed the app (reopened at start-up). */
   draft?: ProductDraft;
   onClose: () => void;
@@ -72,7 +77,9 @@ export function EditProductScreen({
   const draftProduct = draft?.productId ? (store.products || []).find((p) => p.id === draft.productId) : undefined;
   const baseProduct = initialProp ?? draftProduct;
   // Form values: the saved draft (if any) over the product being edited
-  const initial: Partial<Product> | undefined = draft ? { ...(baseProduct || {}), ...draft.fields } : baseProduct;
+  const initial: Partial<Product> | undefined = draft
+    ? { ...(baseProduct || {}), ...draft.fields }
+    : baseProduct ?? (preset ? { ...preset } : undefined);
 
   const isNew = !baseProduct;
   const [name, setName] = useState(initial?.name ?? "");
@@ -84,6 +91,11 @@ export function EditProductScreen({
   const [price, setPrice] = useState<number>(initial?.price ?? 0);
   const [unit, setUnit] = useState(initial?.unit ?? "u");
   const [barcode, setBarcode] = useState(initial?.barcode ?? "");
+  const [scanOpen, setScanOpen] = useState(false);
+  // New product: optional expiry date and lot of the initial stock
+  const [initialExpiry, setInitialExpiry] = useState("");
+  const [initialLot, setInitialLot] = useState("");
+  const duplicateOwner = barcode.trim() ? barcodeOwner(store.products || [], barcode, initial?.id) : undefined;
   const [active, setActive] = useState(initial?.active ?? true);
   const [emoji, setEmoji] = useState(initial?.emoji ?? "📦");
   const [image, setImage] = useState<string | undefined>(initial?.image);
@@ -206,7 +218,7 @@ export function EditProductScreen({
       lowStockAlert: Math.max(0, Math.floor(lowAlert)),
       createdAt: initial?.createdAt ?? Date.now(),
     };
-    actions.addOrUpdateProduct(p, isNew);
+    actions.addOrUpdateProduct(p, isNew, isNew ? { expiryDate: initialExpiry || undefined, lot: initialLot } : undefined);
     onClose();
   }
 
@@ -450,6 +462,31 @@ export function EditProductScreen({
               <IconPlus size={16} />
             </button>
           </div>
+          {isNew && stock > 0 && (
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <label className="text-[11px] font-bold text-slate-500">
+                Caduca el (opcional)
+                <input
+                  id="input-initial-expiry"
+                  type="date"
+                  value={initialExpiry}
+                  onChange={(e) => setInitialExpiry(e.target.value)}
+                  className="mt-1 w-full neu-inset rounded-xl px-3 h-10 bg-transparent outline-none text-xs font-bold text-[var(--color-ink)]"
+                />
+              </label>
+              <label className="text-[11px] font-bold text-slate-500">
+                Lote (opcional)
+                <input
+                  id="input-initial-lot"
+                  value={initialLot}
+                  onChange={(e) => setInitialLot(e.target.value)}
+                  placeholder="Ej. L2304"
+                  maxLength={40}
+                  className="mt-1 w-full neu-inset rounded-xl px-3 h-10 bg-transparent outline-none text-xs font-bold text-[var(--color-ink)]"
+                />
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Cost & Price in CUP */}
@@ -530,12 +567,32 @@ export function EditProductScreen({
           <div className="neu-inset rounded-2xl flex items-center px-4 h-12 gap-2">
             <IconBarcode size={18} className="text-slate-400" />
             <input
+              id="input-product-barcode"
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
               placeholder="Ej. 780123456789 o SKU-84920"
-              className="flex-1 bg-transparent outline-none text-[var(--color-ink)] font-mono text-xs font-bold"
+              className="flex-1 min-w-0 bg-transparent outline-none text-[var(--color-ink)] font-mono text-xs font-bold"
             />
+            <button
+              type="button"
+              id="btn-scan-product-barcode"
+              onClick={() => setScanOpen(true)}
+              className="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
+            >
+              📷 Escanear
+            </button>
           </div>
+          {duplicateOwner && (
+            <p id="barcode-duplicate-warning" className="text-[11px] font-bold text-rose-700 px-1">
+              ⚠️ Este código ya lo tiene «{duplicateOwner.name}». Cada producto debe tener un código distinto.
+            </p>
+          )}
+          <BarcodeScannerModal
+            isOpen={scanOpen}
+            onClose={() => setScanOpen(false)}
+            onCode={(code) => setBarcode(code)}
+            title="Escanear el código del producto"
+          />
         </div>
 
         {/* Low Stock Alert Threshold */}

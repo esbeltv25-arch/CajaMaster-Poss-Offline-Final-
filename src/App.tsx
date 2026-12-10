@@ -45,7 +45,7 @@ function ownerViewFromUrl(): { code: string } | null {
 
 type View =
   | { kind: "tab"; tab: Tab }
-  | { kind: "edit"; product?: Product; draft?: ProductDraft };
+  | { kind: "edit"; product?: Product; draft?: ProductDraft; preset?: Partial<Product> };
 
 function AppContent() {
   const [activated, setActivated] = useState(() => getLicenseStatus().isActivated);
@@ -206,6 +206,7 @@ function AppContent() {
                 <EditProductScreen
                   initial={view.product}
                   draft={view.draft}
+                  preset={view.preset}
                   onClose={() => setView({ kind: "tab", tab: "inventario" })}
                 />
               </motion.div>
@@ -218,7 +219,7 @@ function AppContent() {
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 className="flex-1 flex flex-col min-h-0 overflow-hidden"
               >
-                <CajaScreen onNewProduct={() => setView({ kind: "edit" })} />
+                <CajaScreen onNewProduct={(preset) => setView({ kind: "edit", preset })} />
               </motion.div>
             ) : view.tab === "inventario" ? (
               <motion.div
@@ -230,7 +231,7 @@ function AppContent() {
                 className="flex-1 flex flex-col min-h-0 overflow-hidden"
               >
                 <InventarioScreen
-                  onAdd={() => setView({ kind: "edit" })}
+                  onAdd={(preset) => setView({ kind: "edit", preset })}
                   onEdit={(p) => setView({ kind: "edit", product: p })}
                 />
               </motion.div>

@@ -116,6 +116,29 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: ["Los productos con poco stock muestran un aviso; si no queda stock no se pueden vender."],
       },
       {
+        title: "Vender escaneando el código de barras",
+        isNew: true,
+        intro:
+          "Si tus productos tienen código de barras (o le pusiste uno en su ficha), puedes añadirlos al ticket escaneándolos, con la cámara del teléfono o con una pistola lectora USB o Bluetooth.",
+        steps: [
+          "Con la cámara: en «CAJA» toca «📷 Escanear» (a la derecha del buscador). La primera vez, permite el uso de la cámara.",
+          "Apunta al código de barras dentro del recuadro, a unos 10–20 cm, con buena luz. Al leerlo suena un pitido y el producto se suma al ticket.",
+          "La cámara se queda abierta: escanea el siguiente producto. Para sumar otra unidad del mismo producto, apártalo del recuadro y vuelve a acercarlo: mientras siga delante de la cámara no se cuenta dos veces.",
+          "Toca «Listo» o la ✕ para cerrar la cámara y cobrar como siempre.",
+          "Con una pistola lectora: no hace falta tocar nada. Con la pantalla «CAJA» abierta, dispara al código y el producto se añade solo (también si el cursor está en el buscador).",
+        ],
+        bullets: [
+          "«✓ Café añadido (2)»: se sumó una unidad; entre paréntesis, las que lleva el ticket.",
+          "«⚠️ está agotado» o «No hay más en stock»: no se añade; registra una entrada en STOCK si realmente hay mercancía.",
+          "«Código … no registrado»: ningún producto tiene ese código. Toca «Crear producto» y se abre la ficha nueva con el código ya escrito.",
+        ],
+        tips: [
+          "Si la cámara no lee un código (arrugado, brillante o muy pequeño), escribe los números en la casilla «O escribe el código…» de abajo y toca «OK».",
+          "Con poca luz, usa el botón de la linterna 🔦 (solo en teléfonos que lo permiten).",
+          "Los códigos UPC (12 dígitos, de EE. UU.) y EAN-13 con un 0 delante se reconocen como el mismo producto.",
+        ],
+      },
+      {
         title: "Modificar el ticket",
         bullets: [
           "Botones + y −: cambian la cantidad de cada línea.",
@@ -284,11 +307,14 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Escribe el nombre (obligatorio). Con la Inteligencia Artificial configurada en Ajustes, «Sugerir con IA» propone categoría y datos.",
           "Elige la categoría.",
           "Escribe el precio de venta y el costo: la app calcula el margen y la ganancia por unidad.",
-          "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5).",
-          "Opcional: código de barras / SKU («Generar Código») y color de identificación.",
+          "Escribe el stock disponible y el aviso de stock bajo (por ejemplo 5). Si el producto caduca (yogur, carne, medicinas…), aparecen «Caduca el» y «Lote» para esas primeras unidades; son opcionales.",
+          "Opcional: código de barras / SKU. Toca «📷 Escanear» para leerlo con la cámara (o dispara la pistola lectora con el cursor en esa casilla); si el producto no trae código, «Generar Código» crea uno interno. También puedes elegir un color de identificación.",
           "Toca «REGISTRAR PRODUCTO EN CATÁLOGO».",
         ],
-        tips: ["Los campos numéricos se pueden borrar por completo antes de escribir; ya no se queda un «0» pegado."],
+        tips: [
+          "Los campos numéricos se pueden borrar por completo antes de escribir; ya no se queda un «0» pegado.",
+          "Si el código que escribes o escaneas ya pertenece a otro producto, aparece un aviso en rojo: cada producto debe tener su propio código, si no el escáner no sabría cuál vender.",
+        ],
       },
       {
         title: "Editar o eliminar un producto",
@@ -311,6 +337,71 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Toca «Confirmar Movimiento».",
         ],
         tips: ["Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK."],
+      },
+      {
+        title: "Fecha de caducidad y lote de cada entrada",
+        isNew: true,
+        intro:
+          "Para productos que vencen, anota la fecha de caducidad (y si quieres el número de lote) cada vez que entra mercancía. La app te avisará antes de que venzan. Es opcional: los productos sin fecha funcionan igual que siempre.",
+        steps: [
+          "En «STOCK», toca «Movimiento» en el producto (o escanéalo) y deja el tipo «Entrada (+)».",
+          "Escribe la cantidad y el costo como siempre.",
+          "En «Caduca el», elige la fecha impresa en el envase. En «Lote», escribe el número de lote del proveedor si lo trae (por ejemplo L2304).",
+          "Toca «Confirmar Movimiento». Cada entrada es un lote distinto con su propia fecha.",
+          "En «Historial / Kardex», toca el movimiento: en su detalle verás «Lote L2304 · caduca el 15/01/2027» (en pantallas anchas también aparece debajo del motivo).",
+        ],
+        bullets: [
+          "¿Cuánto queda de cada lote? La app lo calcula sola: supone que se venden primero las unidades que entraron antes (lo normal en la estantería). Por eso no tienes que elegir el lote al vender.",
+          "Si colocas lo nuevo delante y lo viejo se queda atrás, la estimación puede no coincidir: cuenta lo que hay y corrige con «Ajuste Físico».",
+        ],
+        tips: [
+          "Con varios dispositivos, registra las entradas en la caja principal: las fechas de caducidad se guardan en el equipo donde se registra la entrada y viajan en sus copias de seguridad.",
+        ],
+      },
+      {
+        title: "Productos por vencer: aviso y baja como merma",
+        isNew: true,
+        steps: [
+          "Cuando un lote está vencido o vence pronto, en «STOCK» aparece arriba un aviso: «⏰ 1 lote vencido · 2 por vencer en 7 días». Tócalo.",
+          "Se abre «Productos por vencer»: cada fila muestra el producto, el lote, la fecha, cuántos días faltan (o hace cuántos venció) y cuántas unidades quedan.",
+          "Arriba eliges con cuántos días de antelación avisar: 3, 7, 15 o 30 días. La app lo recuerda.",
+          "Si el producto ya venció o lo vas a retirar, toca «Dar de baja» y confirma: se registra una merma con el motivo «Caducado (lote L2304), vence 15/01/2027».",
+          "Ese lote desaparece del aviso. La merma sale en el Kardex, en el cierre de caja y en el IPV.",
+        ],
+        tips: [
+          "Revisa el aviso una vez al día, al abrir: lo que vence en 2–3 días puedes venderlo con descuento antes de tener que tirarlo.",
+          "Si algo de un lote ya no está (se vendió o se rompió), corrige el stock con «Ajuste Físico»; el aviso se recalcula solo.",
+        ],
+      },
+      {
+        title: "Recibir mercancía escaneando",
+        isNew: true,
+        intro: "Cuando llega un pedido del proveedor, escanea cada producto para registrar la entrada sin buscarlo en la lista.",
+        steps: [
+          "Abre la pestaña «STOCK» y toca «📷 Escanear» (junto al buscador), o dispara la pistola lectora al código.",
+          "Si el producto ya existe, se abre «Registrar Movimiento de Stock» con ese producto y el tipo «Entrada (+)» ya elegidos.",
+          "Escribe la cantidad recibida, el costo unitario y, si vence, la fecha de caducidad y el lote. Toca «Confirmar Movimiento».",
+          "Si el código no está registrado, se abre la ficha de «Nuevo producto» con el código ya puesto: completa nombre, precio, costo y stock, y guarda.",
+          "Repite con el siguiente producto del pedido.",
+        ],
+      },
+      {
+        title: "Pistola lectora USB o Bluetooth: cómo conectarla",
+        isNew: true,
+        intro:
+          "Sirve cualquier lector de códigos de barras que funcione «como teclado» (modo HID), que es el modo normal de casi todos, también de los baratos. La app reconoce la lectura porque llega muy rápido y termina con «Enter».",
+        steps: [
+          "USB en el ordenador: conéctala al puerto USB. No hace falta instalar nada.",
+          "USB en el teléfono o tableta Android: usa un adaptador OTG (USB-C o micro-USB a USB) y conéctala.",
+          "Bluetooth: enciende la pistola en modo emparejar (mira su manual; a menudo se escanea un código de su manual llamado «Bluetooth HID» o «Pair»). En el teléfono ve a Ajustes → Bluetooth y elígela en la lista.",
+          "Para probarla, abre una nota o el buscador de «CAJA» y dispara a un código: deben aparecer los números. Si aparecen, ya funciona en la app.",
+          "Comprueba en su manual que al final de cada lectura envía «Enter» (sufijo CR). Viene así de fábrica en la mayoría.",
+        ],
+        tips: [
+          "En Android, con una pistola Bluetooth conectada puede ocultarse el teclado de la pantalla: es normal, porque el sistema cree que hay un teclado físico. Para volver a verlo, apaga la pistola o actívalo en la barra de notificaciones.",
+          "Si los números salen cambiados (por ejemplo «&é\"» en vez de «123»), la pistola está configurada con teclado francés u otro idioma: en su manual escanea el código de «US keyboard» o «English».",
+          "La pistola solo actúa en las pantallas «CAJA» y «STOCK» y en la casilla del código de barras de la ficha. Mientras escribes en otra casilla (nombre, precio…) la app no la toma como escáner.",
+        ],
       },
       {
         title: "Mermas, roturas y consumo interno",
@@ -618,8 +709,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "INV. INICIAL: lo que había al empezar el período. ENTRADAS: la mercancía que entró (compras, devoluciones). DISP. VENTA = inicial + entradas.",
           "MERMAS: lo que salió sin venderse. VENDIDO: unidades vendidas (las ventas anuladas no cuentan).",
+          "«Ajuste Físico» (recuento): fija la existencia real. Si contaste más de lo que decía la app, la diferencia suma en ENTRADAS (sobrante); si contaste menos, suma en MERMAS (faltante).",
           "INV. FINAL = disponible − mermas − vendido. Ejemplo: 41 entradas − 6 mermas − 1 vendido = 34.",
           "Si todo cuadra, el informe dice «Control Oficial Verificado» y, en el pie, «Verificado Conforme (100% Cuadre)».",
+          "«Stock Final en Existencia» y su valoración cuentan solo la mercancía que hay de verdad: un producto con inventario final negativo cuenta como 0 ahí (no resta valor).",
         ],
       },
       {
@@ -628,6 +721,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         intro: "Si se vende un producto que, según la app, no tenía existencias (por ejemplo, se dio de alta con stock 0 y nunca se registró su entrada), el inventario final sale en negativo. El informe lo muestra tal cual, en rojo, para que lo veas; nunca lo esconde poniendo 0.",
         bullets: [
           "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
+          "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene: por eso su informe puede tener más ventas que el de la caja.",
           "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
         ],
         steps: [
@@ -870,6 +964,17 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: ["Funciona mejor si cada persona lleva sus propias cuentas o mesas y se evita que dos personas editen la misma cuenta a la vez."],
       },
       {
+        title: "¿Qué equipo debe ser la caja principal?",
+        isNew: true,
+        intro: "El equipo que ya venía usando el negocio (el que tiene el historial de ventas) debe ser la caja principal, y los demás se vinculan a él. Las ventas que un equipo hizo antes de convertirse en terminal secundario se quedan solo en ese equipo: no pasan al IPV ni al cierre de la caja principal.",
+        bullets: [
+          "Si intentas convertir en terminal un equipo que ya tiene ventas, la app avisa: «Este equipo ya tiene N ventas».",
+          "«Hacer de este equipo la caja principal (recomendado)»: se queda como caja principal y te lleva a su código QR para vincular los demás.",
+          "«Continuar como terminal secundario»: sigue adelante; sus ventas anteriores se quedan solo en él. Haz antes una copia de seguridad para conservar ese historial.",
+          "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene.",
+        ],
+      },
+      {
         title: "Conectar los dispositivos paso a paso",
         steps: [
           "En la caja principal: Ajustes → «Sincronización Multidispositivo» → «Vincular / Ajustar» → rol «Caja principal».",
@@ -999,6 +1104,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Qué NO guarda: la licencia (cada teléfono tiene la suya), las claves de sincronización y de pasarelas o IA, ni el turno abierto.",
           "El archivo se llama «CajaMaster_Respaldo_<fecha>_<hora>_Manual.json». Con fotos puede pesar varios MB: es normal.",
           "«Productos y Ventas», «solo inventario» y los Excel son exportaciones para consultar; no sirven para restaurar.",
+          "Con varios dispositivos, haz la copia en la caja principal: es la que tiene todo el historial. Los terminales solo reciben las ventas de la caja de las últimas 5 semanas, además de las suyas.",
         ],
       },
       {

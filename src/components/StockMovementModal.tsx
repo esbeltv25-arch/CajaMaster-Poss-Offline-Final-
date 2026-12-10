@@ -65,6 +65,9 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
   const [user, setUser] = useState<string>(() => currentUserName("Administrador"));
   // null = not touched yet (shows the product's current cost); "" = the user cleared the field
   const [unitCost, setUnitCost] = useState<string | null>(null);
+  // Entries: optional batch expiry date and lot number
+  const [expiryDate, setExpiryDate] = useState("");
+  const [lot, setLot] = useState("");
 
   // Every time it opens: start clean on the product that was tapped (the component stays mounted)
   useEffect(() => {
@@ -72,6 +75,9 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
     setProductId((cur) => selectedProductId || cur || (products.length > 0 ? products[0].id : ""));
     setUnitCost(null);
     setQty("1");
+    setType("ENTRY");
+    setExpiryDate("");
+    setLot("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, selectedProductId]);
 
@@ -123,6 +129,7 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
       notes: notes.trim() || undefined,
       user: user.trim() || "Cajero",
       unitCost: numCost > 0 ? numCost : undefined,
+      ...(type === "ENTRY" ? { expiryDate: expiryDate || undefined, lot: lot.trim() || undefined } : {}),
     });
 
     if (onSuccess) {
@@ -306,6 +313,36 @@ export const StockMovementModal: React.FC<StockMovementModalProps> = ({
               </div>
             </div>
           </div>
+
+          {type === "ENTRY" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="movement-expiry" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Caduca el <span className="normal-case font-medium text-slate-500">(opcional)</span>
+                </label>
+                <input
+                  id="movement-expiry"
+                  type="date"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-medium text-sm focus:border-amber-400 focus:outline-hidden [color-scheme:dark]"
+                />
+              </div>
+              <div>
+                <label htmlFor="movement-lot" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Lote <span className="normal-case font-medium text-slate-500">(opcional)</span>
+                </label>
+                <input
+                  id="movement-lot"
+                  value={lot}
+                  onChange={(e) => setLot(e.target.value)}
+                  placeholder="Ej. L2304"
+                  maxLength={40}
+                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-medium text-sm focus:border-amber-400 focus:outline-hidden"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Stock Simulation Preview */}
           <div className="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5 flex items-center justify-between text-xs">

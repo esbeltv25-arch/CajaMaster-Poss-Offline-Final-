@@ -1259,7 +1259,7 @@ export function buildIPVReportPdfPayload(
   doc.text("Stock Final en Existencia:", marginX + 10, y + 31);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(15, 23, 42);
-  doc.text(`${formatQuantity(auditedTotals.invFinalCant)} unidades`, marginX + boxWidth - 10, y + 31, { align: "right" });
+  doc.text(`${formatQuantity(auditedTotals.existenciasCant)} unidades`, marginX + boxWidth - 10, y + 31, { align: "right" });
 
   doc.setFont("helvetica", "normal");
   doc.setTextColor(71, 85, 105);

@@ -12,6 +12,7 @@ import {
   IconAlertTriangle,
 } from "./Icons";
 import { formatCurrency } from "../utils/currency";
+import { formatExpiry } from "../utils/expiry";
 
 interface StockMovementDetailModalProps {
   isOpen: boolean;
@@ -221,6 +222,16 @@ export const StockMovementDetailModal: React.FC<StockMovementDetailModalProps> =
                 {movement.reason || movement.notes || "Sin motivo registrado"}
               </p>
             </div>
+
+            {(movement.expiryDate || movement.lot) && (
+              <div id="movement-detail-lot" className="border-t border-slate-800 pt-1.5">
+                <span className="text-slate-400 block font-semibold mb-0.5">Lote y caducidad:</span>
+                <p className="text-amber-300 text-[11px] font-semibold">
+                  {movement.lot ? `Lote ${movement.lot}` : "Sin número de lote"}
+                  {movement.expiryDate ? ` · caduca el ${formatExpiry(movement.expiryDate)}` : ""}
+                </p>
+              </div>
+            )}
 
             {movement.notes && movement.notes !== movement.reason && (
               <div className="border-t border-slate-800 pt-1.5">

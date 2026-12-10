@@ -1,9 +1,9 @@
 {
-  "version": "1.6.33",
-  "versionCode": 1441,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.33.zip",
+  "version": "1.6.37",
+  "versionCode": 1445,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.37.zip",
   "mandatory": false,
-  "changelog": "Varios dispositivos: los terminales ya tienen las mismas ventas y anulaciones que la caja principal. Cada pocos minutos, y al reconectarse, comparan un resumen por día y reciben lo que les falte (ventas hechas mientras estaban sin conexión o antes de vincularse, y anulaciones perdidas). Informe IPV: si se vende un producto sin entrada registrada, el inventario final sale en negativo y en rojo con un aviso, en lugar de esconderlo como 0 y decir «100% Cuadre». Manual actualizado.",
+  "changelog": "Caducidad y lotes: al registrar una entrada (o al crear un producto) puedes anotar la fecha de caducidad y el número de lote. En STOCK aparece el aviso «⏰ lotes vencidos / por vencer» (3, 7, 15 o 30 días de antelación) con la lista de lotes y el botón «Dar de baja» para registrarlos como merma. El detalle del movimiento en el Kardex muestra el lote y su fecha. Escáner: escribir un código a mano ya no hace que la cámara vuelva a contar el producto que tiene delante. Manual actualizado.",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

@@ -600,7 +600,7 @@ export function exportIpvReportToCsv(
     "",
     [escapeCsv("VALORACIÓN ECONÓMICA DEL INVENTARIO FINAL & TRAZABILIDAD DE ARQUEO")].join(","),
     [escapeCsv("Concepto"), escapeCsv("Detalle / Valor")].join(","),
-    [escapeCsv("Stock Final en Existencia"), escapeCsv(`${auditedTotals.invFinalCant} unidades`)].join(","),
+    [escapeCsv("Stock Final en Existencia"), escapeCsv(`${auditedTotals.existenciasCant} unidades`)].join(","),
     [escapeCsv("Valoración a Precio de Costo (Capital Inmovilizado)"), escapeCsv(`${auditedTotals.invFinalValorCosto.toFixed(2)} CUP`)].join(","),
     [escapeCsv("Valoración a Precio de Venta (PVP)"), escapeCsv(`${auditedTotals.invFinalValorVenta.toFixed(2)} CUP`)].join(","),
     [

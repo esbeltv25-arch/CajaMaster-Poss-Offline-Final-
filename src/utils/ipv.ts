@@ -48,70 +48,80 @@ export function generateIPVReport(
       .flatMap((s) => s.items.filter((i) => i.productId === p.id))
       .reduce((a, b) => a + b.qty, 0);
 
-    // 2. Entries (Reabastecimientos / Compras / Devoluciones) in period
-    const entriesInPeriod = (state.movements || []).filter(
-      (m) =>
-        m.productId === p.id &&
-        m.ts >= fromTs &&
-        m.ts <= toTs &&
-        (m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL") &&
-        !isAnnulReturn(m)
-    );
-    const entradasCant = entriesInPeriod.reduce((a, b) => a + b.qty, 0);
-    const entradasValor = roundCurrency(
-      entriesInPeriod.reduce(
-        (a, b) => a + b.qty * (Number(b.unitCost) || cost),
-        0
-      ) || entradasCant * cost
-    );
-
-    // 3. Mermas / Bajas / Pérdidas in period
-    const lossesInPeriod = (state.movements || []).filter(
-      (m) =>
-        m.productId === p.id &&
-        m.ts >= fromTs &&
-        m.ts <= toTs &&
-        m.type === "LOSS"
-    );
-    const mermasCant = lossesInPeriod.reduce((a, b) => a + b.qty, 0);
-    const mermasValor = roundCurrency(mermasCant * cost);
-
-    // 4. Initial stock computation (Back-calculated or from historical movements)
-    // Movements before period
-    const movsBefore = (state.movements || []).filter(
-      (m) => m.productId === p.id && m.ts < fromTs
-    );
-    const entriesBefore = movsBefore
-      .filter((m) => (m.type === "ENTRY" || m.type === "RETURN" || m.type === "INITIAL") && !isAnnulReturn(m))
-      .reduce((a, b) => a + b.qty, 0);
-    const lossesBefore = movsBefore
-      .filter((m) => m.type === "LOSS")
-      .reduce((a, b) => a + b.qty, 0);
-    const salesBefore = state.sales
-      .filter(
-        (s) =>
-          s.ts < fromTs &&
-          s.paymentStatus !== "CANCELADO" &&
-          s.paymentStatus !== "FALLIDO"
-      )
-      .flatMap((s) => s.items.filter((i) => i.productId === p.id))
-      .reduce((a, b) => a + b.qty, 0);
-
-    let invInicialCant = 0;
-    // Products created in the app always have an «INITIAL» movement (even with stock 0), so the
-    // chain of movements is the truth. Rebuilding from the live stock is only for old products with
-    // no movement at all (the live stock never goes below 0, so it would hide goods sold without stock).
-    const hasAnyMovement = movsBefore.length > 0 || (state.movements || []).some((m) => m.productId === p.id);
-    if (hasAnyMovement || salesBefore > 0) {
-      // Historical movement chain available
-      // Negative = goods sold before this period without a recorded entry: shown as is
-      invInicialCant = entriesBefore - lossesBefore - salesBefore;
-    } else {
-      // If no movements before period, reconstruct initial stock from live stock and period flows
-      // liveStock = invInicial + entradas - mermas - vendido (for period 'all' or active session)
-      const reconstructed = p.stock + vendidoCant + mermasCant - entradasCant;
-      invInicialCant = Math.max(0, reconstructed);
+    // 2. Replay this product's history in time order. Each event changes the stock:
+    //    + entries (INITIAL, ENTRY, RETURN), − losses (LOSS), − valid sales, and «Ajuste Físico» /
+    //    recount (ADJUST, PHYSICAL_COUNT) SETS the stock to the counted figure. Annulled sales are
+    //    treated as never made, so their annulment returns are skipped too.
+    //    Before the period this gives INV. INICIAL; inside it, the flows of the report.
+    type Ev = { ts: number; kind: "in" | "loss" | "sale" | "set"; qty: number; unitCost?: number };
+    const events: Ev[] = [];
+    const productMovs = (state.movements || []).filter((m) => m.productId === p.id && m.ts <= toTs);
+    for (const m of productMovs) {
+      const q = Number(m.qty) || 0;
+      if (m.type === "ENTRY" || m.type === "INITIAL" || (m.type === "RETURN" && !isAnnulReturn(m))) {
+        events.push({ ts: m.ts, kind: "in", qty: q, unitCost: Number(m.unitCost) || undefined });
+      } else if (m.type === "LOSS") {
+        events.push({ ts: m.ts, kind: "loss", qty: q });
+      } else if (m.type === "ADJUST" || m.type === "PHYSICAL_COUNT") {
+        const next = Number(m.resultingStock);
+        if (Number.isFinite(next)) events.push({ ts: m.ts, kind: "set", qty: next });
+      }
     }
+    for (const sale of state.sales) {
+      if (sale.ts > toTs || sale.paymentStatus === "CANCELADO" || sale.paymentStatus === "FALLIDO") continue;
+      for (const it of sale.items) if (it.productId === p.id) events.push({ ts: sale.ts, kind: "sale", qty: Number(it.qty) || 0 });
+    }
+    // Same instant: the product is created / stocked before it is counted or sold
+    const order = { in: 0, set: 1, loss: 2, sale: 3 } as const;
+    events.sort((a, b) => a.ts - b.ts || order[a.kind] - order[b.kind]);
+
+    let stock = 0;
+    let invInicialCant = 0;
+    let entradasCant = 0;
+    let entradasValorAcc = 0;
+    let mermasCant = 0;
+    let started = false;
+    for (const e of events) {
+      if (!started && e.ts >= fromTs) {
+        invInicialCant = stock;
+        started = true;
+      }
+      if (e.kind === "in") {
+        stock += e.qty;
+        if (started) {
+          entradasCant += e.qty;
+          entradasValorAcc += e.qty * (e.unitCost || cost);
+        }
+      } else if (e.kind === "loss") {
+        stock -= e.qty;
+        if (started) mermasCant += e.qty;
+      } else if (e.kind === "sale") {
+        stock -= e.qty;
+      } else {
+        // Physical recount: the difference is a surplus (entry) or a shortage (loss) of the period
+        const diff = e.qty - stock;
+        stock = e.qty;
+        if (started && diff > 0) {
+          entradasCant += diff;
+          entradasValorAcc += diff * cost;
+        } else if (started && diff < 0) mermasCant += -diff;
+      }
+    }
+    if (!started) invInicialCant = stock;
+
+    // Old products with no recorded history at all: rebuild the initial stock from the live stock
+    if (productMovs.length === 0 && !(state.movements || []).some((m) => m.productId === p.id)) {
+      invInicialCant = Math.max(0, (Number(p.stock) || 0) + vendidoCant);
+      entradasCant = 0;
+      entradasValorAcc = 0;
+      mermasCant = 0;
+    }
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    invInicialCant = round2(invInicialCant);
+    entradasCant = round2(entradasCant);
+    mermasCant = round2(mermasCant);
+    const entradasValor = roundCurrency(entradasValorAcc);
+    const mermasValor = roundCurrency(mermasCant * cost);
 
     // 5. Fundamental Balance Equations:
     // [DISP. VENTA] = [INV. INICIAL] + [ENTRADAS]

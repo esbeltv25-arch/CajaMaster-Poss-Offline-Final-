@@ -26,6 +26,7 @@ import { generateKardexPdf, buildKardexPdfPayload } from "../utils/pdfExport";
 import { StorageDestinationModal } from "./StorageDestinationModal";
 import type { FileExportPayload } from "../utils/fileStorage";
 import jsPDF from "jspdf";
+import { formatExpiry } from "../utils/expiry";
 
 interface StockHistoryViewProps {
   movements: Movement[];
@@ -661,6 +662,13 @@ export const StockHistoryView: React.FC<StockHistoryViewProps> = ({
                         <div className="text-slate-200 truncate font-medium">
                           {m.reason || m.notes || "-"}
                         </div>
+                        {(m.expiryDate || m.lot) && (
+                          <div className="text-[10px] text-amber-300 truncate">
+                            {m.lot ? `Lote ${m.lot}` : ""}
+                            {m.lot && m.expiryDate ? " · " : ""}
+                            {m.expiryDate ? `caduca ${formatExpiry(m.expiryDate)}` : ""}
+                          </div>
+                        )}
                         <div className="text-[10px] text-slate-500 truncate">
                           Por: {m.user || "Sistema"}
                         </div>

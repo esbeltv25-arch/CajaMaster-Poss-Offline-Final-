@@ -33,6 +33,10 @@ import { useTheme } from "../themeContext";
 import type { Sale, CurrencyCode, PaymentMethod, PaymentStatus, GatewayPayload } from "../types";
 import { DigitalPaymentPanel, MarkPaidInline, type DigitalPaymentState } from "../components/DigitalPaymentPanel";
 import { syncSalesWithBackend } from "../services/syncService";
+import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
+import { useBarcodeGun } from "../hooks/useBarcodeGun";
+import { findProductByBarcode, scanFeedback } from "../services/barcodeScan";
+import type { Product } from "../types";
 
 
 const CART_SESSION_KEY = "cajamaster_cart_session_v1";
@@ -65,7 +69,7 @@ function loadCartSession(): CartSessionState {
 export function CajaScreen({
   onNewProduct,
 }: {
-  onNewProduct?: () => void;
+  onNewProduct?: (preset?: Partial<Product>) => void;
 } = {}) {
   const state = useStore();
   const { layoutMode } = useTheme();
@@ -104,6 +108,40 @@ export function CajaScreen({
   // true when the receipt opens right after charging (not from «Ver Recibo»)
   const [lastSaleJustCharged, setLastSaleJustCharged] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Barcode scanning (camera or USB/Bluetooth gun)
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanNotice, setScanNotice] = useState<{ text: string; tone: "ok" | "warn"; unknownCode?: string } | null>(null);
+  useEffect(() => {
+    if (!scanNotice) return;
+    const t = setTimeout(() => setScanNotice(null), scanNotice.unknownCode ? 8000 : 2500);
+    return () => clearTimeout(t);
+  }, [scanNotice]);
+
+  /** Adds the scanned product to the open ticket; returns a short message for the scanner. */
+  const handleScannedCode = (code: string): string => {
+    const p = findProductByBarcode(state.products || [], code);
+    if (!p) {
+      setScanNotice({ text: `Código ${code} no registrado.`, tone: "warn", unknownCode: code });
+      return `❓ Código ${code} no registrado`;
+    }
+    const inTicket = ticket.items.find((i) => i.productId === p.id)?.qty || 0;
+    if (p.stock <= 0 || inTicket >= p.stock) {
+      const text = p.stock <= 0 ? `«${p.name}» está agotado.` : `No hay más «${p.name}» en stock (${p.stock}).`;
+      setScanNotice({ text, tone: "warn" });
+      return `⚠️ ${text}`;
+    }
+    ticket.add(p, 1);
+    setSearch("");
+    const text = `✓ ${p.name} añadido (${inTicket + 1})`;
+    setScanNotice({ text, tone: "ok" });
+    return text;
+  };
+  useBarcodeGun((code) => {
+    if (scannerOpen) return;
+    scanFeedback();
+    handleScannedCode(code);
+  });
 
   // Background Auto-Sync and Gateway Status Polling
   useEffect(() => {
@@ -360,6 +398,36 @@ export function CajaScreen({
 
   return (
     <div id="caja-screen-container" className="flex-1 flex flex-col min-h-0 relative bg-transparent overflow-hidden">
+      <BarcodeScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onCode={handleScannedCode}
+        title="Escanear productos para la venta"
+        continuous
+      />
+      {scanNotice && !scannerOpen && (
+        <div
+          id="scan-notice"
+          className={`absolute left-1/2 -translate-x-1/2 top-14 z-40 max-w-[92%] px-3 py-2 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 ${
+            scanNotice.tone === "ok" ? "bg-emerald-600 text-white" : "bg-amber-100 text-amber-900 border border-amber-300"
+          }`}
+        >
+          <span>{scanNotice.text}</span>
+          {scanNotice.unknownCode && onNewProduct && (
+            <button
+              id="btn-scan-create-product"
+              onClick={() => {
+                const code = scanNotice.unknownCode!;
+                setScanNotice(null);
+                onNewProduct({ barcode: code });
+              }}
+              className="px-2 py-1 rounded-lg bg-amber-600 text-white cursor-pointer"
+            >
+              Crear producto
+            </button>
+          )}
+        </div>
+      )}
       {/* TopBar with Quick Currency and Recent Sales Button */}
       <TopBar
         title="Punto de Venta"
@@ -462,6 +530,7 @@ export function CajaScreen({
                 <IconSearch size={14} className="text-[var(--color-ink)] opacity-50 shrink-0" />
                 <input
                   id="input-search-caja"
+                  data-scan-target
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar producto o código..."
@@ -475,6 +544,14 @@ export function CajaScreen({
                     ✕
                   </button>
                 )}
+                <button
+                  id="btn-scan-caja"
+                  onClick={() => setScannerOpen(true)}
+                  title="Escanear código de barras con la cámara"
+                  className="shrink-0 px-2 py-1 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  📷 Escanear
+                </button>
               </div>
 
               {/* Sub-row for View Mode & Accounts on Mobile (always within viewport) */}
