@@ -844,6 +844,13 @@ export function SyncSettingsModal({
                   </div>
                 )}
 
+                {config.role === "secondary" && !!stats.localOnlySales && (
+                  <div className="flex items-center justify-between gap-2 text-xs" id="sync-local-only-sales">
+                    <span className="font-medium text-slate-500">Ventas solo en este terminal (antes de vincular):</span>
+                    <span className="font-bold text-amber-700">{stats.localOnlySales}</span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-slate-500">Paquetes Emitidos:</span>
                   <span className="font-mono font-bold text-slate-800">{stats.packetsSent}</span>

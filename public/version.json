@@ -1,9 +1,9 @@
 {
-  "version": "1.6.33",
-  "versionCode": 1441,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.33.zip",
+  "version": "1.6.34",
+  "versionCode": 1442,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.34.zip",
   "mandatory": false,
-  "changelog": "Varios dispositivos: los terminales ya tienen las mismas ventas y anulaciones que la caja principal. Cada pocos minutos, y al reconectarse, comparan un resumen por día y reciben lo que les falte (ventas hechas mientras estaban sin conexión o antes de vincularse, y anulaciones perdidas). Informe IPV: si se vende un producto sin entrada registrada, el inventario final sale en negativo y en rojo con un aviso, en lugar de esconderlo como 0 y decir «100% Cuadre». Manual actualizado.",
+  "changelog": "Informe IPV: ahora tiene en cuenta los «Ajustes Físicos» (recuentos). Antes se ignoraban y salían inventarios negativos que no eran reales. Un recuento fija la existencia: lo que sobra cuenta como entrada y lo que falta como merma. La valoración de existencias ya no resta por productos en negativo. En los terminales, «Diagnóstico» muestra cuántas ventas tienen solo ellos (hechas antes de vincular).",
   "releaseDate": "2026-12-10",
   "minNativeVersionCode": 1000
 }

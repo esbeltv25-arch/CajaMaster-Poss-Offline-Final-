@@ -66,6 +66,8 @@ export interface SentinelIPVResult {
     invFinalValor: number;
     invFinalValorCosto: number;
     invFinalValorVenta: number;
+    /** Units physically in stock (products with a negative final stock count as 0). */
+    existenciasCant: number;
     vendidoCant: number;
     importeVendido: number;
     costoTotal: number;
@@ -340,6 +342,7 @@ export function runIPVSentinel(
   let sumDispCant = 0;
   let sumDispValor = 0;
   let sumFinalCant = 0;
+  let sumExistencias = 0;
   let sumFinalValor = 0;
   let sumFinalValorCosto = 0;
   let sumFinalValorVenta = 0;
@@ -358,8 +361,12 @@ export function runIPVSentinel(
     sumDispValor += r.dispVentaValor;
     sumFinalCant += r.invFinalCant;
     sumFinalValor += r.invFinalValor;
-    sumFinalValorCosto += r.invFinalCant * r.costoUnitario;
-    sumFinalValorVenta += r.invFinalCant * r.precioVenta;
+    // Existences are physical goods: a negative final stock (sold without a recorded entry) has
+    // no value, so it is left out of the valuation instead of subtracting from it
+    const physical = Math.max(0, r.invFinalCant);
+    sumExistencias += physical;
+    sumFinalValorCosto += physical * r.costoUnitario;
+    sumFinalValorVenta += physical * r.precioVenta;
     sumVendidoCant += r.vendidoCant;
     sumImporteVendido += r.importeVendido;
     sumCostoTotal += r.costoTotal;
@@ -448,6 +455,7 @@ export function runIPVSentinel(
     invFinalValor: sumFinalValorCosto,
     invFinalValorCosto: sumFinalValorCosto,
     invFinalValorVenta: sumFinalValorVenta,
+    existenciasCant: Math.round(sumExistencias * 100) / 100,
     vendidoCant: sumVendidoCant,
     importeVendido: sumImporteVendido,
     costoTotal: sumCostoTotal,

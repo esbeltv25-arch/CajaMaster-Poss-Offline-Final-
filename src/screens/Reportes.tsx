@@ -1748,7 +1748,7 @@ export function ReportesScreen() {
                 <div className="bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <span className="text-[10px] text-slate-500 font-bold uppercase block">Stock Final Total:</span>
                   <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono">
-                    {formatQuantity(totals.invFinalCant)} u
+                    {formatQuantity(totals.existenciasCant)} u
                   </span>
                 </div>
 

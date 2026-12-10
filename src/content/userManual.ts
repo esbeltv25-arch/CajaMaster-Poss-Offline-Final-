@@ -618,8 +618,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "INV. INICIAL: lo que había al empezar el período. ENTRADAS: la mercancía que entró (compras, devoluciones). DISP. VENTA = inicial + entradas.",
           "MERMAS: lo que salió sin venderse. VENDIDO: unidades vendidas (las ventas anuladas no cuentan).",
+          "«Ajuste Físico» (recuento): fija la existencia real. Si contaste más de lo que decía la app, la diferencia suma en ENTRADAS (sobrante); si contaste menos, suma en MERMAS (faltante).",
           "INV. FINAL = disponible − mermas − vendido. Ejemplo: 41 entradas − 6 mermas − 1 vendido = 34.",
           "Si todo cuadra, el informe dice «Control Oficial Verificado» y, en el pie, «Verificado Conforme (100% Cuadre)».",
+          "«Stock Final en Existencia» y su valoración cuentan solo la mercancía que hay de verdad: un producto con inventario final negativo cuenta como 0 ahí (no resta valor).",
         ],
       },
       {
@@ -628,6 +630,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         intro: "Si se vende un producto que, según la app, no tenía existencias (por ejemplo, se dio de alta con stock 0 y nunca se registró su entrada), el inventario final sale en negativo. El informe lo muestra tal cual, en rojo, para que lo veas; nunca lo esconde poniendo 0.",
         bullets: [
           "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
+          "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene: por eso su informe puede tener más ventas que el de la caja.",
           "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
         ],
         steps: [
