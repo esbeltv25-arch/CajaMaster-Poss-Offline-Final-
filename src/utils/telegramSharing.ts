@@ -7,7 +7,7 @@
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
 import { paymentMethodLabel } from "./paymentMethod";
 import { formatCurrency } from "./currency";
-import { zReportBodyLines, zShiftText } from "./zReport";
+import { zReportBodyLines, zShiftText, zDateText } from "./zReport";
 import { fiscalIdText, receiptHeaderText } from "./receiptHeader";
 import { openTelegramWithText } from "./nativeBridge";
 
@@ -147,15 +147,10 @@ export function generateTelegramZReportText(
   biz: BusinessInfo,
   rates?: ExchangeRates
 ): string {
-  const dateStr = closing.date;
-  const timeStr = new Date(closing.closedAt).toLocaleTimeString("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
   const lines: string[] = [
     `📊 *INFORME Z - CIERRE DE CAJA*`,
     `🏢 *${biz.name || "CajaMaster POS"}*`,
-    `📅 *Fecha:* ${dateStr} • *Hora:* ${timeStr}`,
+    `📅 ${zDateText(closing)}`,
   ];
   if (zShiftText(closing)) lines.push(`🕘 *${zShiftText(closing)}*`);
 

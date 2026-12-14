@@ -61,7 +61,7 @@ import { openTelegramShare, generateTelegramZReportText } from "../utils/telegra
 import { openWhatsAppUniversal, openTelegramUniversal, universalShare } from "../utils/universalShare";
 import { openExternalUrl } from "../utils/nativeBridge";
 import { performAutomaticClosingBackup } from "../utils/backupEngine";
-import { zCashRows, zSalesRows, zReportBodyLines, zShiftText } from "../utils/zReport";
+import { zCashRows, zSalesRows, zReportBodyLines, zShiftText, zDate, zDateText } from "../utils/zReport";
 import { computeInventoryFlow, inventoryFlowTotals } from "../utils/inventoryFlow";
 import jsPDF from "jspdf";
 import { fiscalIdLines, fiscalIdText } from "../utils/receiptHeader";
@@ -71,7 +71,6 @@ export function generateZReportShareText(
   biz: BusinessInfo,
   rates: ExchangeRates
 ): string {
-  const timeStr = new Date(closing.closedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   const bizName = biz.name || "ESTABLECIMIENTO COMERCIAL";
   const lines = [
     `📊 *INFORME Z - CIERRE DE CAJA*`,
@@ -80,7 +79,7 @@ export function generateZReportShareText(
     fiscalIdText(biz) ? `🧾 ${fiscalIdText(biz)}` : "",
     biz.phone ? `📞 Tel: ${biz.phone}` : "",
     biz.address ? `📍 Dirección: ${biz.address}` : "",
-    `📅 Fecha: ${closing.date} • ⏰ Hora: ${timeStr}`,
+    `📅 ${zDateText(closing)}`,
     zShiftText(closing) ? `🕘 ${zShiftText(closing)}` : "",
     `--------------------------------`,
     ...zReportBodyLines(closing, rates),
@@ -436,7 +435,7 @@ export function CierreCajaScreen() {
 
   const handleQuickEmail = (c: DailyClosing) => {
     const text = generateZReportShareText(c, state.business, state.rates);
-    const subject = `Cierre de Caja Z - ${c.date} - ${state.business.name || "Mi Negocio"}`;
+    const subject = `Cierre de Caja Z - ${zDate(c.date)} - ${state.business.name || "Mi Negocio"}`;
     openExternalUrl(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`);
   };
 
@@ -1085,7 +1084,7 @@ export function CierreCajaScreen() {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-extrabold text-sm text-slate-950">
-                            Cierre del {c.date}
+                            Cierre del {zDate(c.date)}
                           </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                             {timeStr}
@@ -1373,7 +1372,7 @@ function ZReportModal({
   };
 
   const handleEmail = () => {
-    const subject = `Cierre de Caja Z - ${closing.date} - ${biz.name || "Mi Negocio"}`;
+    const subject = `Cierre de Caja Z - ${zDate(closing.date)} - ${biz.name || "Mi Negocio"}`;
     openExternalUrl(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reportText)}`);
   };
 
@@ -1385,9 +1384,9 @@ function ZReportModal({
 
   const handleNativeShare = async () => {
     const shareRes = await universalShare({
-      title: `Informe Z Cierre Diario - ${closing.date}`,
+      title: `Informe Z Cierre Diario - ${zDate(closing.date)}`,
       text: reportText,
-      dialogTitle: `Informe Z - ${closing.date}`,
+      dialogTitle: `Informe Z - ${zDate(closing.date)}`,
     });
 
     if (shareRes.methodUsed === "clipboardFallback") {
@@ -1556,7 +1555,7 @@ function ZReportModal({
               INFORME Z DE CIERRE DIARIO
             </div>
             <div className="text-[10px] text-slate-500 font-sans">
-              Fecha: {closing.date} • Hora: {new Date(closing.closedAt).toLocaleTimeString("es-ES")}
+              {zDateText(closing, true)}
             </div>
             {zShiftText(closing) && (
               <div className="text-[10.5px] text-slate-800 font-sans font-bold" id="z-shift">
@@ -1723,9 +1722,9 @@ function ZReportModal({
                       <tr className="font-extrabold">
                         <td className="py-0.5">Total</td>
                         <td className="text-right">{n(t.inicial)}</td>
-                        <td className="text-right">+{n(t.entradas)}</td>
-                        <td className="text-right">−{n(t.vendido)}</td>
-                        <td className="text-right">−{n(t.mermas)}</td>
+                        <td className="text-right">{t.entradas ? "+" + n(t.entradas) : "—"}</td>
+                        <td className="text-right">{t.vendido ? "−" + n(t.vendido) : "—"}</td>
+                        <td className="text-right">{t.mermas ? "−" + n(t.mermas) : "—"}</td>
                         <td className="text-right">{n(t.final)}</td>
                       </tr>
                     </tbody>
@@ -1795,7 +1794,7 @@ function ZReportModal({
         handleExecutePrint(selectedPrinter);
       }}
       title="Seleccionar Impresora para Informe Z"
-      subtitle={`Cierre de Caja - Fecha: ${closing.date}`}
+      subtitle={`Cierre de Caja - Fecha: ${zDate(closing.date)}`}
     />
 
     {/* Universal Storage Destination Dialog for Z-Report Modal */}

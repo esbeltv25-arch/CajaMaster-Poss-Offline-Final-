@@ -4,7 +4,7 @@ import type { Sale, DailyClosing, BusinessInfo, ExchangeRates, Product, Movement
 import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
 import { sanitizeClosingData, auditReportData } from "./auditEngine";
-import { zCashRows, zSalesRows, zShiftText } from "./zReport";
+import { zCashRows, zSalesRows, zShiftText, zDate, zDateText } from "./zReport";
 import { fiscalIdLines, fiscalIdText, receiptHeaderLines } from "./receiptHeader";
 import { inventoryFlowTotals } from "./inventoryFlow";
 import { annulmentLine } from "./annulments";
@@ -354,7 +354,7 @@ export function buildZReportPdfPayload(
   doc.setFontSize(8);
   doc.setTextColor(203, 213, 225);
   doc.text(
-    `Fecha: ${closing.date} | Hora: ${new Date(closing.closedAt).toLocaleTimeString("es-ES")} | CajaMaster POS`,
+    `${zDateText(closing, true, " | ")} | CajaMaster POS`,
     54,
     y + 51
   );
@@ -709,8 +709,8 @@ export function buildZReportPdfPayload(
   const { blob, payload } = createPdfPayload(
     doc,
     filename,
-    `Informe Z - ${closing.date}`,
-    `Cierre oficial de caja y arqueo diario del ${closing.date}`
+    `Informe Z - ${zDate(closing.date)}`,
+    `Cierre oficial de caja y arqueo diario del ${zDate(closing.date)}`
   );
   return { doc, blob, filename, payload };
 }
@@ -725,7 +725,7 @@ export async function generateZReportPdf(
   preferShare = false
 ): Promise<{ method: "share" | "download"; success: boolean; blob: Blob; doc: jsPDF; filename: string; payload: FileExportPayload }> {
   const built = buildZReportPdfPayload(rawClosing, biz, rates);
-  const deliverRes = await deliverPdfFile(built.doc, built.filename, `Informe Z - ${rawClosing.date}`, preferShare);
+  const deliverRes = await deliverPdfFile(built.doc, built.filename, `Informe Z - ${zDate(rawClosing.date)}`, preferShare);
   return { ...deliverRes, ...built };
 }
 

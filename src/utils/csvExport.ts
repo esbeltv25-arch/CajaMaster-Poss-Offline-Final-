@@ -10,7 +10,7 @@ import type {
 import type { IPVRow } from "./ipv";
 import { sanitizeClosingData } from "./auditEngine";
 import { inventoryFlowTotals } from "./inventoryFlow";
-import { zShiftText } from "./zReport";
+import { zShiftText, zDate, zClosedLater, zClosedAtText } from "./zReport";
 import { paymentMethodLabel } from "./paymentMethod";
 import { fiscalIdLines } from "./receiptHeader";
 import { runIPVSentinel, toTitleCase, normalizeUnit } from "./accountingSentinel";
@@ -113,7 +113,7 @@ export function buildZReportCsvPayload(
       filename,
       blob,
       mimeType: XLSX_MIME,
-      title: `Comprobante Z Cierre de Caja (${closing.date})`,
+      title: `Comprobante Z Cierre de Caja (${zDate(closing.date)})`,
       description: `Arqueo de caja diario y balance contable de ${business.name || "Negocio"}`,
       category: "EXCEL",
     },
@@ -710,7 +710,7 @@ export function exportDailyClosingToCsv(
     // Header
     [escapeCsv("INFORME Z - CIERRE DIARIO Y ARQUEO DE CAJA")].join(","),
     [escapeCsv("Establecimiento:"), escapeCsv(business.name || "Negocio"), escapeCsv("Responsable / Cajero:"), escapeCsv(closing.cashier || business.owner || "Cajero")].join(","),
-    [escapeCsv("Fecha del Cierre:"), escapeCsv(closing.date), escapeCsv("Hora de Emisión:"), escapeCsv(timeStr)].join(","),
+    [escapeCsv(zClosedLater(closing) ? "Fecha del turno:" : "Fecha del Cierre:"), escapeCsv(zDate(closing.date)), escapeCsv(zClosedLater(closing) ? "Cerrado el:" : "Hora de Emisión:"), escapeCsv(zClosedLater(closing) ? zClosedAtText(closing) : timeStr)].join(","),
     ...(closing.periodStart ? [[escapeCsv("Turno:"), escapeCsv(zShiftText(closing).replace(/^Turno: /, ""))].join(",")] : []),
     ...fiscalIdLines(business).map((l) => [escapeCsv(`${l.label}:`), escapeCsv(l.value)].join(",")),
     [escapeCsv("Auditoría Contable:"), escapeCsv("✓ Verificada 100% Conforme (ISO-POS)")].join(","),
@@ -828,8 +828,8 @@ export async function downloadOrShareDailyClosingCsv(
   return triggerCsvDownloadOrShare(
     filename,
     csvContent,
-    `Cierre de Caja Z - ${closing.date}`,
-    `Arqueo de caja y balance de inventario del día ${closing.date}`,
+    `Cierre de Caja Z - ${zDate(closing.date)}`,
+    `Arqueo de caja y balance de inventario del día ${zDate(closing.date)}`,
     preferShare
   );
 }
