@@ -553,7 +553,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         steps: [
           "Si te das cuenta esa misma noche (por ejemplo a las 2 de la madrugada): abre «CIERRE» y hazlo como siempre. Arriba verás «⏰ Este turno viene del … y no se cerró».",
           "Cuenta el dinero que hay en la caja en ese momento y toca «CERRAR DÍA Y REGISTRAR BALANCE Z».",
-          "El Informe Z se guarda con la fecha del día en que empezó el turno, y su línea «Turno» dice desde qué día y hora hasta qué día y hora (por ejemplo «desde el 09/12 18:00 hasta el 10/12 02:05»).",
+          "El Informe Z se guarda con la fecha del día en que empezó el turno, y su línea «Turno» dice desde qué día y hora hasta qué día y hora (por ejemplo «desde el 09/12 18:00 hasta el 10/12 02:05»). Si cierras días después, la cabecera lo dice claro: «Fecha del turno: 10/12/2026 • Cerrado el 14/12/2026 a las 14:39»; así nadie lo confunde con un cierre hecho el día 10.",
           "Si te das cuenta a la mañana siguiente: al abrir «CAJA» aparece el aviso «⏰ Falta el cierre Z del turno del …». Toca «Cerrar ahora» y haz el cierre ANTES de la primera venta del día.",
         ],
         bullets: [

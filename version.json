@@ -1,9 +1,9 @@
 {
-  "version": "1.6.39",
-  "versionCode": 1447,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.39.zip",
+  "version": "1.6.40",
+  "versionCode": 1448,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.40.zip",
   "mandatory": false,
-  "changelog": "Kardex: las ventas hechas en otro equipo y los cambios de existencia que llegan por sincronización ahora quedan registrados (Venta #N, Ajuste «Existencia actualizada desde otro equipo», Stock inicial para productos recibidos), así el «antes → después» encadena sin saltos. PDF del Kardex: la línea de datos del negocio ya no se monta sobre la fecha de emisión, la tarjeta «Ajustes de stock» muestra el cambio neto con signo y el número de ajustes, y los ajustes llevan su signo (+/−). Manual actualizado.",
+  "changelog": "Informe Z: las fechas salen como 10/12/2026 en vez de 2026-12-10 (pantalla, WhatsApp, Telegram, PDF, impresora, Excel e historial de cierres). Si el turno se cierra días después, la cabecera dice «Fecha del turno: 10/12/2026 • Cerrado el 14/12/2026 a las 14:39» en lugar de mezclar la fecha del turno con la hora del cierre. En el movimiento del inventario, los totales a cero ya no salen como «+0» o «−0». Manual actualizado.",
   "releaseDate": "2026-12-14",
   "minNativeVersionCode": 1000
 }

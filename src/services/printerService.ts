@@ -14,6 +14,7 @@ import type {
 } from "../types";
 import { formatCurrency, roundCurrency, cashByCurrencyLines } from "../utils/currency";
 import { sanitizeClosingData } from "../utils/auditEngine";
+import { zDate, zClosedLater, zClosedAtText } from "../utils/zReport";
 import {
   isUnimplementedError,
   nativeBtListPaired,
@@ -1002,8 +1003,8 @@ export function buildZReportText(
   lines.push(centerText(cols >= 40 ? "*** CIERRE DE CAJA (INFORME Z) ***" : "CIERRE DE CAJA - INFORME Z", cols));
   lines.push(centerText("[AUDITORÍA MATEMÁTICA OK]", cols));
   lines.push(divider("=", cols));
-  lines.push(padLine("FECHA:", closing.date, cols));
-  lines.push(padLine("HORA CIERRE:", new Date(closing.closedAt).toLocaleTimeString("es-ES"), cols));
+  lines.push(padLine(zClosedLater(closing) ? "FECHA TURNO:" : "FECHA:", zDate(closing.date), cols));
+  lines.push(padLine(zClosedLater(closing) ? "CERRADO:" : "HORA CIERRE:", zClosedAtText(closing), cols));
   if (closing.periodStart) {
     const hm = (ts: number) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     const twoDays = new Date(closing.periodStart).toDateString() !== new Date(closing.closedAt).toDateString();

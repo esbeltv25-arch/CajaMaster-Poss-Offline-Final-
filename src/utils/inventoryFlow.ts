@@ -96,7 +96,7 @@ export function inventoryFlowTextLines(rows: InventoryFlowItem[] | undefined, ma
   const t = inventoryFlowTotals(rows);
   const out = [
     `📦 *MOVIMIENTO DEL INVENTARIO EN EL TURNO:*`,
-    `• Al empezar: ${q(t.inicial)} · Entradas: +${q(t.entradas)} · Vendido: −${q(t.vendido)} · Mermas: −${q(t.mermas)}${t.ajustes ? ` · Ajustes: ${signed(t.ajustes)}` : ""} · Queda: ${q(t.final)}`,
+    `• Al empezar: ${q(t.inicial)} · Entradas: ${t.entradas ? "+" + q(t.entradas) : "0"} · Vendido: ${t.vendido ? "−" + q(t.vendido) : "0"} · Mermas: ${t.mermas ? "−" + q(t.mermas) : "0"}${t.ajustes ? ` · Ajustes: ${signed(t.ajustes)}` : ""} · Queda: ${q(t.final)}`,
   ];
   if (moved.length === 0) {
     out.push(`• Sin entradas, ventas ni mermas en este turno.`);

@@ -33,6 +33,40 @@ export function zShiftText(c: Pick<DailyClosing, "periodStart" | "closedAt">): s
   return `Turno: ${fromMidnight ? "desde el inicio del día (00:00)" : `desde las ${hm(c.periodStart)}`} hasta las ${hm(c.closedAt)}`;
 }
 
+/** «2026-12-10» → «10/12/2026» (anything else is returned as it is). */
+export function zDate(iso: string | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || "";
+}
+
+const localKey = (ts: number) => {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/** True when the Z was closed on a later day than the date it is filed under (forgotten closing). */
+export function zClosedLater(c: Pick<DailyClosing, "date" | "closedAt">): boolean {
+  return !!c.date && !!c.closedAt && localKey(c.closedAt) !== c.date;
+}
+
+/**
+ * Date line of the Z. Normal day: «Fecha: 14/12/2026 • Hora: 14:52».
+ * Shift that was closed days later: «Fecha del turno: 10/12/2026 • Cerrado el 14/12/2026 a las 14:39»,
+ * so nobody reads it as «the 10th at 14:39».
+ */
+export function zDateText(c: Pick<DailyClosing, "date" | "closedAt">, withSeconds = false, sep = " • "): string {
+  const time = new Date(c.closedAt).toLocaleTimeString("es-ES", withSeconds ? undefined : { hour: "2-digit", minute: "2-digit" });
+  if (zClosedLater(c)) return `Fecha del turno: ${zDate(c.date)}${sep}Cerrado el ${zDate(localKey(c.closedAt))} a las ${time}`;
+  return `Fecha: ${zDate(c.date)}${sep}Hora: ${time}`;
+}
+
+/** «Cerrado: 14/12/2026 14:39» value for the printer / Excel when the closing came later. */
+export function zClosedAtText(c: Pick<DailyClosing, "date" | "closedAt">): string {
+  const time = new Date(c.closedAt).toLocaleTimeString("es-ES");
+  return zClosedLater(c) ? `${zDate(localKey(c.closedAt))} ${time}` : time;
+}
+
 export type ZRow = { label: string; value: string; strong?: boolean };
 
 /** Sales of the shift (all payment methods). */
