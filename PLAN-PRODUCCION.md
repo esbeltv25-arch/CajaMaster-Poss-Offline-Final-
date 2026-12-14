@@ -9,12 +9,12 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
-- [ ] **Venta en efectivo** con cambio; el recibo se ve bien.
+- [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
 - [ ] **Venta por Transfermóvil / EnZona** (marcar pagado).
 - [ ] **Venta mixta** (parte efectivo, parte transferencia).
 - [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
 - [ ] **Recibo**: compartir por WhatsApp, Telegram y PDF; imprimir si tienes impresora.
-- [ ] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla.
+- [x] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla. ✅ 14/12 (Mesa 2, ticket #36)
 - [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular.
 
 ### Inventario
@@ -39,7 +39,7 @@ Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra 
 ### Seguridad y datos
 - [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
-- [ ] **Datos fiscales** (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
+- [ ] **Datos fiscales** *(en pantalla ✅ 14/12; faltan PDF, WhatsApp, Telegram e impresora)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
 - [ ] **Paso a la base de datos interna (1.6.4)**: al actualizar, todos tus productos, fotos, ventas y cierres siguen ahí; «Información del equipo» → «Almacén de datos» dice «Base de datos interna». **Haz una copia de seguridad antes de actualizar.**
 - [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.
