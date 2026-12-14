@@ -335,7 +335,7 @@ export function exportKardexToCsv(
     const fecha = dateObj.toLocaleDateString("es-ES");
     const hora = dateObj.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const movLabel = getMovementLabel(m.type);
-    const sign = m.type === "ENTRY" || m.type === "INITIAL" || m.type === "RETURN" ? "+" : (m.type === "SALE" || m.type === "LOSS" ? "-" : "");
+    const sign = m.type === "ENTRY" || m.type === "INITIAL" || m.type === "RETURN" ? "+" : (m.type === "SALE" || m.type === "LOSS" ? "-" : (Number(m.resultingStock) < Number(m.previousStock) ? "-" : Number(m.resultingStock) > Number(m.previousStock) ? "+" : ""));
     const qtyFormatted = `${sign}${m.qty}`;
     const totalCost = m.totalCost !== undefined ? m.totalCost : m.qty * (m.unitCost || 0);
 

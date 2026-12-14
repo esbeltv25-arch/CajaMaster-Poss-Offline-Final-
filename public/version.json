@@ -1,9 +1,9 @@
 {
-  "version": "1.6.38",
-  "versionCode": 1446,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.38.zip",
+  "version": "1.6.39",
+  "versionCode": 1447,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.39.zip",
   "mandatory": false,
-  "changelog": "Cierre Z: el turno ya no termina a medianoche, sino al hacer el cierre. Si se olvidó cerrar o el negocio abre de noche, el cierre siguiente incluye todas las ventas pendientes, se guarda con la fecha del día en que empezó el turno y su línea «Turno» indica los dos días. En CAJA aparece el aviso «Falta el cierre Z del turno del …» (desde las 5:00) con el botón «Cerrar ahora». La fecha del cierre ya no se adelanta un día al cerrar de noche en Cuba. «Productos por vencer» muestra la foto del producto. Manual: «Se me olvidó el cierre / el turno pasa de medianoche».",
-  "releaseDate": "2026-12-10",
+  "changelog": "Kardex: las ventas hechas en otro equipo y los cambios de existencia que llegan por sincronización ahora quedan registrados (Venta #N, Ajuste «Existencia actualizada desde otro equipo», Stock inicial para productos recibidos), así el «antes → después» encadena sin saltos. PDF del Kardex: la línea de datos del negocio ya no se monta sobre la fecha de emisión, la tarjeta «Ajustes de stock» muestra el cambio neto con signo y el número de ajustes, y los ajustes llevan su signo (+/−). Manual actualizado.",
+  "releaseDate": "2026-12-14",
   "minNativeVersionCode": 1000
 }

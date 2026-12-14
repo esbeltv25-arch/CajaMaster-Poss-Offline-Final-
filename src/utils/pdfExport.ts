@@ -1590,7 +1590,14 @@ export function buildKardexPdfPayload(
     cleanCorruptCharacters(business.address || ""),
     business.phone ? `Tel: ${cleanCorruptCharacters(business.phone)}` : "",
   ].filter(Boolean).join(" | ");
-  doc.text(bizSub || "Sistema de Control de Inventario y Kardex", 36, 48);
+  {
+    // The right-hand column (Período / Emisión / Registros) takes ~150 pt: wrap the business line
+    // before it instead of writing on top of it
+    const maxW = pageWidth - 72 - 150;
+    const lines = (doc.splitTextToSize(bizSub || "Sistema de Control de Inventario y Kardex", maxW) as string[]).slice(0, 2);
+    if (lines.length > 1) doc.setFontSize(7.5);
+    doc.text(lines, 36, lines.length > 1 ? 44 : 48);
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
@@ -1615,6 +1622,7 @@ export function buildKardexPdfPayload(
   let totalLossQty = 0;
   let totalLossCost = 0;
   let totalAdjustQty = 0;
+  let totalAdjustOps = 0;
 
   movements.forEach((m) => {
     const cost = m.totalCost !== undefined ? m.totalCost : m.qty * (m.unitCost || 0);
@@ -1628,7 +1636,10 @@ export function buildKardexPdfPayload(
       totalLossQty += m.qty;
       totalLossCost += cost;
     } else {
-      totalAdjustQty += m.qty;
+      const prev = Number(m.previousStock);
+      const next = Number(m.resultingStock);
+      totalAdjustQty += Number.isFinite(prev) && Number.isFinite(next) ? next - prev : 0;
+      totalAdjustOps += 1;
     }
   });
 
@@ -1638,7 +1649,7 @@ export function buildKardexPdfPayload(
     { title: "ENTRADAS (+)", qty: `+${totalEntriesQty} u`, val: formatCurrency(totalEntriesCost, "CUP", rates), bg: [240, 253, 244], border: [187, 247, 208], text: [22, 101, 52] },
     { title: "VENTAS (-)", qty: `-${totalSalesQty} u`, val: formatCurrency(totalSalesCost, "CUP", rates), bg: [239, 246, 255], border: [191, 219, 254], text: [30, 64, 175] },
     { title: "MERMAS / ROTURAS (-)", qty: `-${totalLossQty} u`, val: formatCurrency(totalLossCost, "CUP", rates), bg: [255, 241, 242], border: [254, 205, 211], text: [159, 18, 57] },
-    { title: "AJUSTES DE STOCK", qty: `${totalAdjustQty} u`, val: `${movements.length} ops`, bg: [248, 250, 252], border: [226, 232, 240], text: [51, 65, 85] },
+    { title: "AJUSTES DE STOCK", qty: `${totalAdjustQty > 0 ? "+" : ""}${totalAdjustQty} u`, val: `${totalAdjustOps} ajuste${totalAdjustOps === 1 ? "" : "s"}`, bg: [248, 250, 252], border: [226, 232, 240], text: [51, 65, 85] },
   ];
 
   kpis.forEach((k, i) => {
@@ -1658,7 +1669,7 @@ export function buildKardexPdfPayload(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`Costo: ${k.val}`, kx + 8, y + 36);
+    doc.text(i === 3 ? k.val : `Costo: ${k.val}`, kx + 8, y + 36);
   });
 
   y += 52;
@@ -1769,7 +1780,7 @@ export function buildKardexPdfPayload(
     curX += cols[2].width;
 
     // Qty with sign
-    const sign = m.type === "ENTRY" || m.type === "INITIAL" || m.type === "RETURN" ? "+" : (m.type === "SALE" || m.type === "LOSS" ? "-" : "");
+    const sign = m.type === "ENTRY" || m.type === "INITIAL" || m.type === "RETURN" ? "+" : (m.type === "SALE" || m.type === "LOSS" ? "-" : (Number(m.resultingStock) < Number(m.previousStock) ? "-" : Number(m.resultingStock) > Number(m.previousStock) ? "+" : ""));
     drawTextFit(doc, `${sign}${m.qty} ${m.productUnit || "u"}`, curX + cols[3].width - 4, y + 11, cols[3].width - 6, 6.5, { align: "right" });
     curX += cols[3].width;
 
