@@ -1,4 +1,4 @@
-import { estimateDrawerCash, saleCashPart, saleFromEarlierShift } from "../utils/annulments";
+import { estimateDrawerCash, pendingClosingSince, saleCashPart, saleFromEarlierShift } from "../utils/annulments";
 import { paymentMethodLabel } from "../utils/paymentMethod";
 import { useState, useMemo, useEffect, type SyntheticEvent } from "react";
 import { NumericInput } from "../components/NumericInput";
@@ -33,6 +33,7 @@ import { useTheme } from "../themeContext";
 import type { Sale, CurrencyCode, PaymentMethod, PaymentStatus, GatewayPayload } from "../types";
 import { DigitalPaymentPanel, MarkPaidInline, type DigitalPaymentState } from "../components/DigitalPaymentPanel";
 import { syncSalesWithBackend } from "../services/syncService";
+import { syncService } from "../services/multiDeviceSync";
 import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
 import { useBarcodeGun } from "../hooks/useBarcodeGun";
 import { findProductByBarcode, scanFeedback } from "../services/barcodeScan";
@@ -108,6 +109,23 @@ export function CajaScreen({
   // true when the receipt opens right after charging (not from «Ver Recibo»)
   const [lastSaleJustCharged, setLastSaleJustCharged] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // A Z of an earlier day is missing (re-checked every minute: the day changes while the app is open)
+  const [clockTick, setClockTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setClockTick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const pendingSince = useMemo(
+    () => {
+      // A secondary terminal does not make the Z: the caja principal does
+      const cfg = syncService.getConfig();
+      if (cfg.enabled && cfg.role === "secondary") return null;
+      return pendingClosingSince(state);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.sales, state.closings, clockTick]
+  );
 
   // Barcode scanning (camera or USB/Bluetooth gun)
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -213,7 +231,7 @@ export function CajaScreen({
   const [annulRestock, setAnnulRestock] = useState(true);
   const [annulRefund, setAnnulRefund] = useState(true);
   // Cash part of the sale being annulled, only when it belongs to an earlier shift (else it simply drops out of the totals)
-  const annulRefundable = annulTarget && saleFromEarlierShift(annulTarget, state.closings) ? saleCashPart(annulTarget) : 0;
+  const annulRefundable = annulTarget && saleFromEarlierShift(annulTarget, state.closings, Date.now(), state.sales) ? saleCashPart(annulTarget) : 0;
   // Cash the drawer should hold now: a refund bigger than that cannot have come from the drawer
   const drawerCashNow = annulRefundable > 0 ? estimateDrawerCash(state) : 0;
   const refundExceedsDrawer = annulRefundable > 0 && annulRefund && annulRefundable > drawerCashNow;
@@ -516,6 +534,21 @@ export function CajaScreen({
           </div>
         }
       />
+
+      {pendingSince !== null && (
+        <button
+          id="pending-closing-banner"
+          onClick={() => window.dispatchEvent(new CustomEvent("cajamaster-nav", { detail: "cierre" }))}
+          className="mx-1.5 sm:mx-3 mt-1 px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold text-left flex items-center justify-between gap-2 cursor-pointer shrink-0"
+        >
+          <span>
+            ⏰ Falta el cierre Z del turno del{" "}
+            {new Date(pendingSince).toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit" })}. Hazlo antes de
+            seguir vendiendo para que cada día tenga su informe.
+          </span>
+          <span className="underline shrink-0">Cerrar ahora</span>
+        </button>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex min-h-0 overflow-hidden">

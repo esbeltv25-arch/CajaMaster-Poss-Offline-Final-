@@ -13,6 +13,7 @@ export type StockLot = {
   productId: string;
   productName: string;
   productEmoji?: string;
+  productImage?: string;
   unit: string;
   lot?: string;
   expiryDate: string;
@@ -99,6 +100,7 @@ export function productLots(product: Product, movements: Movement[], now: Date =
         productId: product.id,
         productName: product.name,
         productEmoji: product.emoji,
+        productImage: product.image || undefined,
         unit: product.unit,
         lot: e.lot || undefined,
         expiryDate: e.expiryDate,

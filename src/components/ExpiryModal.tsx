@@ -102,7 +102,11 @@ export function ExpiryModal({
                     expired ? "border-rose-300 bg-rose-50 dark:bg-rose-950/30" : "border-amber-300 bg-amber-50 dark:bg-amber-950/30"
                   }`}
                 >
-                  <div className="text-2xl">{l.productEmoji || "📦"}</div>
+                  {l.productImage ? (
+                    <img src={l.productImage} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
+                  ) : (
+                    <div className="text-2xl">{l.productEmoji || "📦"}</div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{l.productName}</div>
                     <div className="text-[11px] text-slate-600 dark:text-slate-300">

@@ -28,7 +28,8 @@ import { formatCurrency, roundCurrency } from "../utils/currency";
 import { useUserSession, getSession, endShift } from "../services/userSession";
 
 /** Cash portion of a sale. Same rule as the IPVE report (Reportes.tsx). */
-import { annulmentLine, annulmentsRefundTotal, shiftAnnulments } from "../utils/annulments";
+import { annulmentLine, annulmentsRefundTotal, currentShiftStart, inShift, shiftAnnulments } from "../utils/annulments";
+import { localDateKey } from "../utils/expiry";
 function mixedCashPart(s: { paymentMethod: string; total: number; cashPaid?: number }): number {
   const total = Number(s.total) || 0;
   if (s.paymentMethod !== "mixed") return total;
@@ -136,29 +137,35 @@ export function CierreCajaScreen() {
   const [auditModalReport, setAuditModalReport] = useState<AuditReport | null>(null);
   const [storagePayload, setStoragePayload] = useState<FileExportPayload | null>(null);
 
-  // Today's Sales Calculation
-  // Recomputed on every render: a POS left open past midnight must switch day
-  const startOfDay = (() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    return now.getTime();
+  // Shift period: from the last closing (even if it was yesterday: a shift that crosses midnight, or
+  // a closing forgotten until the next day, keeps its sales). Recomputed on every render.
+  const nowTs = Date.now();
+  const periodStart = currentShiftStart(state.closings, nowTs, state.sales);
+  const lastClosingToday = state.closings.find((c) => c.closedAt === periodStart) || null;
+  const startOfToday = (() => {
+    const d = new Date(nowTs);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
   })();
-
-  // Shift period: a second closing on the same day only covers the sales made after the previous one
-  const lastClosingToday = state.closings
-    .filter((c) => c.closedAt >= startOfDay)
-    .reduce<DailyClosing | null>((acc, c) => (!acc || c.closedAt > acc.closedAt ? c : acc), null);
-  const periodStart = lastClosingToday ? lastClosingToday.closedAt : startOfDay;
 
   const todaySales = useMemo(() => {
     return state.sales.filter(
       (s) =>
-        s.ts >= startOfDay &&
-        s.ts > (lastClosingToday ? lastClosingToday.closedAt : 0) &&
+        inShift(s.ts, periodStart, state.closings) &&
         s.paymentStatus !== "CANCELADO" &&
         s.paymentStatus !== "FALLIDO"
     );
-  }, [state.sales, startOfDay, lastClosingToday]);
+  }, [state.sales, state.closings, periodStart]);
+  // The shift holds sales of an earlier day (forgotten closing or a night shift)
+  const firstSaleTs = todaySales.reduce((acc, s) => Math.min(acc, s.ts), Infinity);
+  const shiftFromEarlierDay = Number.isFinite(firstSaleTs) && firstSaleTs < startOfToday;
+  // The Z belongs to the business day on which its first sale was made
+  const closingDate = localDateKey(new Date(Number.isFinite(firstSaleTs) ? firstSaleTs : nowTs));
+  // Start written on the Z: a normal day (last closing was last night, no sales before midnight) still
+  // reads «desde el inicio del día»; the exact boundary is only shown for a shift that spans two days.
+  const reportStart = shiftFromEarlierDay || periodStart >= startOfToday ? periodStart : startOfToday;
+  const shortDayTime = (ts: number) =>
+    new Date(ts).toLocaleString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   // Sales per seller in this period (only when users are configured)
   const salesBySeller = useMemo(() => {
@@ -207,12 +214,11 @@ export function CierreCajaScreen() {
               e.fromCashDrawer &&
               e.paymentMethod === "cash" &&
               (!e.currency || e.currency === "CUP") &&
-              e.date === todayKey() &&
-              e.createdAt > (lastClosingToday ? lastClosingToday.closedAt : 0)
+              inShift(e.createdAt, periodStart, state.closings)
           )
           .reduce((a, e) => a + e.amount, 0)
       ),
-    [state.expenses, lastClosingToday]
+    [state.expenses, state.closings, periodStart]
   );
   // Sales annulled during this shift; refunds of sales of earlier shifts come out of the drawer
   const annulments = useMemo(() => shiftAnnulments(state.sales, periodStart), [state.sales, periodStart]);
@@ -382,7 +388,8 @@ export function CierreCajaScreen() {
       cashExpenses: drawerExpensesCUP || undefined,
       cashRefunds: drawerRefundsCUP || undefined,
       annulments: annulments.length ? annulments : undefined,
-      periodStart,
+      periodStart: reportStart,
+      date: closingDate,
       transferSales: roundCurrency(transferSalesTotal),
       totalSales: roundCurrency(totalSalesAmount),
       totalTickets: todaySales.length,
@@ -521,13 +528,25 @@ export function CierreCajaScreen() {
       )}
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 text-slate-900">
+        {shiftFromEarlierDay && (
+          <div id="cierre-pending-shift" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-1">
+            <div className="font-black">⏰ Este turno viene del {shortDayTime(firstSaleTs)} y no se cerró</div>
+            <div>
+              Este cierre incluye todas las ventas desde entonces y se guardará con la fecha <b>{closingDate.split("-").reverse().join("/")}</b>,
+              el día en que empezó el turno. Cuenta el dinero que hay ahora en la caja.
+            </div>
+          </div>
+        )}
+
         {/* Section 1: Sales of the Day Summary */}
         <div className="rounded-3xl bg-slate-900 text-white p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <IconCoins size={20} className="text-amber-400" />
               <h2 className="font-extrabold text-sm uppercase tracking-wider">
-                {lastClosingToday
+                {shiftFromEarlierDay
+                  ? `Ventas del turno (desde el ${new Date(Math.max(periodStart, Math.min(firstSaleTs, nowTs))).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })})`
+                  : lastClosingToday && periodStart >= startOfToday
                   ? `Ventas del turno (desde las ${new Date(periodStart).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })})`
                   : "Ventas de la Jornada (Hoy)"}
               </h2>
@@ -567,7 +586,7 @@ export function CierreCajaScreen() {
             </div>
 
             <div className="bg-amber-400/10 p-3 rounded-2xl border border-amber-400/30 col-span-2 sm:col-span-1">
-              <div className="text-[10px] text-amber-300 font-bold uppercase">{lastClosingToday ? "TOTAL DEL TURNO" : "TOTAL GENERAL DÍA"}</div>
+              <div className="text-[10px] text-amber-300 font-bold uppercase">{lastClosingToday || shiftFromEarlierDay ? "TOTAL DEL TURNO" : "TOTAL GENERAL DÍA"}</div>
               <div className="text-base font-extrabold text-amber-400 mt-0.5">
                 {formatCurrency(totalSalesAmount, "CUP", state.rates)}
               </div>

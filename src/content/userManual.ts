@@ -510,7 +510,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       {
         title: "Qué muestra el cierre",
         bullets: [
-          "«Ventas del turno (desde las HH:MM)»: desde el último cierre de hoy; si es el primer cierre del día, desde el inicio del día.",
+          "«Ventas del turno»: todas las ventas desde el último cierre Z, aunque ese cierre fuera ayer. Si es el primer cierre del día, el informe dice «desde el inicio del día».",
           "Ventas en efectivo, transferencias, número de tickets y total del turno.",
           "Ventas por vendedor (si hay usuarios).",
           "Responsable del turno: el usuario que hace el cierre.",
@@ -540,6 +540,27 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Al cerrar el informe Z, el turno termina y entra el siguiente vendedor.",
         ],
         tips: ["Puedes hacer varios cierres en el mismo día (uno por turno): cada uno cuenta solo las ventas desde el anterior."],
+      },
+      {
+        title: "Se me olvidó el cierre / el turno pasa de medianoche",
+        isNew: true,
+        intro:
+          "El turno no termina a las 12 de la noche: termina cuando haces el cierre Z. Si se te olvidó cerrar, o tu negocio abre de noche (bar, cafetería, discoteca), no pierdes nada: el cierre siguiente incluye todas las ventas desde el último cierre.",
+        steps: [
+          "Si te das cuenta esa misma noche (por ejemplo a las 2 de la madrugada): abre «CIERRE» y hazlo como siempre. Arriba verás «⏰ Este turno viene del … y no se cerró».",
+          "Cuenta el dinero que hay en la caja en ese momento y toca «CERRAR DÍA Y REGISTRAR BALANCE Z».",
+          "El Informe Z se guarda con la fecha del día en que empezó el turno, y su línea «Turno» dice desde qué día y hora hasta qué día y hora (por ejemplo «desde el 09/12 18:00 hasta el 10/12 02:05»).",
+          "Si te das cuenta a la mañana siguiente: al abrir «CAJA» aparece el aviso «⏰ Falta el cierre Z del turno del …». Toca «Cerrar ahora» y haz el cierre ANTES de la primera venta del día.",
+        ],
+        bullets: [
+          "Si vendes sin haber hecho el cierre pendiente, esas ventas nuevas también entran en ese cierre (un solo informe para los dos días). No se pierde nada, pero es mejor cerrar antes para que cada día tenga su informe.",
+          "El aviso de CAJA sale a partir de las 5 de la madrugada, para no molestar a los negocios que siguen abiertos pasada la medianoche.",
+          "Con varios dispositivos, el cierre lo hace la caja principal: los terminales secundarios no muestran este aviso.",
+        ],
+        tips: [
+          "Para no olvidarlo: haz el cierre como último paso del día, antes de apagar las luces, y pon una alarma en el teléfono a la hora de cerrar.",
+          "El IPV se calcula con las ventas y movimientos de cada día, no con el cierre: las ventas de ayer siguen saliendo en el IPV de ayer aunque cierres hoy. Solo los ajustes del recuento físico que hagas en ese cierre quedan con la fecha y hora en que cierras.",
+        ],
       },
       {
         title: "Gastos del negocio",
