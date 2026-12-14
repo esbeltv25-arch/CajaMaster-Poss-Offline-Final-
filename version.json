@@ -1,9 +1,9 @@
 {
-  "version": "1.6.40",
-  "versionCode": 1448,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.40.zip",
+  "version": "1.6.41",
+  "versionCode": 1449,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.41.zip",
   "mandatory": false,
-  "changelog": "Informe Z: las fechas salen como 10/12/2026 en vez de 2026-12-10 (pantalla, WhatsApp, Telegram, PDF, impresora, Excel e historial de cierres). Si el turno se cierra días después, la cabecera dice «Fecha del turno: 10/12/2026 • Cerrado el 14/12/2026 a las 14:39» en lugar de mezclar la fecha del turno con la hora del cierre. En el movimiento del inventario, los totales a cero ya no salen como «+0» o «−0». Manual actualizado.",
+  "changelog": "Al cerrar el turno aparece el cartel «✅ Turno cerrado» antes de pedir el PIN: dice de quién era el turno, desde cuándo hasta cuándo, los tickets, el total vendido y si la caja cuadra, y avisa de que las ventas siguientes son del turno siguiente. Con usuarios, el botón «Pasar al turno siguiente (pedir PIN)» lleva a la pantalla de PIN. Manual actualizado.",
   "releaseDate": "2026-12-14",
   "minNativeVersionCode": 1000
 }

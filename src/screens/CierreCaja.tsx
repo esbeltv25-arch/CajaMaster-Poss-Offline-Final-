@@ -61,7 +61,7 @@ import { openTelegramShare, generateTelegramZReportText } from "../utils/telegra
 import { openWhatsAppUniversal, openTelegramUniversal, universalShare } from "../utils/universalShare";
 import { openExternalUrl } from "../utils/nativeBridge";
 import { performAutomaticClosingBackup } from "../utils/backupEngine";
-import { zCashRows, zSalesRows, zReportBodyLines, zShiftText, zDate, zDateText } from "../utils/zReport";
+import { zCashRows, zSalesRows, zReportBodyLines, zShiftText, zDate, zDateText, zDiscrepancyText } from "../utils/zReport";
 import { computeInventoryFlow, inventoryFlowTotals } from "../utils/inventoryFlow";
 import jsPDF from "jspdf";
 import { fiscalIdLines, fiscalIdText } from "../utils/receiptHeader";
@@ -130,6 +130,8 @@ export function CierreCajaScreen() {
   });
   const [notes, setNotes] = useState("");
   const [lastClosing, setLastClosing] = useState<DailyClosing | null>(null);
+  // Shown after the Z of a closing that was just made: «Turno cerrado», before the PIN screen
+  const [shiftClosedCard, setShiftClosedCard] = useState<DailyClosing | null>(null);
   const { session } = useUserSession();
   const [selectedHistoricalClosing, setSelectedHistoricalClosing] = useState<DailyClosing | null>(null);
   const [copyToast, setCopyToast] = useState<string | null>(null);
@@ -1218,14 +1220,53 @@ export function CierreCajaScreen() {
           closing={lastClosing || selectedHistoricalClosing!}
           onOpenAudit={(report) => setAuditModalReport(report)}
           onClose={() => {
-            const closedNow = Boolean(lastClosing);
+            const justClosed = lastClosing;
             setLastClosing(null);
             setSelectedHistoricalClosing(null);
-            // The Z closing ends the shift: the next person must identify with their PIN
-            if (closedNow && getSession()) endShift();
+            // Tell the seller clearly that the shift is over before the PIN screen appears
+            if (justClosed) setShiftClosedCard(justClosed);
           }}
         />
       )}
+
+      {shiftClosedCard && (() => {
+        const c = shiftClosedCard;
+        const withUsers = Boolean(getSession());
+        const diff = roundCurrency(c.cashDiscrepancy || 0);
+        const diffCls = Math.abs(diff) < 0.01 ? "text-emerald-700" : diff > 0 ? "text-sky-700" : "text-rose-700";
+        const finish = () => {
+          setShiftClosedCard(null);
+          // The Z closing ends the shift: the next person must identify with their PIN
+          if (getSession()) endShift();
+        };
+        return (
+          <div id="shift-closed-card" role="dialog" aria-modal="true" className="fixed inset-0 z-[90] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 text-center space-y-4">
+              <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center text-4xl">✅</div>
+              <div>
+                <div className="text-2xl font-black text-slate-950">Turno cerrado</div>
+                {c.cashier && <div className="text-sm font-bold text-slate-700 mt-1">Turno de {c.cashier}</div>}
+                {zShiftText(c) && <div className="text-xs text-slate-500 mt-0.5">{zShiftText(c)}</div>}
+              </div>
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-sm space-y-1.5 text-left">
+                <div className="flex justify-between gap-2"><span className="text-slate-600">Tickets</span><b>{c.totalTickets}</b></div>
+                <div className="flex justify-between gap-2"><span className="text-slate-600">Total vendido</span><b>{formatCurrency(c.totalSales, "CUP", state.rates)}</b></div>
+                <div className="flex justify-between gap-2"><span className="text-slate-600">Caja</span><b className={diffCls} id="shift-closed-diff">{zDiscrepancyText(c, state.rates)}</b></div>
+              </div>
+              <div className="text-xs text-slate-600 leading-relaxed">
+                El Informe Z quedó guardado en «Historial de cierres». Las ventas que se hagan a partir de ahora son del <b>turno siguiente</b>.
+              </div>
+              <button
+                id="btn-shift-closed-next"
+                onClick={finish}
+                className="w-full py-3.5 rounded-2xl bg-slate-950 text-white font-black text-sm active:scale-[0.98] transition"
+              >
+                {withUsers ? "Pasar al turno siguiente (pedir PIN)" : "Empezar el turno siguiente"}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Interactive Audit Verification Modal */}
       <AuditReportModal
