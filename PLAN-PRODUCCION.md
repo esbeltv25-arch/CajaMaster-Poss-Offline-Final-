@@ -18,14 +18,19 @@ Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra 
 - [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular.
 
 ### Inventario
-- [ ] **Crear un producto con foto** (cámara).
-- [ ] **Entrada de mercancía** con costo y **merma**.
+- [x] **Crear un producto con foto** (cámara). ✅ 14/12 (Beer Socks)
+- [x] **Entrada de mercancía** con costo y **merma**. ✅ 14/12 (lote L001 + baja como merma)
 - [ ] **Aviso de stock bajo**.
+- [x] **Escáner con la cámara (1.6.36)**: el producto se añade una sola vez; para sumar otro, apartar y volver a enfocar. ✅ 14/12
+- [x] **Código desconocido → «Crear producto»** con el código ya escrito. ✅ 14/12
+- [ ] **Pistola lectora USB/Bluetooth** (si consigues una): en Caja añade el producto; en Stock abre la entrada.
+- [x] **Caducidad y lote (1.6.37)**: entrada con fecha y lote, aviso «Productos por vencer», lista y «Dar de baja» como merma. ✅ 14/12
 
 ### Cierre, informes y ONAT
-- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
+- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. *(Contado y diferencia ✅ 14/12; falta ver el PDF y que no se abre «compartir».)* Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
 - [ ] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**.
-- [ ] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda).
+- [x] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda). ✅ 14/12 (Beer Socks: 0 + 23 − 3 = 20)
+- [ ] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale «⏰ Falta el cierre Z» y el Z incluye las ventas del día anterior. *(Lo probará el colaborador de Cuba.)*
 - [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
