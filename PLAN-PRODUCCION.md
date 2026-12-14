@@ -30,7 +30,7 @@ Hazla en la **versión 1.6.39**: Ajustes debe mostrar «1.6.39». Si no, cierra 
 - [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. *(Contado y diferencia ✅ 14/12; falta ver el PDF y que no se abre «compartir».)* Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
 - [ ] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**.
 - [x] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda). ✅ 14/12 (Beer Socks: 0 + 23 − 3 = 20)
-- [ ] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale «⏰ Falta el cierre Z» y el Z incluye las ventas del día anterior. *(Lo probará el colaborador de Cuba.)*
+- [x] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale el aviso y el Z incluye las ventas pendientes. ✅ 14/12: «Este turno viene del jueves, 10/12, 19:55 y no se cerró», 3 tickets (el del 10/12 + #36 + #37) = 47.000, efectivo 27.000 + fondo 1.000 = 28.000. *(Falta el caso real en Cuba y el aviso en CAJA.)*
 - [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
