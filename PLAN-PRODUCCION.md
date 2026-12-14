@@ -6,26 +6,31 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.39**: Ajustes debe mostrar «1.6.39». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
-- [ ] **Venta en efectivo** con cambio; el recibo se ve bien.
-- [ ] **Venta por Transfermóvil / EnZona** (marcar pagado).
+- [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
+- [x] **Venta por Transfermóvil** (marcar pagado). ✅ 14/12: QR con importe, datos para dictar, transferencia real en Cuba (llegó el SMS), «Registrar pendiente» → «Marcar pagado». *(Falta: que en Cuba paguen escaneando el QR, y probar EnZona.)*
 - [ ] **Venta mixta** (parte efectivo, parte transferencia).
 - [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
-- [ ] **Recibo**: compartir por WhatsApp, Telegram y PDF; imprimir si tienes impresora.
-- [ ] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla.
+- [x] **Recibo**: compartir por WhatsApp, Telegram y PDF. ✅ 14/12 *(imprimir queda pendiente hasta tener impresora)*
+- [x] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla. ✅ 14/12 (Mesa 2, ticket #36)
 - [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular.
 
 ### Inventario
-- [ ] **Crear un producto con foto** (cámara).
-- [ ] **Entrada de mercancía** con costo y **merma**.
+- [x] **Crear un producto con foto** (cámara). ✅ 14/12 (Beer Socks)
+- [x] **Entrada de mercancía** con costo y **merma**. ✅ 14/12 (lote L001 + baja como merma)
 - [ ] **Aviso de stock bajo**.
+- [x] **Escáner con la cámara (1.6.36)**: el producto se añade una sola vez; para sumar otro, apartar y volver a enfocar. ✅ 14/12
+- [x] **Código desconocido → «Crear producto»** con el código ya escrito. ✅ 14/12
+- [ ] **Pistola lectora USB/Bluetooth** (si consigues una): en Caja añade el producto; en Stock abre la entrada.
+- [x] **Caducidad y lote (1.6.37)**: entrada con fecha y lote, aviso «Productos por vencer», lista y «Dar de baja» como merma. ✅ 14/12
 
 ### Cierre, informes y ONAT
-- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
+- [ ] **Cierre de caja (Z)** con efectivo contado y descuadre; PDF. *(Contado y diferencia ✅ 14/12; falta ver el PDF y que no se abre «compartir».)* Al cerrar **no** debe abrirse «compartir»: la copia se guarda sola en Documentos.
 - [ ] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**.
-- [ ] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda).
+- [x] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda). ✅ 14/12 (Beer Socks: 0 + 23 − 3 = 20)
+- [ ] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale «⏰ Falta el cierre Z» y el Z incluye las ventas del día anterior. *(Lo probará el colaborador de Cuba.)*
 - [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
@@ -34,7 +39,7 @@ Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra 
 ### Seguridad y datos
 - [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
-- [ ] **Datos fiscales** (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
+- [x] **Datos fiscales** ✅ 14/12 en pantalla, PDF, WhatsApp y Telegram *(impresora pendiente)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
 - [ ] **Paso a la base de datos interna (1.6.4)**: al actualizar, todos tus productos, fotos, ventas y cierres siguen ahí; «Información del equipo» → «Almacén de datos» dice «Base de datos interna». **Haz una copia de seguridad antes de actualizar.**
 - [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.

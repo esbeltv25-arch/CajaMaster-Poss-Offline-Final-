@@ -664,6 +664,37 @@ export function getFiscalRegimeLabel(): string {
   return RIG_PROFILES[r.profile as Exclude<RigProfile, "personalizado">]?.label || "";
 }
 
+/**
+ * Kardex entry for a stock change that arrived from another device (multi-device sync). Without it
+ * the stock jumped with no trace and the Kardex «antes → después» did not chain. Returns null when
+ * nothing changed.
+ */
+function syncStockMovement(p: Product, prevStock: number, nextStock: number, isNewHere = false): Movement | null {
+  const prev = Number(prevStock) || 0;
+  const next = Math.max(0, Number(nextStock) || 0);
+  if (!isNewHere && next === prev) return null;
+  if (isNewHere && next === 0) return null;
+  const diff = next - prev;
+  return {
+    id: "msync_" + p.id + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    ts: Date.now(),
+    productId: p.id,
+    productName: p.name,
+    productEmoji: p.emoji,
+    productCategory: p.category,
+    productUnit: p.unit,
+    type: isNewHere ? "INITIAL" : "ADJUST",
+    qty: Math.abs(diff),
+    previousStock: prev,
+    resultingStock: next,
+    unitCost: p.cost,
+    totalCost: (p.cost || 0) * Math.abs(diff),
+    user: "Sincronización",
+    reason: isNewHere ? "Producto recibido de otro equipo" : "Existencia actualizada desde otro equipo",
+    notes: `Sincronización entre equipos (${prev} -> ${next} ${p.unit || "u"})`,
+  };
+}
+
 function mergeExpenses(local: Expense[] = [], remote: Expense[] = []): Expense[] {
   const map = new Map<string, Expense>();
   for (const e of local) map.set(e.id, e);
@@ -1781,15 +1812,39 @@ export const actions = {
     if (_state.sales.some((s) => s.id === sale.id)) return;
 
     const prevProducts = _state.products;
+    const saleMovements: Movement[] = [];
     const updatedProducts = _state.products.map((p) => {
       const it = sale.items?.find((i) => i.productId === p.id);
-      return it ? { ...p, stock: Math.max(0, p.stock - it.qty) } : p;
+      if (!it) return p;
+      const nextStock = Math.max(0, p.stock - it.qty);
+      saleMovements.push({
+        id: `m_sale_${sale.id}_${p.id}_${Date.now()}`,
+        ts: sale.ts || Date.now(),
+        productId: p.id,
+        productName: p.name,
+        productEmoji: p.emoji,
+        productCategory: p.category,
+        productUnit: p.unit,
+        type: "SALE",
+        qty: it.qty,
+        previousStock: p.stock,
+        resultingStock: nextStock,
+        unitCost: p.cost,
+        totalCost: p.cost * it.qty,
+        user: sale.sellerName || _senderName || "Otro equipo",
+        saleId: sale.id,
+        ticketNumber: sale.ticketNumber,
+        reason: `Venta Ticket #${sale.ticketNumber}`,
+        notes: `Venta hecha en otro equipo${_senderName ? ` (${_senderName})` : ""} - Ticket #${sale.ticketNumber} (${paymentMethodLabel(sale.paymentMethod)})`,
+      });
+      return { ...p, stock: nextStock };
     });
 
     _state = {
       ..._state,
       sales: [stripSaleImages(sale), ..._state.sales],
       products: updatedProducts,
+      movements: saleMovements.length ? [...saleMovements, ..._state.movements] : _state.movements,
       ticketSequence: Math.max(_state.ticketSequence, (sale.ticketNumber || 0) + 1),
     };
     emit();
@@ -1799,10 +1854,12 @@ export const actions = {
   applyRemoteStock(productId: string, stock: number) {
     if (!productId || stock === undefined) return;
     const prevProducts = _state.products;
+    const cur = _state.products.find((p) => p.id === productId);
+    const mov = cur ? syncStockMovement(cur, cur.stock, stock) : null;
     const updatedProducts = _state.products.map((p) =>
       p.id === productId ? { ...p, stock: Math.max(0, stock) } : p
     );
-    _state = { ..._state, products: updatedProducts };
+    _state = { ..._state, products: updatedProducts, movements: mov ? [mov, ..._state.movements] : _state.movements };
     emit();
     checkAndNotifyStockBreaches(prevProducts, updatedProducts);
   },
@@ -1816,14 +1873,15 @@ export const actions = {
 
   applyRemoteProduct(product: Product) {
     if (!product || !product.id) return;
-    const exists = _state.products.some((p) => p.id === product.id);
+    const cur = _state.products.find((p) => p.id === product.id);
     let updatedProducts: Product[];
-    if (exists) {
+    if (cur) {
       updatedProducts = _state.products.map((p) => (p.id === product.id ? product : p));
     } else {
       updatedProducts = [product, ..._state.products];
     }
-    _state = { ..._state, products: updatedProducts };
+    const mov = syncStockMovement(product, cur ? cur.stock : 0, product.stock, !cur);
+    _state = { ..._state, products: updatedProducts, movements: mov ? [mov, ..._state.movements] : _state.movements };
     emit();
   },
 
@@ -1835,8 +1893,17 @@ export const actions = {
 
   applyRemoteFullState(remoteState: Partial<AppState>) {
     if (!remoteState) return;
+    const syncMovs: Movement[] = [];
+    if (remoteState.products && remoteState.products.length > 0) {
+      for (const rp of remoteState.products) {
+        const cur = _state.products.find((p) => p.id === rp.id);
+        const mov = syncStockMovement(rp, cur ? cur.stock : 0, rp.stock, !cur);
+        if (mov) syncMovs.push(mov);
+      }
+    }
     _state = {
       ..._state,
+      movements: syncMovs.length ? [...syncMovs, ..._state.movements] : _state.movements,
       categories: remoteState.categories && remoteState.categories.length > 0 ? remoteState.categories : _state.categories,
       products: remoteState.products && remoteState.products.length > 0 ? remoteState.products : _state.products,
       rates: remoteState.rates ? { ..._state.rates, ...remoteState.rates } : _state.rates,
