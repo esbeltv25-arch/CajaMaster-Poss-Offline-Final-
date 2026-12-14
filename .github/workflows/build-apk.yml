@@ -130,12 +130,15 @@ jobs:
           FP=$(keytool -list -keystore "$CM_KEYSTORE_FILE" -storepass "$CM_KEYSTORE_PASSWORD" -alias "$CM_KEY_ALIAS" | grep -o "SHA-256): .*" | cut -c10-)
           echo "fingerprint=$FP" >> "$GITHUB_OUTPUT"
 
-      - name: Guardar APK como artefacto
+      # Only for pull requests (they are not published in Releases). Pushes publish the APK in Releases,
+      # so a second copy as an artifact would only use the account's Actions storage quota.
+      - name: Guardar APK como artefacto (solo pull requests)
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.out.outputs.name }}
           path: out/${{ steps.out.outputs.name }}
-          retention-days: 30
+          retention-days: 3
 
       - name: Publicar en Releases (descarga directa desde el teléfono)
         if: github.event_name != 'pull_request'
