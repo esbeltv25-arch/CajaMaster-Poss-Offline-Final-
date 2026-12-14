@@ -10,7 +10,7 @@ Hazla en la **versión 1.6.38**: Ajustes debe mostrar «1.6.38». Si no, cierra 
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
-- [ ] **Venta por Transfermóvil / EnZona** (marcar pagado). *(✅ 14/12: QR con tarjeta y móvil del cobro, y una transferencia real en Cuba dictando los datos (llegó el SMS). Faltan: el cliente escanea el QR en Cuba, «Registrar pendiente» → «Marcar pagado» con nº de transacción, y EnZona.)*
+- [x] **Venta por Transfermóvil** (marcar pagado). ✅ 14/12: QR con importe, datos para dictar, transferencia real en Cuba (llegó el SMS), «Registrar pendiente» → «Marcar pagado». *(Falta: que en Cuba paguen escaneando el QR, y probar EnZona.)*
 - [ ] **Venta mixta** (parte efectivo, parte transferencia).
 - [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
 - [x] **Recibo**: compartir por WhatsApp, Telegram y PDF. ✅ 14/12 *(imprimir queda pendiente hasta tener impresora)*
