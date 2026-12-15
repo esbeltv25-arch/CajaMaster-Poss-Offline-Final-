@@ -26,7 +26,8 @@ import {
 import type { Product } from "./types";
 import { actions, getStoreRates } from "./store";
 import { updateRatesFromElToque } from "./services/eltoqueRates";
-import { useUserSession, startLockWatcher } from "./services/userSession";
+import { useUserSession, startLockWatcher, useIsSeller, SELLER_BLOCKED_TABS } from "./services/userSession";
+import { AdminOnlyNotice } from "./components/AdminOnlyNotice";
 import { ShiftLockScreen } from "./components/ShiftLockScreen";
 import { takeProductDraft, type ProductDraft } from "./services/productDraft";
 import { OwnerViewScreen } from "./screens/OwnerView";
@@ -60,6 +61,15 @@ function AppContent() {
   const [quickGuideSection, setQuickGuideSection] = useState<GuideSection>("wizard");
   const [otaAvailable, setOtaAvailable] = useState<RemoteVersionInfo | null>(null);
   const userSession = useUserSession();
+  const isSeller = useIsSeller();
+  // A seller starting their shift on an owner screen (Ajustes, IPVE, product form) lands in the Caja
+  const shiftUserId = userSession.session?.userId;
+  useEffect(() => {
+    if (!isSeller) return;
+    setView((v) =>
+      v.kind === "edit" || (SELLER_BLOCKED_TABS as readonly string[]).includes(v.tab) ? { kind: "tab", tab: "caja" } : v
+    );
+  }, [isSeller, shiftUserId]);
   // Automatic lock (inactivity / reopening the app), configured in Ajustes → Usuarios y turnos
   useEffect(() => startLockWatcher(), []);
   const [otaDismissed, setOtaDismissed] = useState(false);
@@ -182,6 +192,9 @@ function AppContent() {
   }
 
   const currentTab: Tab = view.kind === "tab" ? view.tab : "inventario";
+  // A seller on shift cannot open Ajustes, IPVE or the product form (prices, costs, settings)
+  const blockedForSeller =
+    isSeller && (view.kind === "edit" || (SELLER_BLOCKED_TABS as readonly string[]).includes(view.tab));
 
   return (
     <>
@@ -194,7 +207,18 @@ function AppContent() {
       <PhoneFrame>
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
           <AnimatePresence mode="wait" initial={false}>
-            {view.kind === "edit" ? (
+            {blockedForSeller ? (
+              <motion.div
+                key="seller-blocked"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="flex-1 flex flex-col min-h-0 overflow-hidden"
+              >
+                <AdminOnlyNotice onBack={() => setView({ kind: "tab", tab: "caja" })} />
+              </motion.div>
+            ) : view.kind === "edit" ? (
               <motion.div
                 key="edit-product"
                 initial={{ opacity: 0, y: 15, scale: 0.98 }}

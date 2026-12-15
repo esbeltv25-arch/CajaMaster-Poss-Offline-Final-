@@ -44,11 +44,13 @@ import { AuditReportModal } from "../components/AuditReportModal";
 import { StorageDestinationModal } from "../components/StorageDestinationModal";
 import type { FileExportPayload } from "../utils/fileStorage";
 import jsPDF from "jspdf";
+import { useIsSeller } from "../services/userSession";
 
 interface ProductRowProps {
   key?: string;
   p: Product;
   state: AppState;
+  readOnly?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onQuickMovement: () => void;
@@ -62,6 +64,8 @@ export function InventarioScreen({
   onEdit: (p: Product) => void;
 }) {
   const state = useStore();
+  // Seller on shift: the catalog is read-only (stock and price; no costs, edits, entries or exports)
+  const readOnly = useIsSeller();
   const [activeTab, setActiveTab] = useState<"catalog" | "kardex">("catalog");
   const [query, setQuery] = useState("");
   const [showLow, setShowLow] = useState(false);
@@ -88,6 +92,11 @@ export function InventarioScreen({
   const handleScannedCode = (code: string) => {
     const p = findProductByBarcode(state.products || [], code);
     setScannerOpen(false);
+    if (readOnly) {
+      // Seller: the scan only finds the product in the list
+      setQuery(p ? p.name : code);
+      return;
+    }
     if (p) {
       setQuery("");
       setMovementModalProductId(p.id);
@@ -234,7 +243,7 @@ export function InventarioScreen({
         }
         right={
           <div className="hidden md:flex items-center gap-1.5">
-            {activeTab === "catalog" ? (
+            {activeTab === "catalog" && !readOnly ? (
               <>
                 <button
                   type="button"
@@ -291,7 +300,8 @@ export function InventarioScreen({
         }
       />
 
-      {/* Main Tab Switcher: Catálogo vs Kardex */}
+      {/* Main Tab Switcher: Catálogo vs Kardex (a seller only sees the catalog) */}
+      {!readOnly && (
       <div className="px-3 md:px-5 pt-1 pb-2 shrink-0">
         <div className="bg-slate-900/95 p-1 rounded-2xl border border-slate-800 flex items-center gap-1 shadow-sm">
           <button
@@ -339,6 +349,7 @@ export function InventarioScreen({
           </button>
         </div>
       </div>
+      )}
 
       {expiryAlerts.length > 0 && (
         <button
@@ -370,7 +381,7 @@ export function InventarioScreen({
       )}
 
       {/* View Content: Catalog or Kardex */}
-      {activeTab === "kardex" ? (
+      {activeTab === "kardex" && !readOnly ? (
         <div className="flex-1 overflow-y-auto px-3 md:px-5 pb-24 md:pb-6">
           <StockHistoryView
             movements={state.movements}
@@ -382,7 +393,13 @@ export function InventarioScreen({
       ) : (
         <>
           <div className="px-3 md:px-5 space-y-2.5 mb-2 shrink-0">
+            {readOnly && (
+              <div id="stock-readonly-note" className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                👀 Modo vendedor: puedes consultar existencias y precios. Las entradas, cambios y productos nuevos los hace un administrador.
+              </div>
+            )}
             {/* Inventory Summary Valuation Card */}
+            {!readOnly && (
             <div className="p-3.5 rounded-2xl bg-slate-900 text-white shadow-md flex items-center justify-between gap-3">
               <div>
                 <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
@@ -412,7 +429,9 @@ export function InventarioScreen({
               </div>
             </div>
 
+            )}
             {/* Mobile Action Bar: 4 Balanced Buttons Within Mobile Frame */}
+            {!readOnly && (
             <div className="grid grid-cols-4 gap-1.5 md:hidden">
               <button
                 type="button"
@@ -468,6 +487,7 @@ export function InventarioScreen({
               </button>
             </div>
 
+            )}
             {/* Search Bar */}
             <div className="neu-inset rounded-2xl flex items-center gap-2 px-3.5 h-11">
               <IconSearch size={17} className="text-slate-400 shrink-0" />
@@ -529,7 +549,7 @@ export function InventarioScreen({
           {/* Product List */}
           <div className="flex-1 overflow-y-auto px-3 md:px-5 pb-24 md:pb-6 space-y-3">
             {/* Low Stock Highlight & Restock Section */}
-            {state.products.length > 0 && (
+            {state.products.length > 0 && !readOnly && (
               <LowStockHighlightSection
                 products={state.products}
                 rates={state.rates}
@@ -549,6 +569,7 @@ export function InventarioScreen({
                 key={p.id}
                 p={p}
                 state={state}
+                readOnly={readOnly}
                 onEdit={() => onEdit(p)}
                 onDelete={() => setConfirmDel(p)}
                 onQuickMovement={() => {
@@ -569,6 +590,7 @@ export function InventarioScreen({
                 <p className="text-xs text-slate-500 max-w-sm mb-4 leading-relaxed">
                   Aún no tienes productos registrados en el inventario. Empieza registrando tu primer producto o configura tus categorías.
                 </p>
+                {!readOnly && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
                   <button
                     onClick={() => onAdd()}
@@ -585,6 +607,7 @@ export function InventarioScreen({
                     <span>Categorías</span>
                   </button>
                 </div>
+                )}
               </div>
             ) : list.length === 0 ? (
               <div className="text-center py-16 text-slate-400 text-xs font-semibold">
@@ -594,6 +617,7 @@ export function InventarioScreen({
           </div>
 
           {/* Floating Action Button */}
+          {!readOnly && (
           <button
             onClick={() => onAdd()}
             className="absolute right-4 bottom-4 w-13 h-13 sm:w-14 sm:h-14 rounded-full
@@ -605,6 +629,7 @@ export function InventarioScreen({
           >
             <IconPlus size={24} />
           </button>
+          )}
         </>
       )}
 
@@ -715,7 +740,7 @@ export function InventarioScreen({
   );
 }
 
-function ProductRow({ p, state, onEdit, onDelete, onQuickMovement }: ProductRowProps) {
+function ProductRow({ p, state, readOnly, onEdit, onDelete, onQuickMovement }: ProductRowProps) {
   const isOutOfStock = p.stock <= 0;
   const isLow = p.stock <= p.lowStockAlert && !isOutOfStock;
 
@@ -758,7 +783,8 @@ function ProductRow({ p, state, onEdit, onDelete, onQuickMovement }: ProductRowP
               {p.name}
             </h4>
             <div className="text-[10.5px] sm:text-[11px] text-slate-500 font-medium truncate">
-              {p.category} • Costo: {formatCurrency(p.cost, state.selectedCurrency, state.rates)}
+              {p.category}
+              {!readOnly && <> • Costo: {formatCurrency(p.cost, state.selectedCurrency, state.rates)}</>}
             </div>
           </div>
 
@@ -782,6 +808,7 @@ function ProductRow({ p, state, onEdit, onDelete, onQuickMovement }: ProductRowP
             <span className="truncate">Stock: {p.stock} {p.unit}</span>
           </div>
 
+          {!readOnly && (
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
@@ -811,6 +838,7 @@ function ProductRow({ p, state, onEdit, onDelete, onQuickMovement }: ProductRowP
               <IconTrash size={12} />
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>

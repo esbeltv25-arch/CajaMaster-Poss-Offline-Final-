@@ -166,6 +166,92 @@ export function isAdminSession(): boolean {
   return getSession()?.role === "admin";
 }
 
+/**
+ * A seller is on shift: the app hides the owner areas (Ajustes, IPVE, reports, backups,
+ * sync settings) and the Stock screen becomes read-only (no prices, costs or edits).
+ */
+export function isSellerSession(): boolean {
+  return usersEnabled() && getSession()?.role === "seller";
+}
+
+/** Tabs a seller cannot open. */
+export const SELLER_BLOCKED_TABS = ["reportes", "ajustes"] as const;
+
+/** React hook: true while a seller (not an administrator) is on shift. */
+export function useIsSeller(): boolean {
+  const snap = useUserSession();
+  if (snap.users.length === 0 || !snap.session) return false;
+  return snap.users.some((u) => u.id === snap.session!.userId) && snap.session.role === "seller";
+}
+
+// ---------------------------------------------------------------------------
+// Wrong-PIN protection: after MAX_FREE_ATTEMPTS wrong PINs in a row the keypad
+// waits (30 s, then doubling up to 15 min). Kept in localStorage so closing the
+// app does not reset it. A correct PIN resets the counter.
+// ---------------------------------------------------------------------------
+const PIN_GUARD_KEY = "cajamaster_pin_guard_v1";
+export const MAX_FREE_ATTEMPTS = 5;
+const BASE_WAIT_MS = 30_000;
+const MAX_WAIT_MS = 15 * 60_000;
+
+interface PinGuard {
+  fails: number;
+  until: number;
+}
+
+function readGuard(): PinGuard {
+  try {
+    const v = JSON.parse(localStorage.getItem(PIN_GUARD_KEY) || "{}");
+    return { fails: Number(v.fails) || 0, until: Number(v.until) || 0 };
+  } catch {
+    return { fails: 0, until: 0 };
+  }
+}
+
+function writeGuard(g: PinGuard) {
+  try {
+    if (g.fails <= 0) localStorage.removeItem(PIN_GUARD_KEY);
+    else localStorage.setItem(PIN_GUARD_KEY, JSON.stringify(g));
+  } catch {}
+}
+
+/** Milliseconds left before another PIN can be tried (0 = can try now). */
+export function pinWaitMs(now = Date.now()): number {
+  return Math.max(0, readGuard().until - now);
+}
+
+function registerPinFailure(now = Date.now()): string {
+  const g = readGuard();
+  const fails = g.fails + 1;
+  let until = 0;
+  if (fails >= MAX_FREE_ATTEMPTS) {
+    const step = fails - MAX_FREE_ATTEMPTS; // 0, 1, 2…
+    until = now + Math.min(MAX_WAIT_MS, BASE_WAIT_MS * 2 ** step);
+  }
+  writeGuard({ fails, until });
+  if (until) return `Demasiados intentos. Espera ${formatWait(until - now)} y vuelve a probar.`;
+  const left = MAX_FREE_ATTEMPTS - fails;
+  if (left > 2) return "";
+  return left === 1 ? " Te queda 1 intento antes de una espera." : ` Te quedan ${left} intentos antes de una espera.`;
+}
+
+function resetPinFailures() {
+  writeGuard({ fails: 0, until: 0 });
+}
+
+export function formatWait(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return r ? `${m} min ${r} s` : `${m} min`;
+}
+
+function waitError(): string | null {
+  const w = pinWaitMs();
+  return w > 0 ? `Demasiados intentos. Espera ${formatWait(w)} y vuelve a probar.` : null;
+}
+
 /** React hook: re-renders when users or the active shift change. */
 export function useUserSession() {
   return useSyncExternalStore(
@@ -240,7 +326,13 @@ function sessionFor(user: AppUser): ShiftSession {
 export function startShift(userId: string, pin: string): { ok: boolean; error?: string } {
   const user = getUsers().find((u) => u.id === userId);
   if (!user) return { ok: false, error: "Usuario no encontrado." };
-  if (!verifyPin(user, pin)) return { ok: false, error: "PIN incorrecto." };
+  const blocked = waitError();
+  if (blocked) return { ok: false, error: blocked };
+  if (!verifyPin(user, pin)) {
+    const extra = registerPinFailure();
+    return { ok: false, error: extra.startsWith("Demasiados") ? extra : "PIN incorrecto." + extra };
+  }
+  resetPinFailures();
   commit(getUsers(), sessionFor(user), false);
   markActivity(true);
   return { ok: true };
@@ -282,10 +374,19 @@ export function lockNow() {
 export function unlockShift(pin: string): { ok: boolean; error?: string } {
   const session = getSession();
   if (!session) return { ok: true };
+  const blocked = waitError();
+  if (blocked) return { ok: false, error: blocked };
   const allowed = getUsers().filter((u) => u.id === session.userId || u.role === "admin");
   if (!allowed.some((u) => verifyPin(u, pin))) {
-    return { ok: false, error: `PIN incorrecto. Usa el PIN de ${session.userName} o de un administrador.` };
+    const extra = registerPinFailure();
+    return {
+      ok: false,
+      error: extra.startsWith("Demasiados")
+        ? extra
+        : `PIN incorrecto. Usa el PIN de ${session.userName} o de un administrador.` + extra,
+    };
   }
+  resetPinFailures();
   commit(snapshot.users, snapshot.session, false);
   markActivity(true);
   return { ok: true };

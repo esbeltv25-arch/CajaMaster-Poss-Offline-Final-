@@ -523,6 +523,37 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         tips: ["El PIN de otro vendedor no desbloquea el turno de un compañero."],
       },
+      {
+        title: "PIN equivocado varias veces",
+        intro: "Para que nadie pueda adivinar un PIN probando números, la app hace esperar después de varios fallos seguidos.",
+        steps: [
+          "Los 5 primeros PIN equivocados solo muestran «PIN incorrecto». A partir del tercero, la app avisa de cuántos intentos quedan.",
+          "Al 5.º fallo el teclado se apaga y sale «⏳ Demasiados PIN incorrectos. Espera 30 s…» con la cuenta atrás.",
+          "Cuando termina la espera, escribe el PIN correcto. Cada nuevo fallo dobla la espera (1 min, 2 min, 4 min… hasta 15 min como máximo).",
+          "Al acertar el PIN, el contador vuelve a cero.",
+        ],
+        tips: [
+          "Cerrar y volver a abrir la app no quita la espera.",
+          "Si un vendedor olvidó su PIN, no hace falta esperar: un administrador entra con el suyo y se lo cambia en Ajustes → Usuarios y turnos → «Cambiar PIN».",
+        ],
+      },
+      {
+        title: "Qué puede hacer un vendedor",
+        intro: "Cuando el turno es de un usuario con rol «Vendedor», la app esconde las partes del dueño.",
+        bullets: [
+          "Puede: vender en la Caja, cobrar, usar Mesas/Cuentas y Envíos, consultar el Stock (existencias y precio de venta) y hacer el cierre de caja Z de su turno.",
+          "No ve: las pestañas IPVE y AJUSTES (desaparecen de la barra de abajo), el engranaje de Ajustes, «Respaldos», ni la configuración de varios equipos.",
+          "En Stock no ve costos, valoración, Kardex ni los botones +Stock, Editar, Eliminar, Movimiento, Categorías, PDF, Excel o «+» (crear producto). Arriba sale «👀 Modo vendedor».",
+          "Si escanea un código en Stock, la app solo le busca el producto en la lista.",
+          "No puede anular ventas (eso ya era solo del administrador).",
+        ],
+        steps: [
+          "Si un vendedor llega a una parte del dueño (por ejemplo desde un aviso), sale «🔒 Solo para el administrador».",
+          "Toca «Volver a la Caja» para seguir vendiendo.",
+          "O toca «Cambiar de usuario» para que entre el administrador con su PIN.",
+        ],
+        tips: ["Para hacer entradas de mercancía o cambiar precios, entra como administrador y luego vuelve a pasar el turno al vendedor."],
+      },
     ],
   },
   {

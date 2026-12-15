@@ -1,7 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppLogo } from "./AppLogo";
 import { useStore } from "../store";
-import { useUserSession, startShift, unlockShift, ROLE_LABELS, type AppUser } from "../services/userSession";
+import {
+  useUserSession,
+  startShift,
+  unlockShift,
+  ROLE_LABELS,
+  pinWaitMs,
+  formatWait,
+  type AppUser,
+} from "../services/userSession";
 
 /**
  * "¿Quién trabaja ahora?" — shown when users exist and no shift is open.
@@ -20,6 +28,18 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
   );
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Too many wrong PINs: the keypad waits (countdown refreshed every second)
+  const [waitMs, setWaitMs] = useState(() => pinWaitMs());
+  useEffect(() => {
+    if (waitMs <= 0) return;
+    const t = window.setInterval(() => {
+      const w = pinWaitMs();
+      setWaitMs(w);
+      if (w <= 0) setError(null);
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [waitMs > 0]);
+  const waiting = waitMs > 0;
 
   const submit = (value = pin) => {
     if (unlockMode) {
@@ -27,6 +47,7 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
       if (!res.ok) {
         setError(res.error || "PIN incorrecto.");
         setPin("");
+        setWaitMs(pinWaitMs());
       }
       return;
     }
@@ -35,10 +56,12 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
     if (!res.ok) {
       setError(res.error || "PIN incorrecto.");
       setPin("");
+      setWaitMs(pinWaitMs());
     }
   };
 
   const press = (d: string) => {
+    if (pinWaitMs() > 0) return;
     setError(null);
     const next = (pin + d).slice(0, 6);
     setPin(next);
@@ -121,10 +144,16 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
               ))}
             </div>
 
-            {error && (
-              <p className="text-center text-sm font-bold text-rose-300" id="shift-pin-error">
-                {error}
+            {waiting ? (
+              <p className="text-center text-sm font-bold text-amber-300" id="shift-pin-wait">
+                ⏳ Demasiados PIN incorrectos. Espera {formatWait(waitMs)} y vuelve a probar.
               </p>
+            ) : (
+              error && (
+                <p className="text-center text-sm font-bold text-rose-300" id="shift-pin-error">
+                  {error}
+                </p>
+              )
             )}
 
             <div className="grid grid-cols-3 gap-2">
@@ -133,7 +162,8 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
                   key={d}
                   type="button"
                   onClick={() => press(d)}
-                  className="h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-xl font-black cursor-pointer active:scale-95 transition"
+                  disabled={waiting}
+                  className="h-14 disabled:opacity-40 rounded-2xl bg-white/10 hover:bg-white/20 text-xl font-black cursor-pointer active:scale-95 transition"
                 >
                   {d}
                 </button>
@@ -148,7 +178,8 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
               <button
                 type="button"
                 onClick={() => press("0")}
-                className="h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-xl font-black cursor-pointer active:scale-95 transition"
+                disabled={waiting}
+                className="h-14 disabled:opacity-40 rounded-2xl bg-white/10 hover:bg-white/20 text-xl font-black cursor-pointer active:scale-95 transition"
               >
                 0
               </button>
@@ -156,7 +187,7 @@ export function ShiftLockScreen({ locked = false }: { locked?: boolean }) {
                 type="button"
                 id="shift-pin-enter"
                 onClick={() => submit()}
-                disabled={pin.length < 4}
+                disabled={pin.length < 4 || waiting}
                 className="h-14 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-slate-950 text-sm font-black cursor-pointer active:scale-95 transition"
               >
                 Entrar

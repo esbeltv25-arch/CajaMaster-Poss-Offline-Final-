@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.51**: Ajustes debe mostrar «1.6.51». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.52**: Ajustes debe mostrar «1.6.52». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -33,11 +33,11 @@ Hazla en la **versión 1.6.51**: Ajustes debe mostrar «1.6.51». Si no, cierra 
 - [x] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale el aviso y el Z incluye las ventas pendientes. ✅ 14/12: «Este turno viene del jueves, 10/12, 19:55 y no se cerró», 3 tickets (el del 10/12 + #36 + #37) = 47.000, efectivo 27.000 + fondo 1.000 = 28.000. *(Falta el caso real en Cuba y el aviso en CAJA.)*
 - [x] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono). ✅ 15/12 (Z de La Bodeguita de las 12:25 exportado desde el móvil: columnas y tildes bien, datos fiscales, caja cuadrada, venta anulada #38). Arreglado en 1.6.46: sin «ISO-POS»; en 1.6.47: las ventas reenviadas por la Caja Central ya no salen como ajuste en el Kardex ni inflan «Había al empezar».
 - [x] **IPV** de un período: PDF y Excel. ✅ 15/12 (diciembre en 1.6.50: final 17/34/14/13/11 = 89 u y 669.500 CUP a costo, igual que el inventario del Z de las 12:25; vendido 383.000 = 303.000 efectivo + 80.000 transferencias). Arreglos por el camino: 1.6.48–1.6.49 (productos creados en otro equipo), 1.6.50 (botones PDF/Excel en el móvil), 1.6.51 (Excel con NIT, licencia y cuenta fiscal).
-- [ ] **Gastos**: anotar uno con comprobante y otro sin él.
-- [ ] **Registro de Ingresos y Gastos (RIG)** del mes: PDF y Excel; aviso del 80 % de comprobantes; límite anual TCP.
+- [x] **Gastos**: anotar uno con comprobante y otro sin él. ✅ 15/12 (Z de las 14:54: fondo 1.000 + ventas en efectivo 28.000 − «Gastos pagados de la caja» 500 = 28.500, contado 28.500, cuadra; inventario 89 − 4 = 85 u y 669.500 − 19.500 = 650.000 CUP). *(Con/sin comprobante se comprueba en el RIG: aviso del 80 %.)*
+- [x] **Registro de Ingresos y Gastos (RIG)** del mes: PDF y Excel; aviso del 80 % de comprobantes; límite anual TCP. ✅ 15/12 (diciembre: ingresos 411.000 = IPV 383.000 + 28.000 del Z de las 14:54; el 15/12 = 131.000 + 0 + 28.000 = 159.000 (119.000 efectivo + 40.000 transferencia); gastos 360.500, de ellos 352.500 de compras de mercancía; comprobantes 81 % sobre los gastos que no son mercancía, cumple el 80 %; el anexo trae la foto del Hielo). *(El límite anual TCP sale solo en la pantalla del RIG, no en el PDF: falta mirarlo ahí.)*
 
 ### Seguridad y datos
-- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático. *(✅ 15/12: al cerrar el turno sale «Turno cerrado» y luego pide el PIN (1.6.41).)*
+- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático. *(✅ 15/12: al cerrar el turno sale «Turno cerrado» y luego pide el PIN (1.6.41); vendedor Pedro creado, turno de 15:06 a 15:07 con 2 tickets y 35.000, PIN incorrecto rechazado. Arreglado en 1.6.52: el vendedor veía Ajustes, IPVE y costos → ahora no; Stock en solo lectura; espera tras 5 PIN incorrectos. Falta: comprobarlo en el teléfono y el bloqueo automático por tiempo.)*
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
 - [x] **Datos fiscales** ✅ 14/12 en pantalla, PDF, WhatsApp y Telegram *(impresora pendiente)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
