@@ -558,6 +558,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "El Informe Z queda en «Historial de Cierres Registrados» → «Ver Z-Report».",
           "Desde el informe: enviar por WhatsApp o Telegram, correo, copiar el texto o imprimir / guardar PDF con líneas de firma.",
           "«Exportar Historial (Excel)»: archivo de Excel (.xlsx) que se abre bien en Excel de Windows, Mac y Android, y en Google Sheets.",
+          "Excel de un solo cierre: abre el Informe Z y toca «Excel». Elige «Almacenamiento Interno» (se guarda en Documentos) o compartir. El archivo se llama «Cierre_Caja_Z_(fecha)_(negocio).xlsx» y lleva: negocio, cajero, fecha (o «Fecha del turno» y «Cerrado el» si se cerró otro día), datos fiscales, el balance de caja con el descuadre y las observaciones, y el inventario contado.",
+          "Para abrirlo en Android: toca el archivo en «Archivos → Documentos» o en WhatsApp; se abre con Excel, Google Sheets o WPS Office.",
           "Si está activado, se guarda una copia de seguridad automática al cerrar (ver capítulo «Copias de seguridad»).",
           "Al tocar «Cerrar» en el Informe Z aparece el cartel «✅ Turno cerrado» con el nombre de quien cerró, las horas del turno, los tickets, el total vendido y si la caja cuadra. Así el vendedor sabe que su turno terminó.",
           "Con usuarios y PIN, toca «Pasar al turno siguiente (pedir PIN)»: se abre «¿Quién trabaja ahora?» y la siguiente persona entra con su PIN. Sin usuarios, el botón dice «Empezar el turno siguiente».",

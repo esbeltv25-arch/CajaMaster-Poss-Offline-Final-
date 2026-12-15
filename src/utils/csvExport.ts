@@ -713,7 +713,6 @@ export function exportDailyClosingToCsv(
     [escapeCsv(zClosedLater(closing) ? "Fecha del turno:" : "Fecha del Cierre:"), escapeCsv(zDate(closing.date)), escapeCsv(zClosedLater(closing) ? "Cerrado el:" : "Hora de Emisión:"), escapeCsv(zClosedLater(closing) ? zClosedAtText(closing) : timeStr)].join(","),
     ...(closing.periodStart ? [[escapeCsv("Turno:"), escapeCsv(zShiftText(closing).replace(/^Turno: /, ""))].join(",")] : []),
     ...fiscalIdLines(business).map((l) => [escapeCsv(`${l.label}:`), escapeCsv(l.value)].join(",")),
-    [escapeCsv("Auditoría Contable:"), escapeCsv("✓ Verificada 100% Conforme (ISO-POS)")].join(","),
     "",
     // Cash Drawer Reconciliation Summary
     [escapeCsv("1. BALANCE FINANCIERO Y ARQUEO DE CAJA")].join(","),
