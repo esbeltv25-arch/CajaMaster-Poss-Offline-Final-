@@ -1,9 +1,9 @@
 {
-  "version": "1.6.47",
-  "versionCode": 1455,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.47.zip",
+  "version": "1.6.48",
+  "versionCode": 1456,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.48.zip",
   "mandatory": false,
-  "changelog": "Varios equipos: las ventas que la Caja Central reenvía a una terminal salen en su Kardex como «Venta #N» (no como ajuste) y el Z ya no las cuenta dos veces. Las filas antiguas se corrigen solas.",
+  "changelog": "IPV: los productos creados en otro equipo ya no salen con inventario final negativo; se parte de la existencia con la que llegaron a este equipo.",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
