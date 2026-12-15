@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.46**: Ajustes debe mostrar «1.6.46». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.47**: Ajustes debe mostrar «1.6.47». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -31,7 +31,7 @@ Hazla en la **versión 1.6.46**: Ajustes debe mostrar «1.6.46». Si no, cierra 
 - [x] El **Z por WhatsApp** dice lo mismo que la pantalla: Fondo + Ventas en efectivo − Gastos de la caja = **Debe haber en la caja**. ✅ 14/12 (1.000 + 27.000 = 28.000, igual que la pantalla; el turno marca los dos días)
 - [x] El Z muestra el **movimiento del inventario del turno** (había, entró, vendido, merma, queda). ✅ 14/12 (Beer Socks: 0 + 23 − 3 = 20)
 - [x] **Cierre olvidado (1.6.38)**: si pasa la medianoche sin cerrar, sale el aviso y el Z incluye las ventas pendientes. ✅ 14/12: «Este turno viene del jueves, 10/12, 19:55 y no se cerró», 3 tickets (el del 10/12 + #36 + #37) = 47.000, efectivo 27.000 + fondo 1.000 = 28.000. *(Falta el caso real en Cuba y el aviso en CAJA.)*
-- [ ] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono).
+- [x] **Exportar el Cierre Z a Excel** y abrirlo (es el que nunca se confirmó en un teléfono). ✅ 15/12 (Z de La Bodeguita de las 12:25 exportado desde el móvil: columnas y tildes bien, datos fiscales, caja cuadrada, venta anulada #38). Arreglado en 1.6.46: sin «ISO-POS»; en 1.6.47: las ventas reenviadas por la Caja Central ya no salen como ajuste en el Kardex ni inflan «Había al empezar».
 - [ ] **IPV** de un período: PDF y Excel.
 - [ ] **Gastos**: anotar uno con comprobante y otro sin él.
 - [ ] **Registro de Ingresos y Gastos (RIG)** del mes: PDF y Excel; aviso del 80 % de comprobantes; límite anual TCP.
