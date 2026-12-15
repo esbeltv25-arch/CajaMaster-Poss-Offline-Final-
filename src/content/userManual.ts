@@ -749,7 +749,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Elige el periodo: hoy, semana, mes, mes anterior, todo o un rango «Desde / Hasta».",
           "Revisa los totales: importe vendido, costo de mercancía, ganancia bruta y valor del stock final.",
           "Toca «Descargar Documento Oficial PDF» para guardarlo, compartirlo o imprimirlo.",
-          "Toca «Descargar en Excel» para tener el mismo informe como hoja de cálculo (.xlsx): una fila por producto con inicial, entradas, mermas, final, vendido, costo, precio, importe, utilidad y margen.",
+          "Toca «Descargar en Excel» para tener el mismo informe como hoja de cálculo (.xlsx): una fila por producto con inicial, entradas, mermas, final, vendido, costo, precio, importe, utilidad y margen. Arriba lleva el negocio, el responsable, el período y los datos fiscales (NIT, licencia y cuenta fiscal), igual que el PDF.",
         ],
         tips: [
           "«Compartir» crea el PDF y abre el menú del sistema (WhatsApp, Telegram, correo). «Descargar Documento Oficial PDF» lo guarda en el teléfono.",

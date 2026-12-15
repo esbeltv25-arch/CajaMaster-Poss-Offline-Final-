@@ -515,6 +515,10 @@ export function exportIpvReportToCsv(
     [escapeCsv("INFORME PERIÓDICO DE VENTAS Y EXISTENCIAS (IPVE / IPV)")].join(","),
     [escapeCsv("Establecimiento:"), escapeCsv(business.name || "Negocio"), escapeCsv("Responsable:"), escapeCsv(business.owner || "-")].join(","),
     [escapeCsv("Período de Liquidación:"), escapeCsv(periodLabel), escapeCsv("Fecha de Emisión:"), escapeCsv(d.toLocaleDateString("es-ES"))].join(","),
+    // NIT, licencia y cuenta fiscal, como en el PDF (el titular ya sale como «Responsable»)
+    ...fiscalIdLines(business)
+      .filter((l) => l.key !== "owner")
+      .map((l) => [escapeCsv(`${l.label}:`), escapeCsv(l.value)].join(",")),
     "",
   ];
 
@@ -606,8 +610,8 @@ export function exportIpvReportToCsv(
     [
       escapeCsv(
         sentinel.negativeStockItems.length
-          ? `Arqueo de Efectivo (REVISAR: inventario final negativo en ${sentinel.negativeStockItems.join("; ")})`
-          : "Arqueo de Efectivo Conciliado (100% Cuadre)"
+          ? `Total Importe Vendido (REVISAR: inventario final negativo en ${sentinel.negativeStockItems.join("; ")})`
+          : "Total Importe Vendido (efectivo + transferencias, 100% Cuadre)"
       ),
       escapeCsv(`${auditedTotals.importeVendido.toFixed(2)} CUP`),
     ].join(","),
