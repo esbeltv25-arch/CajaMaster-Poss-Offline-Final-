@@ -9,6 +9,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { sha256 } from "@noble/hashes/sha256";
+import { logAudit } from "./auditLog";
 
 export type UserRole = "admin" | "seller";
 
@@ -220,7 +221,7 @@ export function pinWaitMs(now = Date.now()): number {
   return Math.max(0, readGuard().until - now);
 }
 
-function registerPinFailure(now = Date.now()): string {
+function registerPinFailure(now = Date.now(), triedFor = ""): string {
   const g = readGuard();
   const fails = g.fails + 1;
   let until = 0;
@@ -229,6 +230,13 @@ function registerPinFailure(now = Date.now()): string {
     until = now + Math.min(MAX_WAIT_MS, BASE_WAIT_MS * 2 ** step);
   }
   writeGuard({ fails, until });
+  if (until) {
+    logAudit(
+      "pin_bloqueado",
+      `${fails} PIN incorrectos seguidos${triedFor ? ` (${triedFor})` : ""} · espera de ${formatWait(until - now)}`,
+      "Sin identificar"
+    );
+  }
   if (until) return `Demasiados intentos. Espera ${formatWait(until - now)} y vuelve a probar.`;
   const left = MAX_FREE_ATTEMPTS - fails;
   if (left > 2) return "";
@@ -288,6 +296,7 @@ export function createUser(input: { name: string; role: UserRole; pin: string })
     createdAt: Date.now(),
   };
   const next = [...users, user];
+  logAudit("usuario_creado", `${name} · ${ROLE_LABELS[role]}`, getSession()?.userName || name);
   // Creating the first user starts their shift right away
   commit(next, users.length === 0 ? sessionFor(user) : snapshot.session);
   return { ok: true, user };
@@ -302,6 +311,7 @@ export function deleteUser(id: string): { ok: boolean; error?: string } {
     return { ok: false, error: "No puedes borrar el único administrador mientras existan otros usuarios." };
   }
   const next = users.filter((u) => u.id !== id);
+  logAudit("usuario_eliminado", `${target.name} · ${ROLE_LABELS[target.role]}`, getSession()?.userName || "—");
   const session = snapshot.session?.userId === id ? null : snapshot.session;
   commit(next, session);
   return { ok: true };
@@ -310,6 +320,8 @@ export function deleteUser(id: string): { ok: boolean; error?: string } {
 export function changePin(id: string, pin: string): { ok: boolean; error?: string } {
   if (!isValidPin(pin)) return { ok: false, error: "El PIN debe tener entre 4 y 6 números." };
   const next = getUsers().map((u) => (u.id === id ? { ...u, pinHash: hashPin(pin, u.salt) } : u));
+  const who = getUsers().find((u) => u.id === id);
+  if (who) logAudit("pin_cambiado", `PIN de ${who.name}`, getSession()?.userName || "—");
   commit(next, snapshot.session);
   return { ok: true };
 }
@@ -329,7 +341,7 @@ export function startShift(userId: string, pin: string): { ok: boolean; error?: 
   const blocked = waitError();
   if (blocked) return { ok: false, error: blocked };
   if (!verifyPin(user, pin)) {
-    const extra = registerPinFailure();
+    const extra = registerPinFailure(Date.now(), `al entrar como ${user.name}`);
     return { ok: false, error: extra.startsWith("Demasiados") ? extra : "PIN incorrecto." + extra };
   }
   resetPinFailures();
@@ -378,7 +390,7 @@ export function unlockShift(pin: string): { ok: boolean; error?: string } {
   if (blocked) return { ok: false, error: blocked };
   const allowed = getUsers().filter((u) => u.id === session.userId || u.role === "admin");
   if (!allowed.some((u) => verifyPin(u, pin))) {
-    const extra = registerPinFailure();
+    const extra = registerPinFailure(Date.now(), `al desbloquear el turno de ${session.userName}`);
     return {
       ok: false,
       error: extra.startsWith("Demasiados")

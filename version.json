@@ -1,9 +1,9 @@
 {
-  "version": "1.6.52",
-  "versionCode": 1460,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.52.zip",
+  "version": "1.6.53",
+  "versionCode": 1461,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.53.zip",
   "mandatory": false,
-  "changelog": "Vendedor sin acceso a Ajustes, IPVE ni costos: Stock en solo lectura; espera tras 5 PIN incorrectos",
+  "changelog": "Auditoría: usuarios, cambios de PIN y PIN bloqueado; fechas dd/mm. El vendedor no da de baja lotes ni cambia o borra gastos",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }

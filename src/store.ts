@@ -37,7 +37,7 @@ import { syncService } from "./services/multiDeviceSync";
 import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
 import { buildBackupPayload, recordBackupInHistory } from "./utils/backupEngine";
-import { logAudit } from "./services/auditLog";
+import { logAudit, auditDay } from "./services/auditLog";
 import { saleCashPart, saleFromEarlierShift } from "./utils/annulments";
 
 
@@ -1619,7 +1619,7 @@ export const actions = {
     };
     logAudit(
       "cierre_caja",
-      `${fullClosing.date} · ventas ${totalSales} · esperado ${expectedCash} · contado ${countedCash} · descuadre ${cashDiscrepancy}${closingMovements.length ? ` · ${closingMovements.length} ajustes de inventario` : ""}`,
+      `${auditDay(fullClosing.date)} · ventas ${totalSales} · esperado ${expectedCash} · contado ${countedCash} · descuadre ${cashDiscrepancy}${closingMovements.length ? ` · ${closingMovements.length} ajustes de inventario` : ""}`,
       fullClosing.cashier || currentUserName("Cajero")
     );
 
@@ -1957,7 +1957,7 @@ export const actions = {
   updateExpense(id: string, updates: Partial<Expense>) {
     const cur = (_state.expenses || []).find((e) => e.id === id);
     if (!cur) return;
-    logAudit("gasto_editado", `${cur.date} · ${cur.description || cur.category}: ${cur.amount} → ${updates.amount ?? cur.amount}`, currentUserName("Administrador"));
+    logAudit("gasto_editado", `${auditDay(cur.date)} · ${cur.description || cur.category}: ${cur.amount} → ${updates.amount ?? cur.amount}`, currentUserName("Administrador"));
     const next: Expense = {
       ...cur,
       ...updates,
@@ -1974,7 +1974,7 @@ export const actions = {
 
   deleteExpense(id: string) {
     const cur = (_state.expenses || []).find((e) => e.id === id);
-    if (cur) logAudit("gasto_eliminado", `${cur.date} · ${cur.description || cur.category} · ${cur.amount} CUP`, currentUserName("Administrador"));
+    if (cur) logAudit("gasto_eliminado", `${auditDay(cur.date)} · ${cur.description || cur.category} · ${cur.amount} CUP`, currentUserName("Administrador"));
     _state = { ..._state, expenses: (_state.expenses || []).filter((e) => e.id !== id) };
     emit();
     syncService.broadcastExpenseDelete(id);
