@@ -346,6 +346,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: [
           "Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK.",
           "Con varios equipos conectados, lo que cambia en otro equipo también queda en el Kardex de este: las ventas de la terminal salen como «Venta #N» y los cambios de existencia como «Ajuste» con el responsable «Sincronización» y el motivo «Existencia actualizada desde otro equipo». Así, en el PDF del Kardex, el «antes → después» de cada fila empieza donde terminó la anterior.",
+          "Ventas que la Caja Central reenvía a una terminal (las que no le llegaron al momento): en el Kardex de la terminal salen como «Venta #N» con la nota «Venta hecha en otro equipo», no como ajuste. Si la venta llega antes que la existencia, la fila queda un momento con el mismo «antes» y «después» y se completa sola cuando llega la existencia.",
+          "Al abrir la versión 1.6.47 la app corrige sola las filas antiguas de ese tipo: los ajustes «Existencia actualizada desde otro equipo» que eran en realidad ventas pasan a «Venta #N». Los ajustes que hiciste a mano no se tocan.",
           "En el PDF del Kardex, la tarjeta «Ajustes de stock» muestra cuánto subió o bajó la existencia por ajustes (con su signo) y cuántos ajustes hubo.",
         ],
       },

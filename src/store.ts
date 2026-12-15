@@ -32,6 +32,7 @@ import type {
 } from "./types";
 import { DEFAULT_RATES, roundCurrency } from "./utils/currency";
 import { checkAndNotifyStockBreaches } from "./utils/notifications";
+import { linkMergedSales, settlePendingSales } from "./utils/syncKardex";
 import { syncService } from "./services/multiDeviceSync";
 import { getSession, currentUserName } from "./services/userSession";
 import { saveToInternalOrDownload } from "./utils/fileStorage";
@@ -491,7 +492,14 @@ function loadState(): AppState {
           categories,
           products: loadedProducts,
           sales: Array.isArray(parsed.sales) ? parsed.sales.map(stripSaleImages) : [],
-          movements: enrichedMovements,
+          // One-off repair: sales received from the Caja Central that show up as sync adjustments
+          movements: (() => {
+            try {
+              return linkMergedSales(enrichedMovements, Array.isArray(parsed.sales) ? parsed.sales : [], loadedProducts, false);
+            } catch {
+              return enrichedMovements;
+            }
+          })(),
           closings: Array.isArray(parsed.closings) ? parsed.closings : [],
           expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
           openAccounts: accounts.map((a: OpenAccount) => ({
@@ -1477,12 +1485,14 @@ export const actions = {
     const byId = new Map(_state.sales.map((s) => [s.id, s] as [string, Sale]));
     let changed = false;
     let maxTicket = _state.ticketSequence;
+    const added: Sale[] = [];
     for (const remote of incoming) {
       if (!remote || !remote.id) continue;
       maxTicket = Math.max(maxTicket, (remote.ticketNumber || 0) + 1);
       const local = byId.get(remote.id);
       if (!local) {
         byId.set(remote.id, stripSaleImages(remote));
+        added.push(remote);
         changed = true;
       } else if (remote.paymentStatus === "CANCELADO" && local.paymentStatus !== "CANCELADO") {
         byId.set(remote.id, {
@@ -1503,6 +1513,8 @@ export const actions = {
       _state = {
         ..._state,
         sales: changed ? [...byId.values()].sort((a, b) => b.ts - a.ts) : _state.sales,
+        // Kardex rows for those sales (the stock itself comes with the Caja Central's catalogue)
+        movements: added.length ? linkMergedSales(_state.movements, added, _state.products) : _state.movements,
         ticketSequence: maxTicket,
       };
       emit();
@@ -1855,11 +1867,12 @@ export const actions = {
     if (!productId || stock === undefined) return;
     const prevProducts = _state.products;
     const cur = _state.products.find((p) => p.id === productId);
-    const mov = cur ? syncStockMovement(cur, cur.stock, stock) : null;
+    const settled = cur ? settlePendingSales(_state.movements, productId, cur.stock, stock) : { movements: _state.movements, prev: 0 };
+    const mov = cur ? syncStockMovement(cur, settled.prev, stock) : null;
     const updatedProducts = _state.products.map((p) =>
       p.id === productId ? { ...p, stock: Math.max(0, stock) } : p
     );
-    _state = { ..._state, products: updatedProducts, movements: mov ? [mov, ..._state.movements] : _state.movements };
+    _state = { ..._state, products: updatedProducts, movements: mov ? [mov, ...settled.movements] : settled.movements };
     emit();
     checkAndNotifyStockBreaches(prevProducts, updatedProducts);
   },
@@ -1894,16 +1907,23 @@ export const actions = {
   applyRemoteFullState(remoteState: Partial<AppState>) {
     if (!remoteState) return;
     const syncMovs: Movement[] = [];
+    let baseMovs = _state.movements;
     if (remoteState.products && remoteState.products.length > 0) {
       for (const rp of remoteState.products) {
         const cur = _state.products.find((p) => p.id === rp.id);
-        const mov = syncStockMovement(rp, cur ? cur.stock : 0, rp.stock, !cur);
+        let prev = cur ? cur.stock : 0;
+        if (cur) {
+          const settled = settlePendingSales(baseMovs, rp.id, cur.stock, rp.stock);
+          baseMovs = settled.movements;
+          prev = settled.prev;
+        }
+        const mov = syncStockMovement(rp, prev, rp.stock, !cur);
         if (mov) syncMovs.push(mov);
       }
     }
     _state = {
       ..._state,
-      movements: syncMovs.length ? [...syncMovs, ..._state.movements] : _state.movements,
+      movements: syncMovs.length ? [...syncMovs, ...baseMovs] : baseMovs,
       categories: remoteState.categories && remoteState.categories.length > 0 ? remoteState.categories : _state.categories,
       products: remoteState.products && remoteState.products.length > 0 ? remoteState.products : _state.products,
       rates: remoteState.rates ? { ..._state.rates, ...remoteState.rates } : _state.rates,

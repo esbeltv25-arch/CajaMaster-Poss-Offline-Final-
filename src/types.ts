@@ -123,6 +123,8 @@ export type Movement = {
   lot?: string;
   /** LOSS written off as expired: id of the entry (batch) it closes. */
   lotRef?: string;
+  /** SALE received from the Caja Central whose stock decrease has not arrived yet (utils/syncKardex). */
+  syncPending?: boolean;
 };
 
 export type PhysicalCountItem = {
