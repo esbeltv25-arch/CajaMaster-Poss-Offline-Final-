@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.53**: Ajustes debe mostrar «1.6.53». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.54**: Ajustes debe mostrar «1.6.54». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -42,7 +42,7 @@ Hazla en la **versión 1.6.53**: Ajustes debe mostrar «1.6.53». Si no, cierra 
 - [x] **Datos fiscales** ✅ 14/12 en pantalla, PDF, WhatsApp y Telegram *(impresora pendiente)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [x] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar). ✅ Comprobado antes por el usuario con una fecha de prueba: salió el aviso amarillo y, al pasar la fecha, el rojo «venció hace N días». *(Al pasar a producción: poner la fecha real o dejarla vacía.)*
 - [ ] **Paso a la base de datos interna (1.6.4)**: al actualizar, todos tus productos, fotos, ventas y cierres siguen ahí; «Información del equipo» → «Almacén de datos» dice «Base de datos interna». **Haz una copia de seguridad antes de actualizar.**
-- [ ] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción.
+- [x] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción. ✅ 15/12: restaurada en el teléfono de la colaboradora en Brasil (1.6.53). Salieron los usuarios Esbell y Pedro con sus PIN (Pedro solo ve CAJA, STOCK, ENVÍOS y CIERRE), los 5 productos con sus fotos y existencias (Gafas 9, Beer Socks 13, Audífonos 32, Teléfono 13, Ratón 13), 51 tickets y la auditoría «✓ Íntegro». Venta nueva #52 con recibo y datos fiscales. Arreglado en 1.6.54: tras restaurar, el aviso de elTOQUE decía que la tasa buena (MLC 698) «tampoco es buena».
 - [ ] **Información del equipo** (Ajustes): se ve el modelo y Android; «WhatsApp» la envía. Pídesela a cada persona que pruebe en otro teléfono.
 - [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes.
 

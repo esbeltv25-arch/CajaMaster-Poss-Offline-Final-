@@ -1,9 +1,9 @@
 {
-  "version": "1.6.53",
-  "versionCode": 1461,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.53.zip",
+  "version": "1.6.54",
+  "versionCode": 1462,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.54.zip",
   "mandatory": false,
-  "changelog": "Auditoría: usuarios, cambios de PIN y PIN bloqueado; fechas dd/mm. El vendedor no da de baja lotes ni cambia o borra gastos",
+  "changelog": "Tasas: tras restaurar una copia, el aviso de elTOQUE ya no dice que una tasa buena «tampoco es buena»",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
