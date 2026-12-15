@@ -1,9 +1,9 @@
 {
-  "version": "1.6.45",
-  "versionCode": 1453,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.45.zip",
+  "version": "1.6.46",
+  "versionCode": 1454,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.46.zip",
   "mandatory": false,
-  "changelog": "La alerta de prueba de stock ya no muestra un producto real con cantidades inventadas ni ofrece «Reponer». Manual: aviso de stock bajo paso a paso.",
+  "changelog": "El Excel del Cierre Z ya no dice «Auditoría Contable: Verificada 100% Conforme (ISO-POS)», que salía siempre aunque hubiera descuadre. Manual: cómo sacar y abrir el Excel del Z.",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }

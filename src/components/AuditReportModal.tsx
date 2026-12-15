@@ -168,7 +168,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
           <div className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
             <IconShieldCheck size={14} className="text-emerald-600" />
-            <span>Motor de Auditoría ISO-POS Integrado</span>
+            <span>Comprobación automática de los cálculos</span>
           </div>
           <button
             onClick={onClose}
