@@ -269,11 +269,11 @@ export function AjustesScreen({
   };
 
   const handleSendTestNotification = () => {
-    if (lowStockProducts.length > 0) {
-      notifyProductLowStock(lowStockProducts[0]);
-    } else if (state.products.length > 0) {
-      notifyProductLowStock({ ...state.products[0], stock: 1, lowStockAlert: 5 });
-    }
+    // Fixed example: never show a real product with invented quantities
+    notifyProductLowStock(
+      { id: "test", name: "Prueba", unit: "u", stock: 1, lowStockAlert: 5 } as Parameters<typeof notifyProductLowStock>[0],
+      { test: true }
+    );
     setTestSentToast(true);
     setTimeout(() => setTestSentToast(false), 2500);
   };

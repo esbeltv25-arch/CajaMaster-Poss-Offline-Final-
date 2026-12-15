@@ -453,6 +453,17 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Cuando un producto baja de su aviso de stock, aparece la campana roja en la barra superior.",
           "Ajustes → «Alertas de Stock & Notificaciones»: sonido, vibración y notificaciones del sistema. «Emitir Alerta de Prueba» comprueba que funcionan.",
         ],
+        steps: [
+          "Pon el umbral de cada producto: STOCK → editar el producto → «UMBRAL DE ALERTA (STOCK BAJO)» (por ejemplo 5) → guardar.",
+          "Cuando una venta o una salida deja el producto en el umbral o por debajo, suena, vibra y sale arriba el aviso «⚠️ Stock Crítico: (producto) — Quedan sólo X u». Si llega a 0, el aviso es «🚨 Producto Agotado».",
+          "Desde el aviso: «Reponer +5 u» suma 5 unidades al momento (queda en el Kardex como «Reposición rápida»); «Ver Stock» abre el inventario.",
+          "La campana roja de arriba muestra cuántos productos están en alerta. Tócala para ver la lista («Centro de Alertas de Stock») y reponer con +5 / +10 o editar el producto.",
+          "En STOCK, el botón «Stock Bajo (N)» muestra solo esos productos, con la existencia, el mínimo y cuánto falta.",
+        ],
+        tips: [
+          "La «Alerta de prueba» es solo un ejemplo: no usa ningún producto real ni cambia existencias.",
+          "Si «Reponer +5 u» no es lo que llegó, mejor registra la entrada real en STOCK → «Movimiento» → «Entrada (+)» con su costo.",
+        ],
       },
     ],
   },

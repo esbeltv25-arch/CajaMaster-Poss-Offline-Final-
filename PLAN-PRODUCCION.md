@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.44**: Ajustes debe mostrar «1.6.44». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.45**: Ajustes debe mostrar «1.6.45». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -20,7 +20,7 @@ Hazla en la **versión 1.6.44**: Ajustes debe mostrar «1.6.44». Si no, cierra 
 ### Inventario
 - [x] **Crear un producto con foto** (cámara). ✅ 14/12 (Beer Socks)
 - [x] **Entrada de mercancía** con costo y **merma**. ✅ 14/12 (lote L001 + baja como merma)
-- [ ] **Aviso de stock bajo**.
+- [x] **Aviso de stock bajo**. ✅ 15/12 (Audífonos umbral 5: al vender 6→5 sonó, vibró, aviso «Stock Crítico», campana 1, Centro de Alertas y «Stock Bajo (1)» en STOCK). En 1.6.45 la alerta de prueba ya no usa un producto real. *(Falta: notificación del sistema Android con la app cerrada.)*
 - [x] **Escáner con la cámara (1.6.36)**: el producto se añade una sola vez; para sumar otro, apartar y volver a enfocar. ✅ 14/12
 - [x] **Código desconocido → «Crear producto»** con el código ya escrito. ✅ 14/12
 - [ ] **Pistola lectora USB/Bluetooth** (si consigues una): en Caja añade el producto; en Stock abre la entrada.
