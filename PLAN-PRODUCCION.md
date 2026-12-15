@@ -15,7 +15,7 @@ Hazla en la **versión 1.6.41**: Ajustes debe mostrar «1.6.41». Si no, cierra 
 - [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
 - [x] **Recibo**: compartir por WhatsApp, Telegram y PDF. ✅ 14/12 *(imprimir queda pendiente hasta tener impresora)*
 - [x] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla. ✅ 14/12 (Mesa 2, ticket #36)
-- [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular.
+- [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular. *(✅ 15/12: pide motivo, el recibo pone «VENTA ANULADA» con fecha, usuario y motivo (ticket #38). Falta ver que el producto vuelve al stock.)*
 
 ### Inventario
 - [x] **Crear un producto con foto** (cámara). ✅ 14/12 (Beer Socks)
@@ -37,7 +37,7 @@ Hazla en la **versión 1.6.41**: Ajustes debe mostrar «1.6.41». Si no, cierra 
 - [ ] **Registro de Ingresos y Gastos (RIG)** del mes: PDF y Excel; aviso del 80 % de comprobantes; límite anual TCP.
 
 ### Seguridad y datos
-- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
+- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático. *(✅ 15/12: al cerrar el turno sale «Turno cerrado» y luego pide el PIN (1.6.41).)*
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
 - [x] **Datos fiscales** ✅ 14/12 en pantalla, PDF, WhatsApp y Telegram *(impresora pendiente)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).
