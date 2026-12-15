@@ -20,7 +20,7 @@ import {
   IconLock,
 } from "./Icons";
 import { useTheme } from "../themeContext";
-import { useUserSession, endShift, lockNow } from "../services/userSession";
+import { useUserSession, endShift, lockNow, useIsSeller } from "../services/userSession";
 import { useStore, actions } from "../store";
 import { ConnectivityModal } from "./ConnectivityModal";
 import { BackupModal } from "./BackupModal";
@@ -38,6 +38,8 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
   const [showBackup, setShowBackup] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
+  // A seller on shift cannot open owner areas (backups, sync settings, Ajustes)
+  const isSeller = useIsSeller();
 
   const isOffline = state.connectivityMode === "offline";
   const lowStockCount = state.products.filter((p) => p.stock <= p.lowStockAlert).length;
@@ -110,6 +112,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
               ))}
             </div>
 
+            {!isSeller && (
             <button
               onClick={() => setShowBackup(true)}
               className="p-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
@@ -118,7 +121,9 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
               <IconDownload size={14} />
               <span className="hidden lg:inline">Respaldos</span>
             </button>
+            )}
 
+            {!isSeller && (
             <button
               onClick={() => window.dispatchEvent(new CustomEvent("cajamaster-nav", { detail: "ajustes" }))}
               className="p-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
@@ -127,6 +132,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
               <IconSettings size={14} />
               <span className="hidden lg:inline">Ajustes</span>
             </button>
+            )}
 
             <button
               onClick={() => setIsThemePickerOpen(true)}
@@ -159,7 +165,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
           onClose={() => setShowAlertModal(false)}
         />
         <SyncSettingsModal
-          isOpen={showSyncModal}
+          isOpen={showSyncModal && !isSeller}
           onClose={() => setShowSyncModal(false)}
         />
       </div>
@@ -198,6 +204,8 @@ export function TopBar({
   const [showConnectivity, setShowConnectivity] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
+  // A seller on shift cannot open owner areas (backups, sync settings, Ajustes)
+  const isSeller = useIsSeller();
 
   const isOffline = state.connectivityMode === "offline";
   const lowStockCount = state.products.filter((p) => p.stock <= p.lowStockAlert).length;
@@ -339,7 +347,8 @@ export function TopBar({
             🎨
           </button>
 
-          {/* Settings Shortcut Button */}
+          {/* Settings Shortcut Button (hidden for a seller on shift) */}
+          {!isSeller && (
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("cajamaster-nav", { detail: "ajustes" }))}
@@ -349,6 +358,7 @@ export function TopBar({
           >
             <IconSettings size={14} />
           </button>
+          )}
         </div>
       </div>
 
@@ -362,7 +372,7 @@ export function TopBar({
         onClose={() => setShowAlertModal(false)}
       />
       <SyncSettingsModal
-        isOpen={showSyncModal}
+        isOpen={showSyncModal && !isSeller}
         onClose={() => setShowSyncModal(false)}
       />
     </>
@@ -372,12 +382,13 @@ export function TopBar({
 export function BottomNav({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   const { theme } = useTheme();
   const state = useStore();
+  const isSeller = useIsSeller();
 
   const activeDeliveriesCount = (state.deliveries || []).filter(
     (o) => o.status !== "ENTREGADO" && o.status !== "CANCELADO"
   ).length;
 
-  const items: {
+  const allItems: {
     key: Tab;
     label: string;
     icon: ComponentType<{ size?: number; className?: string }>;
@@ -390,6 +401,7 @@ export function BottomNav({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => v
     { key: "reportes", label: "IPVE", icon: IconChart },
     { key: "ajustes", label: "AJUSTES", icon: IconSettings },
   ];
+  const items = allItems.filter((it) => !isSeller || (it.key !== "reportes" && it.key !== "ajustes"));
 
   return (
     <div

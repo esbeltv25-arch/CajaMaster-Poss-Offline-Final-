@@ -1,9 +1,9 @@
 {
-  "version": "1.6.51",
-  "versionCode": 1459,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.51.zip",
+  "version": "1.6.52",
+  "versionCode": 1460,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.52.zip",
   "mandatory": false,
-  "changelog": "Excel del IPV: lleva NIT, licencia y cuenta fiscal como el PDF, y el total se llama «Total Importe Vendido (efectivo + transferencias)» en lugar de «Arqueo de Efectivo».",
+  "changelog": "Vendedor sin acceso a Ajustes, IPVE ni costos: Stock en solo lectura; espera tras 5 PIN incorrectos",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
