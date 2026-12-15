@@ -1,9 +1,9 @@
 {
-  "version": "1.6.50",
-  "versionCode": 1458,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.50.zip",
+  "version": "1.6.51",
+  "versionCode": 1459,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.51.zip",
   "mandatory": false,
-  "changelog": "IPV: en el móvil se ven siempre los botones «Descargar PDF» y «Descargar en Excel» (antes faltaban en modo Tablet o Pantalla completa). Incluye el IPV calculado desde la existencia real para productos de otro equipo.",
+  "changelog": "Excel del IPV: lleva NIT, licencia y cuenta fiscal como el PDF, y el total se llama «Total Importe Vendido (efectivo + transferencias)» en lugar de «Arqueo de Efectivo».",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
