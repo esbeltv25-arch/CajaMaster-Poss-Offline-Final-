@@ -26,7 +26,11 @@ export type AuditAction =
   | "datos_negocio"
   | "copia_restaurada"
   | "datos_reiniciados"
-  | "perfil_fiscal";
+  | "perfil_fiscal"
+  | "usuario_creado"
+  | "usuario_eliminado"
+  | "pin_cambiado"
+  | "pin_bloqueado";
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
   venta_anulada: "Venta anulada",
@@ -42,7 +46,17 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   copia_restaurada: "Copia de seguridad restaurada",
   datos_reiniciados: "Datos reiniciados",
   perfil_fiscal: "Perfil fiscal cambiado",
+  usuario_creado: "Usuario creado",
+  usuario_eliminado: "Usuario eliminado",
+  pin_cambiado: "PIN cambiado",
+  pin_bloqueado: "PIN: demasiados intentos",
 };
+
+/** "2026-12-15" → "15/12/2026" (dates inside the audit details, as in the rest of the app). */
+export function auditDay(isoDay: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDay || ""));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(isoDay || "");
+}
 
 export interface AuditEntry {
   seq: number;

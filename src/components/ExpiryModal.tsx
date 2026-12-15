@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { actions } from "../store";
-import { currentUserName } from "../services/userSession";
+import { currentUserName, useIsSeller } from "../services/userSession";
 import type { Movement, Product } from "../types";
 import {
   EXPIRY_DAY_OPTIONS,
@@ -33,6 +33,8 @@ export function ExpiryModal({
   onWrittenOff?: (msg: string) => void;
 }) {
   const [confirm, setConfirm] = useState<StockLot | null>(null);
+  // Writing off stock is for an administrator; a seller only sees the warning
+  const isSeller = useIsSeller();
   const lots = useMemo(() => expiringLots(products, movements, days), [products, movements, days]);
   if (!isOpen) return null;
 
@@ -120,6 +122,11 @@ export function ExpiryModal({
                       Quedan ≈ {l.qty} {l.unit}
                     </div>
                   </div>
+                  {isSeller ? (
+                    <span className="shrink-0 text-[10px] font-bold text-slate-500 max-w-[7rem] text-right" data-expiry-seller-note>
+                      Avisa a un administrador
+                    </span>
+                  ) : (
                   <button
                     data-expiry-writeoff={l.entryId}
                     onClick={() => setConfirm(l)}
@@ -127,6 +134,7 @@ export function ExpiryModal({
                   >
                     Dar de baja
                   </button>
+                  )}
                 </div>
               );
             })

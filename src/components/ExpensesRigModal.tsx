@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { useStore, actions, getRigSettings, RIG_PROFILES } from "../store";
+import { useIsSeller } from "../services/userSession";
 import { NumericInput } from "./NumericInput";
 import { formatCurrency, roundCurrency } from "../utils/currency";
 import { EXPENSE_CATEGORIES, buildRigMonth, expenseCategory, rigToCsv, todayKey, MONTHS_ES, baseLabel } from "../utils/rig";
@@ -47,6 +48,9 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [tab, setTab] = useState<"gastos" | "rig">(initialTab);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // A seller can note new expenses but not change or delete one already saved
+  const isSeller = useIsSeller();
+  const lockedDraft = isSeller && !!draft?.id;
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +87,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
   const rate = (c: CurrencyCode) => (c === "CUP" ? 1 : Number(state.rates?.[c]) || 0);
 
   const saveDraft = () => {
-    if (!draft) return;
+    if (!draft || lockedDraft) return;
     if (!draft.description.trim()) return setError("Escribe qué compraste o pagaste.");
     if (!(draft.originalAmount > 0)) return setError("Escribe el importe del gasto.");
     if (draft.currency !== "CUP" && !rate(draft.currency)) return setError(`No hay tasa para ${draft.currency}. Configúrala en Ajustes → Tasas.`);
@@ -818,8 +822,13 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
               </div>
             )}
 
+            {lockedDraft && (
+              <div id="expense-seller-locked" className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                🔒 Solo un administrador puede cambiar o borrar un gasto ya anotado.
+              </div>
+            )}
             <div className="flex gap-2 pt-1">
-              {draft.id && (
+              {draft.id && !lockedDraft && (
                 <button
                   type="button"
                   id="btn-delete-expense"
@@ -835,7 +844,7 @@ export function ExpensesRigModal({ onClose, initialTab = "gastos" }: { onClose: 
                   Eliminar
                 </button>
               )}
-              <button type="button" id="btn-save-expense" onClick={saveDraft} className="flex-1 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm cursor-pointer">
+              <button type="button" id="btn-save-expense" onClick={saveDraft} disabled={lockedDraft} className="disabled:opacity-40 flex-1 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm cursor-pointer">
                 Guardar gasto
               </button>
             </div>

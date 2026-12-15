@@ -546,6 +546,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En Stock no ve costos, valoración, Kardex ni los botones +Stock, Editar, Eliminar, Movimiento, Categorías, PDF, Excel o «+» (crear producto). Arriba sale «👀 Modo vendedor».",
           "Si escanea un código en Stock, la app solo le busca el producto en la lista.",
           "No puede anular ventas (eso ya era solo del administrador).",
+          "Puede ver el aviso de lotes vencidos, pero no «Dar de baja»: le sale «Avisa a un administrador».",
+          "Puede anotar gastos nuevos, pero no cambiar ni borrar un gasto ya guardado: le sale «🔒 Solo un administrador puede cambiar o borrar un gasto ya anotado».",
         ],
         steps: [
           "Si un vendedor llega a una parte del dueño (por ejemplo desde un aviso), sale «🔒 Solo para el administrador».",
@@ -1306,8 +1308,16 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Registro de auditoría",
         isNew: true,
         intro: "Ajustes → «Registro de auditoría» guarda quién hizo qué y cuándo en las operaciones delicadas.",
+        steps: [
+          "Ve a Ajustes y baja hasta «Registro de auditoría».",
+          "Mira la etiqueta verde «✓ Íntegro · N registros»: quiere decir que nadie ha tocado el registro.",
+          "Toca «Ver registro» para ver las 60 últimas operaciones, de la más reciente a la más antigua, con su número, fecha y hora, y quién la hizo (👤).",
+          "Toca «Exportar a Excel» para guardar o compartir el listado completo. Lleva las columnas N.º, Fecha, Hora, Usuario, Equipo, Operación, Detalle y Huella.",
+        ],
         bullets: [
           "Anota: ventas anuladas, cambios de precio o costo, productos creados o eliminados, ajustes de existencias y mermas, cierres de caja, gastos modificados o borrados, cambios en los datos del negocio y en el perfil fiscal, copias restauradas y reinicios.",
+          "También anota los usuarios: quién creó o eliminó un usuario, quién cambió un PIN (nunca guarda el PIN) y cada vez que alguien se equivoca de PIN 5 veces o más seguidas («PIN: demasiados intentos», con el usuario que intentaba abrir y la espera que le tocó).",
+          "Las fechas del detalle van en formato día/mes/año, igual que en el resto de la app.",
           "No se puede editar ni borrar desde la app. Cada registro lleva una huella del anterior: si alguien lo manipula, la tarjeta muestra «⚠ Alterado».",
           "«Exportar a Excel» crea el listado completo para un inspector o para tu contador.",
           "No se borra al restaurar una copia ni al reiniciar los datos.",
