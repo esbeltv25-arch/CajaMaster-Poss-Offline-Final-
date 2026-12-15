@@ -75,7 +75,26 @@ export function generateIPVReport(
     const order = { in: 0, set: 1, loss: 2, sale: 3 } as const;
     events.sort((a, b) => a.ts - b.ts || order[a.kind] - order[b.kind]);
 
+    // Products created on another device (before their creation was synced into this Kardex) have
+    // no INITIAL row here, so a replay from 0 would go negative. Their first recorded row knows
+    // the stock it started from: the units before it are stock this device never saw arrive.
     let stock = 0;
+    if (!productMovs.some((m) => m.type === "INITIAL")) {
+      const first = productMovs
+        .filter((m) => Number.isFinite(Number(m.previousStock)) && m.previousStock !== undefined && m.previousStock !== null)
+        .sort((a, b) => a.ts - b.ts)[0];
+      if (first) {
+        let before = 0;
+        for (const e of events) {
+          if (e.ts >= first.ts) break;
+          if (e.kind === "in") before += e.qty;
+          else if (e.kind === "loss" || e.kind === "sale") before -= e.qty;
+          else before = e.qty;
+        }
+        const missing = Number(first.previousStock) - before;
+        if (missing > 0) stock = missing;
+      }
+    }
     let invInicialCant = 0;
     let entradasCant = 0;
     let entradasValorAcc = 0;

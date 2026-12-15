@@ -771,10 +771,12 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
           "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene: por eso su informe puede tener más ventas que el de la caja.",
           "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
+          "Productos creados en otro equipo (por ejemplo en la web de la caja principal): desde la 1.6.48 el informe toma como punto de partida la existencia que tenían cuando aparecieron por primera vez en el Kardex de este equipo, así que ya no salen en negativo solo por haberse creado en otro equipo.",
         ],
         steps: [
           "Mira qué productos salen en el aviso.",
-          "Si la mercancía sí entró, regístrala: en «STOCK», toca «Movimiento» en el producto → «Entrada (+)», con la cantidad que llegó y su costo.",
+          "Antes de nada, mira la existencia del producto en «STOCK». Si allí la cantidad ya es la real, NO registres una entrada (sumarías mercancía que no existe): usa «Ajuste Físico» con esa misma cantidad.",
+          "Si la mercancía sí entró y en «STOCK» falta, regístrala: toca «Movimiento» en el producto → «Entrada (+)», con la cantidad que llegó y su costo.",
           "Si fue un error de conteo, corrígelo con «Ajuste Físico» (fija la existencia real).",
           "Vuelve a generar el informe: el aviso desaparece cuando cuadra.",
         ],
