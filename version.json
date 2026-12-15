@@ -1,9 +1,9 @@
 {
-  "version": "1.6.43",
-  "versionCode": 1451,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.43.zip",
+  "version": "1.6.44",
+  "versionCode": 1452,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.44.zip",
   "mandatory": false,
-  "changelog": "Protección contra tasas absurdas de elTOQUE: si da una cifra no creíble (p. ej. 1 MLC = 18 CUP) se mantiene la tasa anterior y aparece un aviso.",
+  "changelog": "Si la tasa en uso de una divisa no es creíble (p. ej. MLC = 35 CUP guardada antes), se marca en rojo y no se puede cobrar en esa moneda hasta corregirla en «Manual».",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }

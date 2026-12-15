@@ -53,6 +53,8 @@ export const MIN_PLAUSIBLE_RATE = 50;
 /** A real rate does not halve or double between two updates: a bigger jump is a data error. */
 const MAX_JUMP = 2;
 
+export const isPlausibleRate = (n: number | undefined): n is number =>
+  typeof n === "number" && isFinite(n) && n >= MIN_PLAUSIBLE_RATE;
 const plausible = (n: number | undefined): n is number => typeof n === "number" && isFinite(n) && n >= MIN_PLAUSIBLE_RATE;
 
 /**

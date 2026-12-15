@@ -15,7 +15,7 @@ import {
   hasServerToken,
   ELTOQUE_TOKEN_FORM_URL,
   ELTOQUE_PAGE_URL,
-  implausibleRatesInUse,
+  implausibleRatesInUse, isPlausibleRate,
 } from "../services/eltoqueRates";
 import { openExternalUrl } from "../utils/nativeBridge";
 
@@ -156,7 +156,16 @@ export function ExchangeRatesCard() {
               {rejected.map((x) => (
                 <div key={x.currency}>
                   ⚠️ elTOQUE dio <b>1 {x.currency} = {fmt(x.value)} CUP</b>, una cifra que no es creíble. No se ha aplicado
-                  {x.kept ? <>: se mantiene <b>{fmt(x.kept)} CUP</b>.</> : "."}
+                  {x.kept ? (
+                    <>: se mantiene <b>{fmt(x.kept)} CUP</b>.</>
+                  ) : (state.rates as any)[x.currency] ? (
+                    <>
+                      . <b>Ojo:</b> la tasa que tienes ahora (<b>{fmt((state.rates as any)[x.currency])} CUP</b>) tampoco es buena: no se puede
+                      cobrar en {x.currency} hasta que la corrijas.
+                    </>
+                  ) : (
+                    "."
+                  )}
                 </div>
               ))}
               {badInUse.map((c) => (
@@ -191,11 +200,20 @@ export function ExchangeRatesCard() {
           const isAuto = sync.modes[c] === "eltoque";
           const ref = last?.values[c];
           return (
-            <div key={c} className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2" id={`rate-row-${c}`}>
+            <div
+              key={c}
+              className={`rounded-2xl bg-white border p-3 space-y-2 ${isPlausibleRate(preview(c)) ? "border-slate-200" : "border-red-400 ring-2 ring-red-200"}`}
+              id={`rate-row-${c}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-extrabold text-xs text-slate-900">
                   1 {c} = <span className="font-mono">{preview(c).toLocaleString("es-ES")}</span> CUP
                   <span className="block text-[10px] font-semibold text-slate-500">{LABELS[c]}</span>
+                  {!isPlausibleRate(preview(c)) && (
+                    <span id={`rate-bad-${c}`} className="block text-[10px] font-extrabold text-red-700">
+                      ⛔ Tasa no creíble: pulsa «Manual», escribe la tasa real y guarda.
+                    </span>
+                  )}
                 </span>
                 <div className="flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-extrabold">
                   <button

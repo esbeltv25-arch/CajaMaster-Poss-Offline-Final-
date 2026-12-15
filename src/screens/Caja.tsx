@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, type SyntheticEvent } from "react";
 import { NumericInput } from "../components/NumericInput";
 import { motion, AnimatePresence } from "motion/react";
 import { useStore, useTicket, actions } from "../store";
+import { isPlausibleRate } from "../services/eltoqueRates";
 import { TopBar } from "../components/Layout";
 import {
   IconSearch,
@@ -1825,6 +1826,8 @@ function UnifiedTicketAndCheckout({
     typedCashCUP > 0 && typedCashCUP < totalCUP - payToleranceCUP ? roundCurrency(totalCUP - typedCashCUP) : 0;
   const changeDue = typedCashCUP > totalCUP + payToleranceCUP ? roundCurrency(typedCashCUP - totalCUP) : 0;
   const cashBlocked = paymentMethod === "cash" && shortfall > 0;
+  // A wrong exchange rate (e.g. elTOQUE published 1 MLC = 18 CUP) must never be used to charge
+  const rateBlocked = payCurrency !== "CUP" && !isPlausibleRate(state.rates[payCurrency]);
   const totalItemsCount = ticket.items.reduce((a, b) => a + b.qty, 0);
 
   // Transfermóvil / EnZona: QR shown to the customer + SMS transaction number
@@ -1837,6 +1840,7 @@ function UnifiedTicketAndCheckout({
   const confirmCheckout = (e: SyntheticEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (rateBlocked) return;
     const method = paymentMethod;
     if (method === "cash") {
       onFinishSale(method, undefined, "COMPLETADO", undefined, undefined, e);
@@ -2296,6 +2300,12 @@ function UnifiedTicketAndCheckout({
         </div>
       </div>
 
+      {rateBlocked && (
+        <div id="pay-rate-warning" className="mx-3.5 mb-2 rounded-xl border border-red-300 bg-red-50 p-2.5 text-[11px] font-bold text-red-800 leading-snug">
+          ⛔ La tasa de {payCurrency} ({(state.rates[payCurrency] || 0).toLocaleString("es-ES", { maximumFractionDigits: 2 })} CUP) no es creíble, así que no se
+          puede cobrar en {payCurrency}. Cobra en CUP o corrige la tasa en Ajustes → Moneda &amp; Tipos de Cambio (modo «Manual»).
+        </div>
+      )}
       {/* Bottom Sticky Action Buttons with Mobile Safe Clearance */}
       <div
         className="px-3.5 pt-3 bg-[var(--color-card-bg)] border-t border-black/10 dark:border-white/10 shrink-0 flex gap-2 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] z-20"
@@ -2310,16 +2320,18 @@ function UnifiedTicketAndCheckout({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (rateBlocked) return;
             onFinishSale("cash", ticket.total, "COMPLETADO", undefined, undefined, e);
           }}
           onTouchEnd={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (rateBlocked) return;
             onFinishSale("cash", ticket.total, "COMPLETADO", undefined, undefined, e);
           }}
-          disabled={ticket.items.length === 0}
+          disabled={ticket.items.length === 0 || rateBlocked}
           className={`px-3.5 h-12 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 select-none ${
-            ticket.items.length > 0
+            ticket.items.length > 0 && !rateBlocked
               ? "bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md active:scale-95"
               : "bg-slate-100 text-slate-400 cursor-not-allowed opacity-50"
           }`}
@@ -2334,9 +2346,9 @@ function UnifiedTicketAndCheckout({
           type="button"
           onClick={confirmCheckout}
           onTouchEnd={confirmCheckout}
-          disabled={ticket.items.length === 0 || cashBlocked}
+          disabled={ticket.items.length === 0 || cashBlocked || rateBlocked}
           className={`flex-1 h-12 rounded-2xl font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer select-none ${
-            ticket.items.length > 0 && !cashBlocked
+            ticket.items.length > 0 && !cashBlocked && !rateBlocked
               ? "bg-slate-900 hover:bg-slate-800 text-white active:scale-98 shadow-slate-900/20"
               : "bg-slate-100 text-slate-400 cursor-not-allowed shadow-none"
           }`}

@@ -289,6 +289,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La tasa de elTOQUE es una referencia del mercado informal; tú decides la que aplicas.",
           "Protección contra tasas absurdas: si elTOQUE da una cifra que no es creíble (menos de 50 CUP, o más del doble o menos de la mitad de la tasa anterior), la app NO la aplica y mantiene la tasa que tenías.",
           "Cuando pasa eso verás un aviso amarillo «⚠️» en la tarjeta de tasas, con la cifra que dio elTOQUE y la tasa que se mantiene.",
+          "Si la tasa que ya tenías también es errónea (por ejemplo, se guardó antes de esta protección), la tarjeta de esa divisa se pone en rojo con «⛔ Tasa no creíble» y la app NO deja cobrar en esa moneda: en la pantalla de cobro sale un aviso rojo y los botones «Rápido» y «Confirmar cobro» se bloquean.",
+          "Para desbloquearlo: 1) Ajustes → Moneda & Tipos de Cambio; 2) en la divisa marcada en rojo pulsa «Manual»; 3) escribe la tasa real; 4) pulsa «Guardar y aplicar tasas». Mientras tanto puedes cobrar en CUP.",
         ],
         tips: [
           "Si ves el aviso amarillo y cobras en esa moneda: 1) pon esa divisa en «Manual»; 2) escribe la tasa real; 3) pulsa «Guardar y aplicar tasas». Cuando elTOQUE vuelva a dar una cifra normal, puedes volver a ponerla en «elTOQUE».",
