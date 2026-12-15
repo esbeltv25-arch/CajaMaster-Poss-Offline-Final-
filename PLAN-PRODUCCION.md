@@ -6,13 +6,13 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.42**: Ajustes debe mostrar «1.6.42». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.43**: Ajustes debe mostrar «1.6.43». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
 - [x] **Venta por Transfermóvil** (marcar pagado). ✅ 14/12: QR con importe, datos para dictar, transferencia real en Cuba (llegó el SMS), «Registrar pendiente» → «Marcar pagado». *(Falta: que en Cuba paguen escaneando el QR, y probar EnZona.)*
-- [ ] **Venta mixta** (parte efectivo, parte transferencia). *(15/12: cobro 5.000 efectivo + 15.000 transferencia (ticket #39). El recibo no mostraba la parte por transferencia: corregido en 1.6.42, volver a mirar el recibo.)*
-- [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
+- [x] **Venta mixta** (parte efectivo, parte transferencia). ✅ 15/12 (ticket #41 en 1.6.42: «Pagado en efectivo 5.000» + «Por transferencia 15.000 PENDIENTE», total «TOTAL A PAGAR»; tras «Marcar pagado»: «TOTAL PAGADO», COMPLETADO)
+- [x] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día. ✅ 15/12 (ticket #42: 1.000 CUP = USD 1,03 a 970, entregó USD 5,00, cambio USD 3,97; la tasa coincide con elTOQUE). En 1.6.43 la app ignora tasas absurdas de elTOQUE (ese día MLC = 18 CUP) y avisa.
 - [x] **Recibo**: compartir por WhatsApp, Telegram y PDF. ✅ 14/12 *(imprimir queda pendiente hasta tener impresora)*
 - [x] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla. ✅ 14/12 (Mesa 2, ticket #36)
 - [x] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular. ✅ 15/12 (ticket #38: motivo, «VENTA ANULADA» en el recibo y «Devolución (+) 33 → 34» en el Kardex)

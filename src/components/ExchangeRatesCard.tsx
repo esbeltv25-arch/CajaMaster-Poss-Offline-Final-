@@ -15,6 +15,7 @@ import {
   hasServerToken,
   ELTOQUE_TOKEN_FORM_URL,
   ELTOQUE_PAGE_URL,
+  implausibleRatesInUse,
 } from "../services/eltoqueRates";
 import { openExternalUrl } from "../utils/nativeBridge";
 
@@ -145,6 +146,28 @@ export function ExchangeRatesCard() {
             {busy ? "Consultando..." : "Actualizar ahora"}
           </button>
         </div>
+        {(() => {
+          const rejected = last?.rejected || [];
+          const badInUse = implausibleRatesInUse(state.rates as any, sync).filter((c) => !rejected.some((x) => x.currency === c));
+          if (!rejected.length && !badInUse.length) return null;
+          const fmt = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
+          return (
+            <div id="eltoque-rate-warning" className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900 leading-snug space-y-1">
+              {rejected.map((x) => (
+                <div key={x.currency}>
+                  ⚠️ elTOQUE dio <b>1 {x.currency} = {fmt(x.value)} CUP</b>, una cifra que no es creíble. No se ha aplicado
+                  {x.kept ? <>: se mantiene <b>{fmt(x.kept)} CUP</b>.</> : "."}
+                </div>
+              ))}
+              {badInUse.map((c) => (
+                <div key={c}>
+                  ⚠️ La tasa de <b>{c}</b> en uso ({fmt((state.rates as any)[c] || 0)} CUP) no es creíble.
+                </div>
+              ))}
+              <div>Si cobras en esa moneda, pásala a «Manual» y escribe la tasa real.</div>
+            </div>
+          );
+        })()}
         <label className="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer">
           <input
             type="checkbox"

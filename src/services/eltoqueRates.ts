@@ -36,7 +36,46 @@ export interface RateSyncSettings {
   /** CUP added to the elTOQUE rate (negative = below the estimate). */
   offsets: Record<RateCurrency, number>;
   /** Last values received from elTOQUE. */
-  last?: { fetchedAt: number; values: Partial<Record<RateCurrency, number>>; sourceDate?: string; via?: "elTOQUE" | "servidor" };
+  last?: {
+    fetchedAt: number;
+    values: Partial<Record<RateCurrency, number>>;
+    sourceDate?: string;
+    via?: "elTOQUE" | "servidor";
+    /** Values elTOQUE sent that were not believable and were NOT applied (see screenRates). */
+    rejected?: RejectedRate[];
+  };
+}
+
+export type RejectedRate = { currency: RateCurrency; value: number; kept?: number };
+
+/** No foreign currency is worth fewer CUP than this in Cuba: a lower value is a data error. */
+export const MIN_PLAUSIBLE_RATE = 50;
+/** A real rate does not halve or double between two updates: a bigger jump is a data error. */
+const MAX_JUMP = 2;
+
+const plausible = (n: number | undefined): n is number => typeof n === "number" && isFinite(n) && n >= MIN_PLAUSIBLE_RATE;
+
+/**
+ * Filters out values that cannot be real (e.g. elTOQUE showing 1 MLC = 18 CUP in December 2026):
+ * below MIN_PLAUSIBLE_RATE, or less than half / more than double the previous good value. Those are
+ * not applied; the previous rate is kept and Ajustes shows a warning.
+ */
+export function screenRates(
+  values: Partial<Record<RateCurrency, number>>,
+  previous: Partial<Record<RateCurrency, number>> = {},
+  current: Partial<Record<string, number>> = {}
+): { accepted: Partial<Record<RateCurrency, number>>; rejected: RejectedRate[] } {
+  const accepted: Partial<Record<RateCurrency, number>> = {};
+  const rejected: RejectedRate[] = [];
+  for (const c of RATE_CURRENCIES) {
+    const v = values[c];
+    if (v === undefined) continue;
+    const ref = plausible(previous[c]) ? previous[c] : plausible(current[c]) ? current[c] : undefined;
+    const ok = plausible(v) && (ref === undefined || (v >= ref / MAX_JUMP && v <= ref * MAX_JUMP));
+    if (ok) accepted[c] = v;
+    else rejected.push({ currency: c, value: v, ...(plausible(current[c]) ? { kept: current[c] } : {}) });
+  }
+  return { accepted, rejected };
 }
 
 export const DEFAULT_RATE_SYNC: RateSyncSettings = {
@@ -255,7 +294,7 @@ export function computeAppliedRates(
   const next: ExchangeRates = { ...current, CUP: 1 };
   for (const c of RATE_CURRENCIES) {
     const base = values[c];
-    if (settings.modes[c] === "eltoque" && base && base > 0) {
+    if (settings.modes[c] === "eltoque" && plausible(base)) {
       next[c] = Math.max(1, Math.round((base + (Number(settings.offsets[c]) || 0)) * 100) / 100);
     }
   }
@@ -270,7 +309,7 @@ export async function updateRatesFromElToque(
   currentRates: ExchangeRates,
   apply: (rates: ExchangeRates) => void,
   force = false
-): Promise<FetchResult & { applied?: ExchangeRates; skipped?: boolean }> {
+): Promise<FetchResult & { applied?: ExchangeRates; skipped?: boolean; rejected?: RejectedRate[] }> {
   const settings = getRateSyncSettings();
   if (!force) {
     if (!settings.autoUpdate) return { ok: false, skipped: true };
@@ -280,10 +319,20 @@ export async function updateRatesFromElToque(
   }
   const res = await fetchElToqueRates(getEffectiveToken(settings));
   if (!res.ok || !res.values) return res;
+  const prevValues = settings.last?.values || {};
+  const { accepted, rejected } = screenRates(res.values, prevValues, currentRates as any);
+  // Rejected currencies keep their previous good elTOQUE value (an implausible old one is dropped)
+  const kept: Partial<Record<RateCurrency, number>> = {};
+  for (const c of RATE_CURRENCIES) if (plausible(prevValues[c])) kept[c] = prevValues[c];
   const updated = saveRateSyncSettings({
-    last: { fetchedAt: Date.now(), values: { ...(settings.last?.values || {}), ...res.values }, sourceDate: res.sourceDate, via: res.via },
+    last: { fetchedAt: Date.now(), values: { ...kept, ...accepted }, sourceDate: res.sourceDate, via: res.via, ...(rejected.length ? { rejected } : {}) },
   });
   const applied = computeAppliedRates(currentRates, updated);
   apply(applied);
-  return { ...res, applied };
+  return { ...res, applied, rejected };
+}
+
+/** Currencies that follow elTOQUE but whose rate in use is not believable (to warn in Ajustes). */
+export function implausibleRatesInUse(rates: Partial<Record<string, number>>, settings = getRateSyncSettings()): RateCurrency[] {
+  return RATE_CURRENCIES.filter((c) => settings.modes[c] === "eltoque" && rates[c] !== undefined && !plausible(rates[c]));
 }

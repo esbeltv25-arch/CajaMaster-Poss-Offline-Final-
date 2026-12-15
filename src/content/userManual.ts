@@ -287,8 +287,11 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Con la casilla de actualización automática, la app consulta al abrirse y cada 3 horas si hay internet.",
           "Las divisas en modo «Manual» nunca se cambian solas.",
           "La tasa de elTOQUE es una referencia del mercado informal; tú decides la que aplicas.",
+          "Protección contra tasas absurdas: si elTOQUE da una cifra que no es creíble (menos de 50 CUP, o más del doble o menos de la mitad de la tasa anterior), la app NO la aplica y mantiene la tasa que tenías.",
+          "Cuando pasa eso verás un aviso amarillo «⚠️» en la tarjeta de tasas, con la cifra que dio elTOQUE y la tasa que se mantiene.",
         ],
         tips: [
+          "Si ves el aviso amarillo y cobras en esa moneda: 1) pon esa divisa en «Manual»; 2) escribe la tasa real; 3) pulsa «Guardar y aplicar tasas». Cuando elTOQUE vuelva a dar una cifra normal, puedes volver a ponerla en «elTOQUE».",
           "Si el botón «Actualizar ahora» está gris, falta la clave de la API de elTOQUE: en la misma tarjeta, «Clave de la API de elTOQUE» → «Configurar».",
         ],
       },

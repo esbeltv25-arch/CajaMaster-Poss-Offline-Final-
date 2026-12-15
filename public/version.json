@@ -1,9 +1,9 @@
 {
-  "version": "1.6.42",
-  "versionCode": 1450,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.42.zip",
+  "version": "1.6.43",
+  "versionCode": 1451,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.43.zip",
   "mandatory": false,
-  "changelog": "Recibo: una venta mixta muestra sus dos partes («Pagado en efectivo» y «Por transferencia», con la etiqueta PENDIENTE hasta que se confirme) en vez de «Efectivo entregado / Cambio 0». El total dice «TOTAL PAGADO», «TOTAL A PAGAR» si el pago está pendiente o «TOTAL ANULADO» si la venta se anuló; una venta anulada ya no pone «¡Gracias por su compra!». Igual en pantalla, PDF, WhatsApp, Telegram e impresora. Manual actualizado.",
+  "changelog": "Protección contra tasas absurdas de elTOQUE: si da una cifra no creíble (p. ej. 1 MLC = 18 CUP) se mantiene la tasa anterior y aparece un aviso.",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
