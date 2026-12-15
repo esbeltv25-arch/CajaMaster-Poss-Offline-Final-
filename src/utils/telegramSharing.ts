@@ -6,6 +6,7 @@
 
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates } from "../types";
 import { paymentMethodLabel } from "./paymentMethod";
+import { receiptTotalLabel, receiptPaymentLines, receiptFooterText } from "./receiptPayment";
 import { formatCurrency } from "./currency";
 import { zReportBodyLines, zShiftText, zDateText } from "./zReport";
 import { fiscalIdText, receiptHeaderText } from "./receiptHeader";
@@ -107,7 +108,7 @@ export function generateTelegramTicketText(
   });
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-  lines.push(`💰 *TOTAL:* ${m(sale.total)}`);
+  lines.push(`💰 *${receiptTotalLabel(sale)}:* ${m(sale.total)}`);
 
   if (saleCur !== "CUP") {
     lines.push(`💵 Equivalente: ~${formatCurrency(sale.total, "CUP", saleRates)}`);
@@ -117,11 +118,9 @@ export function generateTelegramTicketText(
 
   lines.push(`*Método de Pago:* ${paymentMethodLabel(sale.paymentMethod)}`);
 
-  if (sale.cashPaid && sale.cashPaid > 0) {
-    lines.push(`*Efectivo Entregado:* ${m(sale.cashPaid)}`);
-    if (sale.change && sale.change > 0) {
-      lines.push(`*Vuelto / Cambio:* ${m(sale.change)}`);
-    }
+  for (const l of receiptPaymentLines(sale)) {
+    if (l.label === "Cambio devuelto" && !(l.amount > 0)) continue;
+    lines.push(`*${l.label}:* ${m(l.amount)}${l.note ? ` (${l.note})` : ""}`);
   }
 
   if (sale.gatewayReference) {
@@ -133,7 +132,7 @@ export function generateTelegramTicketText(
   }
 
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
-  lines.push(`_${biz.footerMessage || "¡Gracias por su preferencia!"}_`);
+  lines.push(`_${receiptFooterText(sale, biz.footerMessage || "¡Gracias por su preferencia!")}_`);
   lines.push(`_Generado por CajaMaster POS_`);
 
   return lines.join("\n");

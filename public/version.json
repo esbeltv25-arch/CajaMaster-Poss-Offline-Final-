@@ -1,9 +1,9 @@
 {
-  "version": "1.6.41",
-  "versionCode": 1449,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.41.zip",
+  "version": "1.6.42",
+  "versionCode": 1450,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.42.zip",
   "mandatory": false,
-  "changelog": "Al cerrar el turno aparece el cartel «✅ Turno cerrado» antes de pedir el PIN: dice de quién era el turno, desde cuándo hasta cuándo, los tickets, el total vendido y si la caja cuadra, y avisa de que las ventas siguientes son del turno siguiente. Con usuarios, el botón «Pasar al turno siguiente (pedir PIN)» lleva a la pantalla de PIN. Manual actualizado.",
-  "releaseDate": "2026-12-14",
+  "changelog": "Recibo: una venta mixta muestra sus dos partes («Pagado en efectivo» y «Por transferencia», con la etiqueta PENDIENTE hasta que se confirme) en vez de «Efectivo entregado / Cambio 0». El total dice «TOTAL PAGADO», «TOTAL A PAGAR» si el pago está pendiente o «TOTAL ANULADO» si la venta se anuló; una venta anulada ya no pone «¡Gracias por su compra!». Igual en pantalla, PDF, WhatsApp, Telegram e impresora. Manual actualizado.",
+  "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
