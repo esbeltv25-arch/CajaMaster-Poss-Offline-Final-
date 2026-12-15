@@ -1,9 +1,9 @@
 {
-  "version": "1.6.48",
-  "versionCode": 1456,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.48.zip",
+  "version": "1.6.50",
+  "versionCode": 1458,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.50.zip",
   "mandatory": false,
-  "changelog": "IPV: los productos creados en otro equipo ya no salen con inventario final negativo; se parte de la existencia con la que llegaron a este equipo.",
+  "changelog": "IPV: en el móvil se ven siempre los botones «Descargar PDF» y «Descargar en Excel» (antes faltaban en modo Tablet o Pantalla completa). Incluye el IPV calculado desde la existencia real para productos de otro equipo.",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }

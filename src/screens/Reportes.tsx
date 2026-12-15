@@ -863,24 +863,26 @@ export function ReportesScreen() {
               </button>
             </div>
 
-            {/* Botón PDF compacto en móvil */}
-            {isPhone && (
+            {/* PDF y Excel en pantallas estrechas: según el ancho real, no según el modo de diseño
+                (en modo Tablet o Pantalla completa en un móvil, los botones de arriba quedan ocultos) */}
+            {(
               <button
+                id="btn-ipve-pdf-narrow"
                 onClick={() => handleGeneratePdf(false)}
                 disabled={isGeneratingPdf}
-                className="col-span-2 py-2 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-50"
+                className={`${isPhone ? "" : "sm:hidden"} w-full col-span-2 py-2 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-50`}
                 title="Descargar archivo PDF"
               >
                 <IconDownload size={14} />
                 <span>Descargar Documento Oficial PDF</span>
               </button>
             )}
-            {isPhone && (
+            {(
               <button
                 id="btn-ipve-excel-phone"
                 onClick={() => handleExportCsv(false)}
                 disabled={isExportingCsv}
-                className="col-span-2 py-2 px-3 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/30 text-teal-200 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-50"
+                className={`${isPhone ? "" : "sm:hidden"} w-full col-span-2 py-2 px-3 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/30 text-teal-200 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-50`}
                 title="Descargar el informe IPVE en Excel"
               >
                 <IconFileSpreadsheet size={14} />

@@ -749,6 +749,11 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Elige el periodo: hoy, semana, mes, mes anterior, todo o un rango «Desde / Hasta».",
           "Revisa los totales: importe vendido, costo de mercancía, ganancia bruta y valor del stock final.",
           "Toca «Descargar Documento Oficial PDF» para guardarlo, compartirlo o imprimirlo.",
+          "Toca «Descargar en Excel» para tener el mismo informe como hoja de cálculo (.xlsx): una fila por producto con inicial, entradas, mermas, final, vendido, costo, precio, importe, utilidad y margen.",
+        ],
+        tips: [
+          "«Compartir» crea el PDF y abre el menú del sistema (WhatsApp, Telegram, correo). «Descargar Documento Oficial PDF» lo guarda en el teléfono.",
+          "En un móvil los botones de PDF y Excel están debajo de «Compartir» e «Imprimir», en cualquier modo de diseño (Teléfono, Tablet o Pantalla completa). En una pantalla ancha están arriba a la derecha.",
         ],
       },
       {
@@ -771,7 +776,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
           "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene: por eso su informe puede tener más ventas que el de la caja.",
           "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
-          "Productos creados en otro equipo (por ejemplo en la web de la caja principal): desde la 1.6.48 el informe toma como punto de partida la existencia que tenían cuando aparecieron por primera vez en el Kardex de este equipo, así que ya no salen en negativo solo por haberse creado en otro equipo.",
+          "Productos creados en otro equipo (por ejemplo en la web de la caja principal): el informe parte de su existencia real de hoy y calcula hacia atrás, así que el INV. FINAL coincide con lo que hay en «STOCK». Las entradas que se hicieron en el otro equipo antes de la versión 1.6.39 no dejaron rastro en este equipo: quedan sumadas en el INV. INICIAL.",
         ],
         steps: [
           "Mira qué productos salen en el aviso.",

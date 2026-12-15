@@ -75,26 +75,7 @@ export function generateIPVReport(
     const order = { in: 0, set: 1, loss: 2, sale: 3 } as const;
     events.sort((a, b) => a.ts - b.ts || order[a.kind] - order[b.kind]);
 
-    // Products created on another device (before their creation was synced into this Kardex) have
-    // no INITIAL row here, so a replay from 0 would go negative. Their first recorded row knows
-    // the stock it started from: the units before it are stock this device never saw arrive.
     let stock = 0;
-    if (!productMovs.some((m) => m.type === "INITIAL")) {
-      const first = productMovs
-        .filter((m) => Number.isFinite(Number(m.previousStock)) && m.previousStock !== undefined && m.previousStock !== null)
-        .sort((a, b) => a.ts - b.ts)[0];
-      if (first) {
-        let before = 0;
-        for (const e of events) {
-          if (e.ts >= first.ts) break;
-          if (e.kind === "in") before += e.qty;
-          else if (e.kind === "loss" || e.kind === "sale") before -= e.qty;
-          else before = e.qty;
-        }
-        const missing = Number(first.previousStock) - before;
-        if (missing > 0) stock = missing;
-      }
-    }
     let invInicialCant = 0;
     let entradasCant = 0;
     let entradasValorAcc = 0;
@@ -127,6 +108,44 @@ export function generateIPVReport(
       }
     }
     if (!started) invInicialCant = stock;
+
+    // Products created on another device (no INITIAL row in this Kardex): part of their history
+    // (creation, and before 1.6.39 also entries and edits made on the other device) never reached
+    // this device, so a replay from 0 cannot rebuild it. Anchor on the live stock instead and work
+    // backwards, like the Z inventory flow: final = live stock − what changed after the period.
+    const allMovs = (state.movements || []).filter((m) => m.productId === p.id);
+    if (allMovs.length > 0 && !allMovs.some((m) => m.type === "INITIAL")) {
+      const delta = (m: (typeof allMovs)[number]): number => {
+        const q = Number(m.qty) || 0;
+        if (m.type === "ENTRY" || (m.type === "RETURN" && !isAnnulReturn(m))) return q;
+        if (m.type === "LOSS") return -q;
+        if (m.type === "ADJUST" || m.type === "PHYSICAL_COUNT") {
+          const a = Number(m.previousStock), b = Number(m.resultingStock);
+          return Number.isFinite(a) && Number.isFinite(b) ? b - a : 0;
+        }
+        return 0; // SALE rows: the sales list is used instead
+      };
+      let after = 0;
+      for (const m of allMovs) if (m.ts > toTs) after += delta(m);
+      for (const sale of state.sales) {
+        if (sale.ts <= toTs || sale.paymentStatus === "CANCELADO" || sale.paymentStatus === "FALLIDO") continue;
+        for (const it of sale.items) if (it.productId === p.id) after -= Number(it.qty) || 0;
+      }
+      let inQty = 0, inVal = 0, outQty = 0;
+      for (const m of allMovs) {
+        if (m.ts < fromTs || m.ts > toTs) continue;
+        const d = delta(m);
+        if (d > 0) {
+          inQty += d;
+          inVal += d * ((m.type === "ENTRY" ? Number(m.unitCost) : 0) || cost);
+        } else if (d < 0) outQty += -d;
+      }
+      const finalAtEnd = (Number(p.stock) || 0) - after;
+      entradasCant = inQty;
+      entradasValorAcc = inVal;
+      mermasCant = outQty;
+      invInicialCant = finalAtEnd - inQty + outQty + vendidoCant;
+    }
 
     // Old products with no recorded history at all: rebuild the initial stock from the live stock
     if (productMovs.length === 0 && !(state.movements || []).some((m) => m.productId === p.id)) {
