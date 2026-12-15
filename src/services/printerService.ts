@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { paymentMethodLabel } from "../utils/paymentMethod";
+import { receiptTotalLabel, receiptPaymentLines, receiptFooterText } from "../utils/receiptPayment";
 import { fiscalIdLines, receiptHeaderLines } from "../utils/receiptHeader";
 import { BleClient, type BleDevice } from "@capacitor-community/bluetooth-le";
 import type {
@@ -953,17 +954,15 @@ export function buildSaleReceiptText(
     lines.push(padLine(`${taxLabel} (${biz.defaultTaxRate}% inc.):`, formatCurrency(calculatedTax, saleCur, saleRates), cols));
   }
 
-  lines.push(boldLines(padLine("TOTAL A PAGAR:", formatCurrency(sale.total, saleCur, saleRates), cols)));
+  lines.push(boldLines(padLine(`${receiptTotalLabel(sale)}:`, formatCurrency(sale.total, saleCur, saleRates), cols)));
 
   lines.push(divider(".", cols));
   const methodLabel = paymentMethodLabel(sale.paymentMethod, true);
   lines.push(padLine("MÉTODO DE PAGO:", methodLabel, cols));
 
-  if (sale.cashPaid && sale.cashPaid > 0) {
-    lines.push(padLine("ENTREGADO:", formatCurrency(sale.cashPaid, saleCur, saleRates), cols));
-    if (sale.change !== undefined && sale.change >= 0) {
-      lines.push(padLine("CAMBIO / VUELTO:", formatCurrency(sale.change, saleCur, saleRates), cols));
-    }
+  for (const l of receiptPaymentLines(sale)) {
+    const label = l.label === "Efectivo entregado" ? "ENTREGADO" : l.label === "Cambio devuelto" ? "CAMBIO / VUELTO" : l.label.toUpperCase();
+    lines.push(padLine(`${label}${l.note ? ` (${l.note.toUpperCase()})` : ""}:`, formatCurrency(l.amount, saleCur, saleRates), cols));
   }
 
   if (sale.gatewayReference) {
@@ -982,7 +981,7 @@ export function buildSaleReceiptText(
     lines.push(divider("-", cols));
   }
 
-  lines.push(centerText(biz.footerMessage || "¡Gracias por su compra!", cols));
+  lines.push(centerText(receiptFooterText(sale, biz.footerMessage), cols));
   lines.push(centerText(biz.name || "CajaMaster Pro POS", cols));
   lines.push("");
 

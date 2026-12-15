@@ -6,16 +6,16 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.41**: Ajustes debe mostrar «1.6.41». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.42**: Ajustes debe mostrar «1.6.42». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
 - [x] **Venta por Transfermóvil** (marcar pagado). ✅ 14/12: QR con importe, datos para dictar, transferencia real en Cuba (llegó el SMS), «Registrar pendiente» → «Marcar pagado». *(Falta: que en Cuba paguen escaneando el QR, y probar EnZona.)*
-- [ ] **Venta mixta** (parte efectivo, parte transferencia).
+- [ ] **Venta mixta** (parte efectivo, parte transferencia). *(15/12: cobro 5.000 efectivo + 15.000 transferencia (ticket #39). El recibo no mostraba la parte por transferencia: corregido en 1.6.42, volver a mirar el recibo.)*
 - [ ] **Venta en USD** (u otra moneda): se convierte a CUP con la tasa del día.
 - [x] **Recibo**: compartir por WhatsApp, Telegram y PDF. ✅ 14/12 *(imprimir queda pendiente hasta tener impresora)*
 - [x] **Mesas / cuentas abiertas**: abrir una cuenta, añadir productos, cobrarla. ✅ 14/12 (Mesa 2, ticket #36)
-- [ ] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular.
+- [x] **Anular una venta** desde el historial (🧾): pide motivo, devuelve el producto al stock, el recibo pone «ANULADA» y deja de contar en el cierre. Con usuarios, solo el administrador puede anular. ✅ 15/12 (ticket #38: motivo, «VENTA ANULADA» en el recibo y «Devolución (+) 33 → 34» en el Kardex)
 
 ### Inventario
 - [x] **Crear un producto con foto** (cámara). ✅ 14/12 (Beer Socks)
@@ -37,7 +37,7 @@ Hazla en la **versión 1.6.41**: Ajustes debe mostrar «1.6.41». Si no, cierra 
 - [ ] **Registro de Ingresos y Gastos (RIG)** del mes: PDF y Excel; aviso del 80 % de comprobantes; límite anual TCP.
 
 ### Seguridad y datos
-- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático.
+- [ ] **Usuarios con PIN**: crear un vendedor, cambiar de turno, bloqueo automático. *(✅ 15/12: al cerrar el turno sale «Turno cerrado» y luego pide el PIN (1.6.41).)*
 - [ ] **Registro de auditoría** (Ajustes): pone «✓ Íntegro»; exportar a Excel.
 - [x] **Datos fiscales** ✅ 14/12 en pantalla, PDF, WhatsApp y Telegram *(impresora pendiente)* (titular, NIT, licencia, cuenta fiscal, régimen, dirección, teléfono, correo) salen en el recibo: pantalla, PDF, WhatsApp, Telegram e impresora. El régimen sale cuando lo eliges en Gastos → RIG.
 - [ ] **Aviso de vencimiento de la licencia** (poner una fecha cercana para probar).

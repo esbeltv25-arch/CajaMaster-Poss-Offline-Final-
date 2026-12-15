@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { paymentMethodLabel } from "../utils/paymentMethod";
+import { receiptTotalLabel, receiptPaymentLines, receiptFooterText } from "../utils/receiptPayment";
 import { receiptHeaderLines, receiptHeaderText } from "../utils/receiptHeader";
 import { motion } from "motion/react";
 import {
@@ -109,12 +110,13 @@ export function ReceiptModal({
     sale.items.forEach((it) => {
       text += `• ${it.qty} ${it.unit || "u"} x ${it.name} = ${formatCurrency(it.qty * it.price, saleCurrency, saleRates)}\n`;
     });
-    text += `\n*TOTAL PAGADO:* ${formatCurrency(sale.total, saleCurrency, saleRates)}\n`;
+    text += `\n*${receiptTotalLabel(sale)}:* ${formatCurrency(sale.total, saleCurrency, saleRates)}\n`;
     text += `Método: ${paymentMethodLabel(sale.paymentMethod)}\n`;
+    receiptPaymentLines(sale).forEach((l) => (text += `${l.label}: ${formatCurrency(l.amount, saleCurrency, saleRates)}${l.note ? ` (${l.note})` : ""}\n`));
     if (sale.gatewayReference) {
       text += `Ref: ${sale.gatewayReference}\n`;
     }
-    text += `\n_${biz.footerMessage || "¡Gracias por su compra!"}_`;
+    text += `\n_${receiptFooterText(sale, biz.footerMessage)}_`;
 
     openWhatsAppUniversal(text);
   };
@@ -351,7 +353,7 @@ export function ReceiptModal({
             )}
 
             <div className="flex justify-between text-sm font-black text-slate-950 pt-1">
-              <span>TOTAL PAGADO:</span>
+              <span id="receipt-total-label">{receiptTotalLabel(sale)}:</span>
               <span className="text-base text-slate-950">{formatCurrency(sale.total, saleCurrency, saleRates)}</span>
             </div>
 
@@ -420,16 +422,16 @@ export function ReceiptModal({
               </>
             )}
 
-            {sale.cashPaid !== undefined && sale.cashPaid > 0 && (
-              <div className="pt-2 border-t border-slate-200 mt-2 space-y-1">
-                <div className="flex justify-between text-xs text-slate-700">
-                  <span>Efectivo Entregado:</span>
-                  <span>{formatCurrency(sale.cashPaid, saleCurrency, saleRates)}</span>
-                </div>
-                <div className="flex justify-between text-xs font-bold text-emerald-700">
-                  <span>Cambio devuelto:</span>
-                  <span className="font-black">{formatCurrency(sale.change || 0, saleCurrency, saleRates)}</span>
-                </div>
+            {receiptPaymentLines(sale).length > 0 && (
+              <div className="pt-2 border-t border-slate-200 mt-2 space-y-1" id="receipt-payment-lines">
+                {receiptPaymentLines(sale).map((l) => (
+                  <div key={l.label} className={`flex justify-between text-xs ${l.strong ? "font-bold text-emerald-700" : "text-slate-700"}`}>
+                    <span>
+                      {l.label}:{l.note && <span className="ml-1 text-[9px] font-black px-1.5 rounded-md bg-amber-100 text-amber-800 uppercase">{l.note}</span>}
+                    </span>
+                    <span className={l.strong ? "font-black" : ""}>{formatCurrency(l.amount, saleCurrency, saleRates)}</span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -437,7 +439,7 @@ export function ReceiptModal({
           {/* Footer Message */}
           <div className="text-center text-[10.5px] text-slate-500 font-sans space-y-1 pt-1">
             <div className="font-bold text-slate-800">
-              {biz.footerMessage || "¡Gracias por su compra!"}
+              {receiptFooterText(sale, biz.footerMessage)}
             </div>
             <div className="text-[9.5px]">Conservar este ticket para cualquier reclamación</div>
           </div>

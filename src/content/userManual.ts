@@ -216,6 +216,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En el cobro elige «Mixto».",
           "Escribe en «Parte pagada en efectivo» cuánto entregó el cliente en efectivo.",
           "El resto se registra automáticamente como transferencia. La app te muestra el reparto antes de confirmar.",
+          "El recibo muestra las dos partes: «Pagado en efectivo» y «Por transferencia». Mientras la transferencia no esté confirmada, esa línea lleva la etiqueta «PENDIENTE» y el total dice «TOTAL A PAGAR». Cuando la confirmas con «Marcar pagado», pasa a «TOTAL PAGADO».",
         ],
       },
       {
@@ -239,6 +240,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         bullets: [
           "El ticket queda como ANULADA con la fecha, quién la anuló y el motivo; el recibo lo muestra igual.",
+          "En el recibo de una venta anulada el total dice «TOTAL ANULADO» y, en vez de «¡Gracias por su compra!», pone «Venta anulada: este ticket no vale como comprobante de pago».",
           "Deja de contar en las ventas, el cierre, el IPVE y el Registro de Ingresos y Gastos.",
           "Se anota en el registro de auditoría y se avisa a los demás equipos sincronizados.",
           "El cierre Z muestra el apartado «Ventas anuladas en el turno» (ticket, importe, quién, cuándo y motivo).",

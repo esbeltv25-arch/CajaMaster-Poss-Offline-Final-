@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { paymentMethodLabel } from "./paymentMethod";
+import { receiptTotalLabel, receiptPaymentLines, receiptFooterText } from "./receiptPayment";
 import type { Sale, DailyClosing, BusinessInfo, ExchangeRates, Product, Movement } from "../types";
 import type { IPVRow } from "./ipv";
 import { formatCurrency, roundCurrency, formatAccounting, formatQuantity, cashByCurrencyLines } from "./currency";
@@ -251,7 +252,7 @@ export function buildTicketPdfPayload(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text("TOTAL PAGADO:", 16, y + 10);
+  doc.text(`${receiptTotalLabel(sale)}:`, 16, y + 10);
   doc.text(formatCurrency(sale.total, saleCur, saleRates), pageWidth - 16, y + 10, { align: "right" });
   y += 26;
 
@@ -272,6 +273,13 @@ export function buildTicketPdfPayload(
     y += 10;
   }
 
+  // Cash / transfer breakdown (mixed payment) or cash given and change
+  for (const l of receiptPaymentLines(sale)) {
+    doc.text(`${l.label}${l.note ? ` (${l.note})` : ""}:`, 14, y);
+    doc.text(formatCurrency(l.amount, saleCur, saleRates), pageWidth - 14, y, { align: "right" });
+    y += 10;
+  }
+
   // Currency breakdown
   doc.setFontSize(7);
   doc.setTextColor(148, 163, 184);
@@ -286,7 +294,7 @@ export function buildTicketPdfPayload(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(biz.footerMessage || "¡Gracias por su compra!", pageWidth / 2, y, { align: "center" });
+  doc.text(receiptFooterText(sale, biz.footerMessage), pageWidth / 2, y, { align: "center" });
   y += 9;
 
   doc.setFont("helvetica", "normal");
