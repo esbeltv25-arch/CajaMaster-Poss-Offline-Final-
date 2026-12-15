@@ -182,26 +182,31 @@ export function sendSystemNotification(title: string, body: string, icon = "/fav
 }
 
 // Notify single product threshold breach
-export function notifyProductLowStock(product: Product): void {
+export function notifyProductLowStock(product: Product, opts: { test?: boolean } = {}): void {
   try {
     const settings = getNotificationSettings();
     if (!settings.enabled) return;
 
     const isOut = product.stock <= 0;
-    const title = isOut
+    // The test alert must never look like real stock data (nor offer real stock buttons)
+    const title = opts.test
+      ? "🔔 Alerta de prueba"
+      : isOut
       ? `🚨 Producto Agotado: ${product.name}`
       : `⚠️ Stock Crítico: ${product.name}`;
-    const message = isOut
+    const message = opts.test
+      ? "Así te avisará la app cuando un producto llegue a su umbral. No se ha cambiado ninguna existencia."
+      : isOut
       ? `Quedan 0 ${product.unit}. ¡Se requiere reposición urgente!`
       : `Quedan sólo ${product.stock} ${product.unit} (umbral: ${product.lowStockAlert} ${product.unit}).`;
 
     // 1. Emit In-App Toast Banner
     emitInAppAlert({
       id: "alert_" + product.id + "_" + Date.now(),
-      type: isOut ? "out_of_stock" : "low_stock",
+      type: opts.test ? "test" : isOut ? "out_of_stock" : "low_stock",
       title,
       message,
-      product,
+      product: opts.test ? undefined : product,
       ts: Date.now(),
     });
 
@@ -217,7 +222,7 @@ export function notifyProductLowStock(product: Product): void {
 
     // 4. System Push Notification if enabled & granted
     if (settings.systemPush && typeof Notification !== "undefined" && Notification.permission === "granted") {
-      sendSystemNotification(title, message, product.image);
+      sendSystemNotification(title, message, opts.test ? undefined : product.image);
     }
   } catch (err) {
     // Non-blocking catch

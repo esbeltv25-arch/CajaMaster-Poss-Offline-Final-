@@ -1,9 +1,9 @@
 {
-  "version": "1.6.44",
-  "versionCode": 1452,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.44.zip",
+  "version": "1.6.45",
+  "versionCode": 1453,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.45.zip",
   "mandatory": false,
-  "changelog": "Si la tasa en uso de una divisa no es creíble (p. ej. MLC = 35 CUP guardada antes), se marca en rojo y no se puede cobrar en esa moneda hasta corregirla en «Manual».",
+  "changelog": "La alerta de prueba de stock ya no muestra un producto real con cantidades inventadas ni ofrece «Reponer». Manual: aviso de stock bajo paso a paso.",
   "releaseDate": "2026-12-15",
   "minNativeVersionCode": 1000
 }
