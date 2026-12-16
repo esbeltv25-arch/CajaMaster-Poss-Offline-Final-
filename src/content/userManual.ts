@@ -1211,6 +1211,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La app comprueba que es una copia total y te muestra un resumen: negocio, fecha, productos, ventas, cierres, gastos, fotos, usuarios y registros de auditoría. Revísalo.",
           "Toca «Confirmar y Restaurar Base de Datos». La app guarda antes una copia de lo que había, restaura y se reinicia sola.",
           "Si hay usuarios, la app pide quién entra: cada uno usa su PIN de siempre.",
+          "Si la copia se hizo cuando el negocio no tenía usuarios, al restaurarla el teléfono se queda sin usuarios y sin PIN, aunque antes tuviera otros (desde la 1.6.55). Lo mismo con el registro de auditoría y las impresoras: queda exactamente lo que tenía la copia.",
         ],
         warning: "Restaurar sustituye los datos actuales por los de la copia. Si te equivocas de archivo, usa «Deshacer» (ver abajo).",
       },
@@ -1220,7 +1221,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En la pestaña «Restaurar» aparece «Copia de antes de la última restauración» con su fecha.",
           "Toca «Deshacer» y confirma: vuelven los datos que había justo antes de restaurar.",
         ],
-        bullets: ["En el teléfono esa copia previa también se guarda en Documentos como «…_AntesDeRestaurar.json»."],
+        bullets: [
+          "En el teléfono esa copia previa también se guarda en Documentos como «…_AntesDeRestaurar.json».",
+          "Si restauraste para probar la copia de otro negocio y luego quieres volver a tus datos, usa «Deshacer» o restaura tu «…_AntesDeRestaurar.json». Desde la 1.6.55 también desaparecen los usuarios y la auditoría del otro negocio.",
+        ],
       },
       {
         title: "Pasar a otro teléfono o tras borrar los datos",

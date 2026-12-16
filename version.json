@@ -1,9 +1,9 @@
 {
-  "version": "1.6.54",
-  "versionCode": 1462,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.54.zip",
+  "version": "1.6.55",
+  "versionCode": 1463,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.55.zip",
   "mandatory": false,
-  "changelog": "Tasas: tras restaurar una copia, el aviso de elTOQUE ya no dice que una tasa buena «tampoco es buena»",
-  "releaseDate": "2026-12-15",
+  "changelog": "Restaurar una copia sin usuarios deja el teléfono sin usuarios (antes se quedaban los de la copia anterior)",
+  "releaseDate": "2026-12-16",
   "minNativeVersionCode": 1000
 }
