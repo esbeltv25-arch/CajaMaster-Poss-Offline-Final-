@@ -289,6 +289,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La tasa de elTOQUE es una referencia del mercado informal; tú decides la que aplicas.",
           "Protección contra tasas absurdas: si elTOQUE da una cifra que no es creíble (menos de 50 CUP, o más del doble o menos de la mitad de la tasa anterior), la app NO la aplica y mantiene la tasa que tenías.",
           "Cuando pasa eso verás un aviso amarillo «⚠️» en la tarjeta de tasas, con la cifra que dio elTOQUE y la tasa que se mantiene.",
+          "Si acabas de restaurar una copia en otro teléfono, el aviso puede venir de una consulta anterior a la restauración. Mientras la tarjeta de la divisa no esté en rojo, la tasa que tienes es buena («se mantiene la que tienes ahora») y puedes cobrar en esa moneda.",
           "Si la tasa que ya tenías también es errónea (por ejemplo, se guardó antes de esta protección), la tarjeta de esa divisa se pone en rojo con «⛔ Tasa no creíble» y la app NO deja cobrar en esa moneda: en la pantalla de cobro sale un aviso rojo y los botones «Rápido» y «Confirmar cobro» se bloquean.",
           "Para desbloquearlo: 1) Ajustes → Moneda & Tipos de Cambio; 2) en la divisa marcada en rojo pulsa «Manual»; 3) escribe la tasa real; 4) pulsa «Guardar y aplicar tasas». Mientras tanto puedes cobrar en CUP.",
         ],
@@ -1210,6 +1211,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "La app comprueba que es una copia total y te muestra un resumen: negocio, fecha, productos, ventas, cierres, gastos, fotos, usuarios y registros de auditoría. Revísalo.",
           "Toca «Confirmar y Restaurar Base de Datos». La app guarda antes una copia de lo que había, restaura y se reinicia sola.",
           "Si hay usuarios, la app pide quién entra: cada uno usa su PIN de siempre.",
+          "Si la copia se hizo cuando el negocio no tenía usuarios, al restaurarla el teléfono se queda sin usuarios y sin PIN, aunque antes tuviera otros (desde la 1.6.55). Lo mismo con el registro de auditoría y las impresoras: queda exactamente lo que tenía la copia.",
         ],
         warning: "Restaurar sustituye los datos actuales por los de la copia. Si te equivocas de archivo, usa «Deshacer» (ver abajo).",
       },
@@ -1219,7 +1221,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En la pestaña «Restaurar» aparece «Copia de antes de la última restauración» con su fecha.",
           "Toca «Deshacer» y confirma: vuelven los datos que había justo antes de restaurar.",
         ],
-        bullets: ["En el teléfono esa copia previa también se guarda en Documentos como «…_AntesDeRestaurar.json»."],
+        bullets: [
+          "En el teléfono esa copia previa también se guarda en Documentos como «…_AntesDeRestaurar.json».",
+          "Si restauraste para probar la copia de otro negocio y luego quieres volver a tus datos, usa «Deshacer» o restaura tu «…_AntesDeRestaurar.json». Desde la 1.6.55 también desaparecen los usuarios y la auditoría del otro negocio.",
+        ],
       },
       {
         title: "Pasar a otro teléfono o tras borrar los datos",

@@ -1,9 +1,9 @@
 {
-  "version": "1.6.53",
-  "versionCode": 1461,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.53.zip",
+  "version": "1.6.55",
+  "versionCode": 1463,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.55.zip",
   "mandatory": false,
-  "changelog": "Auditoría: usuarios, cambios de PIN y PIN bloqueado; fechas dd/mm. El vendedor no da de baja lotes ni cambia o borra gastos",
-  "releaseDate": "2026-12-15",
+  "changelog": "Restaurar una copia sin usuarios deja el teléfono sin usuarios (antes se quedaban los de la copia anterior)",
+  "releaseDate": "2026-12-16",
   "minNativeVersionCode": 1000
 }

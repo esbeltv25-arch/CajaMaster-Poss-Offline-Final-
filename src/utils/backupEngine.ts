@@ -75,7 +75,7 @@ export const BACKUP_SETTINGS_KEYS = [
 
 const USERS_KEY = "cajamaster_users_v1";
 const AUDIT_KEY = "cajamaster_audit_v1";
-const SESSION_KEYS = ["cajamaster_session_v1", "cajamaster_locked_v1", "cajamaster_last_activity_v1"];
+const SESSION_KEYS = ["cajamaster_session_v1", "cajamaster_locked_v1", "cajamaster_last_activity_v1", "cajamaster_pin_guard_v1"];
 
 /** Reads the device settings to put into a full copy. */
 export function collectBackupSettings(): Record<string, string> {
@@ -101,25 +101,30 @@ const jsonLen = (raw: string | undefined): number => {
 };
 
 /**
- * Writes the device settings of a copy. Only known keys are written. When the copy
- * brings its users, the open shift is closed so the app asks who starts it.
+ * Writes the device settings of a full copy so the phone ends up exactly as the copy:
+ * keys in the copy are written, and keys the copy does NOT have are removed (e.g. a copy
+ * made when the business had no users leaves the phone without users, instead of keeping
+ * the users of whatever was restored before). The open shift is always closed so the app
+ * asks who starts it (or opens straight away when there are no users).
+ * Copies from versions before 1.6.25 carry no `settings` at all: then nothing is touched.
  */
 export function applyBackupSettings(settings: Record<string, string> | undefined): void {
   if (!settings || typeof localStorage === "undefined") return;
   for (const k of BACKUP_SETTINGS_KEYS) {
     const v = settings[k];
-    if (typeof v !== "string") continue;
     try {
+      if (typeof v !== "string") {
+        localStorage.removeItem(k);
+        continue;
+      }
       JSON.parse(v); // never write garbage
       localStorage.setItem(k, v);
     } catch {}
   }
-  if (typeof settings[USERS_KEY] === "string") {
-    for (const k of SESSION_KEYS) {
-      try {
-        localStorage.removeItem(k);
-      } catch {}
-    }
+  for (const k of SESSION_KEYS) {
+    try {
+      localStorage.removeItem(k);
+    } catch {}
   }
 }
 

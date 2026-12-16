@@ -158,6 +158,9 @@ export function ExchangeRatesCard() {
                   ⚠️ elTOQUE dio <b>1 {x.currency} = {fmt(x.value)} CUP</b>, una cifra que no es creíble. No se ha aplicado
                   {x.kept ? (
                     <>: se mantiene <b>{fmt(x.kept)} CUP</b>.</>
+                  ) : isPlausibleRate((state.rates as any)[x.currency]) ? (
+                    // No elTOQUE value to fall back on (e.g. after restoring a backup), but the rate in use is fine
+                    <>: se mantiene la que tienes ahora, <b>{fmt((state.rates as any)[x.currency])} CUP</b>.</>
                   ) : (state.rates as any)[x.currency] ? (
                     <>
                       . <b>Ojo:</b> la tasa que tienes ahora (<b>{fmt((state.rates as any)[x.currency])} CUP</b>) tampoco es buena: no se puede
