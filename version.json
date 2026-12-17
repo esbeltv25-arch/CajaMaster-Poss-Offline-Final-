@@ -1,9 +1,9 @@
 {
-  "version": "1.6.58",
-  "versionCode": 1466,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.58.zip",
+  "version": "1.6.59",
+  "versionCode": 1467,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.59.zip",
   "mandatory": false,
-  "changelog": "Tasas: en Android en modo avión ahora sí dice «📡 Sin conexión a internet» (el teléfono no avisa a la app; se detecta al no responder ningún servidor)",
+  "changelog": "Varios equipos: «Marcar pagado» (Transfermóvil/EnZona) llega a la caja y a los terminales; el terminal ve a la Caja Central en «Equipos Conectados»",
   "releaseDate": "2026-12-17",
   "minNativeVersionCode": 1000
 }

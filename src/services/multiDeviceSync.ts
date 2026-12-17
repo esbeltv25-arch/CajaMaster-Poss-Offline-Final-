@@ -13,6 +13,7 @@ import type {
   Category,
   AppState,
   Expense,
+  PaymentStatus,
 } from "../types";
 import { getPersistentDeviceId } from "../utils/licenseSecurity";
 import { getRoomCrypto, sealMessage, openMessage, generateRoomKey, type RoomCrypto } from "./syncCrypto";
@@ -156,6 +157,7 @@ export class MultiDeviceSyncService {
     remoteExpense: new Set<EventCallback<{ expense: Expense; senderName: string }>>(),
     remoteExpenseDelete: new Set<EventCallback<{ id: string; senderName: string }>>(),
     remoteSaleAnnul: new Set<EventCallback<{ saleId: string; annul: any; senderName: string }>>(),
+    remoteSalePayment: new Set<EventCallback<{ saleId: string; status: PaymentStatus; gatewayReference?: string; senderName: string }>>(),
     remoteSalesBatch: new Set<EventCallback<{ sales: Sale[] }>>(),
     stateRequested: new Set<EventCallback<{ requesterId: string; requesterName: string }>>(),
     toast: new Set<EventCallback<{ message: string; type: "info" | "success" | "warning" }>>(),
@@ -1212,9 +1214,11 @@ export class MultiDeviceSyncService {
       }
     }
 
-    // Track/update device presence
-    if (senderId) {
-      this.trackDevicePresence(senderId, senderName, senderRole, senderMode);
+    // Track/update device presence. Heartbeats («ping») carry deviceId/deviceName/role instead of
+    // sender*: without this a terminal never listed the Caja Central in «Equipos Conectados».
+    const presenceId = senderId || ((type === "ping" || type === "pong") && msg.deviceId);
+    if (presenceId) {
+      this.trackDevicePresence(presenceId, senderName || msg.deviceName, senderRole || msg.role, senderMode || msg.mode);
     }
 
     // If we are Host and receive an order/message, relay to other P2P peers
@@ -1323,6 +1327,10 @@ export class MultiDeviceSyncService {
           this.listeners.remoteExpenseDelete.forEach((cb) => cb({ id: msg.expenseId, senderName: senderName || "Terminal" }));
         } else if (msg.event === "sale:annul" && msg.saleId && msg.annul) {
           this.listeners.remoteSaleAnnul.forEach((cb) => cb({ saleId: msg.saleId, annul: msg.annul, senderName: senderName || "Terminal" }));
+        } else if (msg.event === "sale:payment" && msg.saleId && typeof msg.status === "string") {
+          this.listeners.remoteSalePayment.forEach((cb) =>
+            cb({ saleId: msg.saleId, status: msg.status, gatewayReference: msg.gatewayReference, senderName: senderName || "Terminal" })
+          );
         }
         break;
       }
@@ -1526,6 +1534,11 @@ export class MultiDeviceSyncService {
     this.broadcastToAll({ type: "sync:event", event: "expense:delete", expenseId: id });
   }
 
+  /** A pending digital payment (Transfermóvil / EnZona) was marked paid or failed on this device. */
+  public broadcastSalePayment(saleId: string, status: PaymentStatus, gatewayReference?: string) {
+    this.broadcastToAll({ type: "sync:event", event: "sale:payment", saleId, status, ...(gatewayReference ? { gatewayReference } : {}) });
+  }
+
   public broadcastSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
     this.broadcastToAll({ type: "sync:event", event: "sale:annul", saleId, annul });
   }
@@ -1621,6 +1634,11 @@ export class MultiDeviceSyncService {
   public onRemoteSalesBatch(cb: EventCallback<{ sales: Sale[] }>): () => void {
     this.listeners.remoteSalesBatch.add(cb);
     return () => this.listeners.remoteSalesBatch.delete(cb);
+  }
+
+  public onRemoteSalePayment(cb: EventCallback<{ saleId: string; status: PaymentStatus; gatewayReference?: string; senderName: string }>): () => void {
+    this.listeners.remoteSalePayment.add(cb);
+    return () => this.listeners.remoteSalePayment.delete(cb);
   }
 
   public onRemoteSaleAnnul(cb: EventCallback<{ saleId: string; annul: any; senderName: string }>): () => void {

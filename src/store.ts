@@ -1415,6 +1415,16 @@ export const actions = {
     status: PaymentStatus,
     gatewayReference?: string
   ) {
+    const before = _state.sales.find((s) => s.id === saleId);
+    if (!before) return;
+    actions.applySalePayment(saleId, status, gatewayReference);
+    // The other devices (Caja Central / terminals) must see that the SMS arrived
+    if (before.paymentStatus !== status) syncService.broadcastSalePayment(saleId, status, gatewayReference || before.gatewayReference);
+  },
+
+  /** Sets a sale's payment state (no broadcast). Never touches an annulled sale. */
+  applySalePayment(saleId: string, status: PaymentStatus, gatewayReference?: string) {
+    if (!_state.sales.some((s) => s.id === saleId && s.paymentStatus !== "CANCELADO")) return;
     _state = {
       ..._state,
       sales: _state.sales.map((s) => {
@@ -1507,6 +1517,19 @@ export const actions = {
         changed = true;
       } else if (local.paymentStatus === "CANCELADO" && remote.paymentStatus !== "CANCELADO") {
         reannul.push(local.id);
+      } else if (local.paymentStatus === "PENDIENTE" && remote.paymentStatus === "COMPLETADO") {
+        // Marked paid at the Caja Central while this terminal missed the message
+        byId.set(remote.id, {
+          ...local,
+          paymentStatus: "COMPLETADO",
+          estado_pago: "COMPLETADO",
+          gatewayReference: remote.gatewayReference || local.gatewayReference,
+          ...(remote.gatewayPayload ? { gatewayPayload: remote.gatewayPayload } : {}),
+        });
+        changed = true;
+      } else if (local.paymentStatus === "COMPLETADO" && remote.paymentStatus === "PENDIENTE") {
+        // Marked paid on this terminal but the Caja Central missed it: send it again
+        reannul.push(local.id);
       }
     }
     if (changed || maxTicket !== _state.ticketSequence) {
@@ -1520,6 +1543,16 @@ export const actions = {
       emit();
     }
     return reannul;
+  },
+
+  /** Another device marked a pending Transfermóvil / EnZona sale as paid (or failed). */
+  applyRemoteSalePayment(saleId: string, status: PaymentStatus, gatewayReference?: string) {
+    const local = _state.sales.find((s) => s.id === saleId);
+    if (!local || local.paymentStatus === "CANCELADO" || local.paymentStatus === status) return;
+    // An already paid sale never goes back to «pending»
+    if (local.paymentStatus === "COMPLETADO" && status === "PENDIENTE") return;
+    if (status !== "COMPLETADO" && status !== "FALLIDO") return;
+    actions.applySalePayment(saleId, status, gatewayReference);
   },
 
   applyRemoteSaleAnnul(saleId: string, annul: { annulledAt: number; annulledBy: string; annulReason: string; refundedCash?: number }) {
@@ -2312,10 +2345,15 @@ if (typeof window !== "undefined") {
   syncService.onRemoteExpense(({ expense }) => actions.applyRemoteExpense(expense));
   syncService.onRemoteExpenseDelete(({ id }) => actions.applyRemoteExpenseDelete(id));
   syncService.onRemoteSaleAnnul(({ saleId, annul }) => actions.applyRemoteSaleAnnul(saleId, annul));
+  syncService.onRemoteSalePayment(({ saleId, status, gatewayReference }) => actions.applyRemoteSalePayment(saleId, status, gatewayReference));
   syncService.setSalesProvider(() => _state.sales);
   syncService.onRemoteSalesBatch(({ sales }) => {
     for (const id of actions.mergeSalesFromPrimary(sales)) {
       const s = _state.sales.find((x) => x.id === id);
+      if (s && s.paymentStatus === "COMPLETADO") {
+        syncService.broadcastSalePayment(id, "COMPLETADO", s.gatewayReference);
+        continue;
+      }
       if (s && s.annulledAt) {
         syncService.broadcastSaleAnnul(id, {
           annulledAt: s.annulledAt,

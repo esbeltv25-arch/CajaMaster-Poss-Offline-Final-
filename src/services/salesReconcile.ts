@@ -30,7 +30,8 @@ export function windowStart(now = Date.now()): number {
 
 /** What has to match on both devices: the sale and whether it was annulled. */
 function saleState(s: Sale): string {
-  return `${s.id}|${s.paymentStatus === "CANCELADO" ? "X" : "V"}`;
+  // X = annulled, P = waiting for a digital payment (Transfermóvil / EnZona SMS), V = valid and paid
+  return `${s.id}|${s.paymentStatus === "CANCELADO" ? "X" : s.paymentStatus === "PENDIENTE" ? "P" : "V"}`;
 }
 
 /** FNV-1a 32 bits, as 8 hex characters. */
