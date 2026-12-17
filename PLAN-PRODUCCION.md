@@ -47,16 +47,16 @@ Hazla en la **versión 1.6.58**: Ajustes debe mostrar «1.6.58». Si no, cierra 
 - [x] ✅ **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes. *(17/12 en modo avión: la app abre y pide el PIN; venta en efectivo #52 (1.000) y por Transfermóvil #53 (15.000, ref. MTS1234) con recibo; Z del turno 15/12 15:07 → 17/12 09:26 con 3 tickets y 17.000, caja 3.000 = 3.000, cuadra; inventario 82 → 78; las tasas se mantienen sin conexión; tras volver a conectar, 53 ventas. Arreglado en 1.6.56: la pantalla de Cierre decía «desde el 15/12, 15:41» y el Z «desde el 15/12 15:07». Los PDF y Excel del Z y del IPV también salen sin conexión. Arreglado en 1.6.57: la tarjeta de tasas no daba ninguna señal sin internet (ahora avisa «📡 Sin conexión» y explica cómo usar «Manual»), y el IPV calculaba el importe con el precio de hoy (Gafas 8 × 21.000 en vez de 20.000) y repartía efectivo/transferencias con decimales. Comprobado en el teléfono con 1.6.57: IPV 478.000 = efectivo 383.000 + transferencias 95.000, Gafas 8 × 20.000; tasas en «Manual» se guardan en modo avión. Arreglado en 1.6.58: Android dice «hay internet» aunque esté en modo avión, así que el aviso «📡 Sin conexión» no salía; ahora se detecta cuando no responde ningún servidor.)*
 
 ### Funciones con internet
-- [ ] **Varios equipos**: dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro.
+- [ ] **Varios equipos**: dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro. *(17/12: se prueba Mac (web) + móvil por la nube; la Wi-Fi local necesita dos equipos con la app instalada.)*
 - [ ] **Dueño a distancia**: el código abre el panel en otro equipo; gráficos y «Cobrado por moneda».
 - [ ] **Analista con IA** (con tu clave de Z.ai): responde y lee en voz alta.
 - [ ] **Tasas de elTOQUE** se actualizan, **también en un teléfono en Cuba** (en Ajustes debe poner «vía servidor CajaMaster» si elTOQUE está bloqueado). En «Información del equipo» → Conexiones se ve si elTOQUE y el servidor responden.
 
 ### Activación y contacto
-- [ ] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito.
-- [ ] **«Enviar por Telegram»** abre @CajaMaster_POSBot y el bot responde con tu ID.
-- [ ] Pegar una **licencia nueva** activa la app; al caducar vuelve a la activación **sin perder datos**.
-- [ ] **Aviso de renovación de CajaMaster**: con una licencia que vence en pocos días (Generador → «Otra fecha»), aparece el aviso morado con «Renovar por WhatsApp / Telegram».
+- [x] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito. ✅ (probado antes; confirmado el 17/12)
+- [x] **«Enviar por Telegram»** abre @CajaMaster_POSBot y el bot responde con tu ID. ✅ (probado antes; confirmado el 17/12)
+- [x] Pegar una **licencia nueva** activa la app; al caducar vuelve a la activación **sin perder datos**. ✅ (probado antes; confirmado el 17/12)
+- [x] **Aviso de renovación de CajaMaster**: con una licencia que vence en pocos días (Generador → «Otra fecha»), aparece el aviso morado con «Renovar por WhatsApp / Telegram». ✅ (probado antes; confirmado el 17/12)
 
 ### Canales de venta
 - [ ] **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo.
