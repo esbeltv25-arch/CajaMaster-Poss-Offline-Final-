@@ -1,9 +1,9 @@
 {
-  "version": "1.6.57",
-  "versionCode": 1465,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.57.zip",
+  "version": "1.6.58",
+  "versionCode": 1466,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.58.zip",
   "mandatory": false,
-  "changelog": "Tasas: aviso claro «Sin conexión a internet» y el botón ya no queda mudo; IPV: el importe usa el precio cobrado en cada ticket (no el de hoy) y el efectivo/transferencias cuadran sin decimales",
+  "changelog": "Tasas: en Android en modo avión ahora sí dice «📡 Sin conexión a internet» (el teléfono no avisa a la app; se detecta al no responder ningún servidor)",
   "releaseDate": "2026-12-17",
   "minNativeVersionCode": 1000
 }

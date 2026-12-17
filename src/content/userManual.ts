@@ -304,10 +304,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         intro: "Sin internet no se pueden consultar las tasas de elTOQUE, pero la app sigue cobrando con las tasas que ya tenías. La tarjeta te lo dice claramente.",
         steps: [
           "Abre Ajustes → Moneda & Tipos de Cambio.",
-          "Si no hay conexión verás un aviso gris «📡 Sin conexión a internet» y el botón dirá «Sin internet».",
-          "Si pulsas ese botón, debajo sale el mensaje «Sin conexión a internet: no se puede consultar elTOQUE. Se mantienen las tasas actuales…». No se queda pensando ni se bloquea.",
+          "Pulsa «Actualizar ahora». Sin conexión, en un par de segundos sale debajo el mensaje «📡 Sin conexión a internet… Se mantienen las tasas actuales». No se queda pensando ni se bloquea.",
+          "A partir de ahí verás el aviso gris «📡 Sin conexión a internet» y el botón dirá «Sin internet». (En el móvil Android el aviso sale después de pulsar el botón: el teléfono no le dice a la app que está en modo avión hasta que intenta conectarse. En un ordenador sale solo.)",
           "Si necesitas cambiar una tasa sin internet: 1) en esa divisa pulsa «Manual»; 2) escribe la tasa; 3) pulsa «Guardar y aplicar tasas». Verás «✓ Tasas guardadas y aplicadas». Esto funciona sin conexión.",
-          "Cuando vuelva internet, el aviso desaparece solo y el botón vuelve a decir «Actualizar ahora».",
+          "Cuando vuelva internet, pulsa otra vez el botón: si consigue las tasas, el aviso desaparece y el botón vuelve a decir «Actualizar ahora».",
         ],
         tips: [
           "Los mensajes de «Actualizar ahora» (bien o mal) salen justo debajo del botón, no al final de la tarjeta.",
