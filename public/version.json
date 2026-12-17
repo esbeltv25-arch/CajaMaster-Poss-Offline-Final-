@@ -1,9 +1,9 @@
 {
-  "version": "1.6.55",
-  "versionCode": 1463,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.55.zip",
+  "version": "1.6.56",
+  "versionCode": 1464,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.56.zip",
   "mandatory": false,
-  "changelog": "Restaurar una copia sin usuarios deja el teléfono sin usuarios (antes se quedaban los de la copia anterior)",
-  "releaseDate": "2026-12-16",
+  "changelog": "Cierre: el aviso «Este turno viene del…» y la cabecera usan la misma hora de inicio que el Informe Z",
+  "releaseDate": "2026-12-17",
   "minNativeVersionCode": 1000
 }
