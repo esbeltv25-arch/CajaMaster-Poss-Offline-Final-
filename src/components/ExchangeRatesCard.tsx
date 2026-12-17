@@ -48,6 +48,27 @@ export function ExchangeRatesCard() {
     };
   }, []);
   const tokenReady = Boolean(getEffectiveToken(sync)) || serverKey;
+  // Real connection state: without internet the card says so instead of «doing nothing»
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      hasServerToken().then((v) => setServerKey(v));
+    };
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+  // Result of «Actualizar ahora», shown right under the button (not at the bottom of the card)
+  const [updMsg, setUpdMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const flashUpdate = (text: string, ok: boolean) => {
+    setUpdMsg({ text, ok });
+    setTimeout(() => setUpdMsg(null), 8000);
+  };
 
   const preview = (c: RateCurrency): number => {
     if (sync.modes[c] === "eltoque" && last?.values[c]) {
@@ -72,6 +93,16 @@ export function ExchangeRatesCard() {
   };
 
   const handleUpdateNow = async () => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setOnline(false);
+      flashUpdate("📡 Sin conexión a internet: no se puede consultar elTOQUE. Se mantienen las tasas actuales; puedes cambiarlas a mano («Manual») y pulsar «Guardar y aplicar tasas».", false);
+      return;
+    }
+    if (!tokenReady) {
+      flashUpdate("Falta la clave de la API de elTOQUE: pulsa «Configurar» abajo, o usa «Manual».", false);
+      return;
+    }
+    setUpdMsg(null);
     setBusy(true);
     // Save the current choices first so the update uses them
     saveRateSyncSettings({ modes: sync.modes, offsets: sync.offsets, autoUpdate: sync.autoUpdate, token: sync.token.trim() });
@@ -90,9 +121,10 @@ export function ExchangeRatesCard() {
         EUR: fresh.modes.EUR === "eltoque" ? applied.EUR : m.EUR,
         MLC: fresh.modes.MLC === "eltoque" ? applied.MLC : m.MLC,
       }));
-      flash(res.via === "servidor" ? "✓ Tasas de elTOQUE actualizadas (a través del servidor de CajaMaster)" : "✓ Tasas actualizadas desde elTOQUE", true);
+      flashUpdate(res.via === "servidor" ? "✓ Tasas de elTOQUE actualizadas (a través del servidor de CajaMaster)" : "✓ Tasas actualizadas desde elTOQUE", true);
     } else {
-      flash(res.error || "No se pudo actualizar.", false);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) setOnline(false);
+      flashUpdate(res.error || "No se pudo actualizar.", false);
     }
     setBusy(false);
   };
@@ -139,13 +171,25 @@ export function ExchangeRatesCard() {
             type="button"
             id="btn-eltoque-update"
             onClick={handleUpdateNow}
-            disabled={busy || !tokenReady}
-            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+            disabled={busy}
+            className={`px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 ${!online || !tokenReady ? "opacity-50" : ""} text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shrink-0`}
           >
             <IconRefreshCw size={13} className={busy ? "animate-spin" : ""} />
-            {busy ? "Consultando..." : "Actualizar ahora"}
+            {busy ? "Consultando..." : !online ? "Sin internet" : "Actualizar ahora"}
           </button>
         </div>
+        {!online && (
+          <div id="eltoque-offline" className="rounded-xl border border-slate-300 bg-slate-100 p-2.5 text-[11px] text-slate-700 leading-snug">
+            📡 <b>Sin conexión a internet.</b> No se pueden consultar las tasas de elTOQUE: la app sigue cobrando con las tasas
+            actuales. Si necesitas cambiar una, pásala a «Manual», escribe la tasa y pulsa «Guardar y aplicar tasas» (eso funciona sin
+            internet).
+          </div>
+        )}
+        {updMsg && (
+          <p id="eltoque-update-message" role="status" className={`text-[11px] font-bold leading-snug ${updMsg.ok ? "text-emerald-700" : "text-rose-700"}`}>
+            {updMsg.text}
+          </p>
+        )}
         {(() => {
           const rejected = last?.rejected || [];
           const badInUse = implausibleRatesInUse(state.rates as any, sync).filter((c) => !rejected.some((x) => x.currency === c));

@@ -282,7 +282,9 @@ export function runIPVSentinel(
     // Regla 4: Importe de Ventas y Márgenes
     const expectedImporteVendido = roundCurrency(vendidoCant * precioVenta);
     let importeVendido = roundCurrency(Number(raw.importeVendido) || 0);
-    if (Math.abs(importeVendido - expectedImporteVendido) > 0.05) {
+    // The price can be an average (sold at different prices or with a discount), rounded to cents:
+    // allow half a cent per unit sold before calling it a mismatch
+    if (Math.abs(importeVendido - expectedImporteVendido) > 0.05 + vendidoCant * 0.005) {
       anomalies.push({
         type: "FORMULA",
         code: "IMPORTE_VENTA_MISMATCH",
@@ -323,6 +325,7 @@ export function runIPVSentinel(
       invFinalValor,
       vendidoCant,
       precioVenta,
+      ...(raw.precioActual != null ? { precioActual: raw.precioActual } : {}),
       costoUnitario,
       importeVendido,
       costoTotal,
@@ -366,7 +369,7 @@ export function runIPVSentinel(
     const physical = Math.max(0, r.invFinalCant);
     sumExistencias += physical;
     sumFinalValorCosto += physical * r.costoUnitario;
-    sumFinalValorVenta += physical * r.precioVenta;
+    sumFinalValorVenta += physical * (r.precioActual ?? r.precioVenta);
     sumVendidoCant += r.vendidoCant;
     sumImporteVendido += r.importeVendido;
     sumCostoTotal += r.costoTotal;
@@ -410,7 +413,7 @@ export function runIPVSentinel(
   const concentrationRiskAlerts: string[] = [];
   const capitalAnalysis: CapitalImmobilizationItem[] = healedRows.map((r) => {
     const capitalInvFinalCosto = roundCurrency(r.invFinalCant * r.costoUnitario);
-    const capitalInvFinalVenta = roundCurrency(r.invFinalCant * r.precioVenta);
+    const capitalInvFinalVenta = roundCurrency(r.invFinalCant * (r.precioActual ?? r.precioVenta));
     const concentrationPct = sumFinalValorCosto > 0
       ? roundCurrency((capitalInvFinalCosto / sumFinalValorCosto) * 100)
       : 0;

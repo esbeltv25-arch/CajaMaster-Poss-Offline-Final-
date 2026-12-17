@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.56**: Ajustes debe mostrar «1.6.56». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.57**: Ajustes debe mostrar «1.6.57». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -44,7 +44,7 @@ Hazla en la **versión 1.6.56**: Ajustes debe mostrar «1.6.56». Si no, cierra 
 - [ ] **Paso a la base de datos interna (1.6.4)**: al actualizar, todos tus productos, fotos, ventas y cierres siguen ahí; «Información del equipo» → «Almacén de datos» dice «Base de datos interna». **Haz una copia de seguridad antes de actualizar.**
 - [x] **Copia de seguridad**: crearla, enviártela y **restaurarla** en otro teléfono o tras borrar datos. Es crítica para pasar a producción. ✅ 15/12: restaurada en el teléfono de la colaboradora en Brasil (1.6.53). Salieron los usuarios Esbell y Pedro con sus PIN (Pedro solo ve CAJA, STOCK, ENVÍOS y CIERRE), los 5 productos con sus fotos y existencias (Gafas 9, Beer Socks 13, Audífonos 32, Teléfono 13, Ratón 13), 51 tickets y la auditoría «✓ Íntegro». Venta nueva #52 con recibo y datos fiscales. Arreglado en 1.6.54: tras restaurar, el aviso de elTOQUE decía que la tasa buena (MLC 698) «tampoco es buena». Arreglado en 1.6.55: al volver a sus propios datos (copia sin usuarios), se quedaban Esbell y Pedro; ahora el teléfono queda sin usuarios, como en su copia.
 - [ ] **Información del equipo** (Ajustes): se ve el modelo y Android; «WhatsApp» la envía. Pídesela a cada persona que pruebe en otro teléfono.
-- [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes. *(17/12 en modo avión: la app abre y pide el PIN; venta en efectivo #52 (1.000) y por Transfermóvil #53 (15.000, ref. MTS1234) con recibo; Z del turno 15/12 15:07 → 17/12 09:26 con 3 tickets y 17.000, caja 3.000 = 3.000, cuadra; inventario 82 → 78; las tasas se mantienen sin conexión; tras volver a conectar, 53 ventas. Arreglado en 1.6.56: la pantalla de Cierre decía «desde el 15/12, 15:41» y el Z «desde el 15/12 15:07». Falta: los PDF y Excel del Z y del IPV sin conexión.)*
+- [ ] **Sin internet**: con el modo avión, vender, cerrar caja y sacar informes. *(17/12 en modo avión: la app abre y pide el PIN; venta en efectivo #52 (1.000) y por Transfermóvil #53 (15.000, ref. MTS1234) con recibo; Z del turno 15/12 15:07 → 17/12 09:26 con 3 tickets y 17.000, caja 3.000 = 3.000, cuadra; inventario 82 → 78; las tasas se mantienen sin conexión; tras volver a conectar, 53 ventas. Arreglado en 1.6.56: la pantalla de Cierre decía «desde el 15/12, 15:41» y el Z «desde el 15/12 15:07». Los PDF y Excel del Z y del IPV también salen sin conexión. Arreglado en 1.6.57: la tarjeta de tasas no daba ninguna señal sin internet (ahora avisa «📡 Sin conexión» y explica cómo usar «Manual»), y el IPV calculaba el importe con el precio de hoy (Gafas 8 × 21.000 en vez de 20.000) y repartía efectivo/transferencias con decimales.)*
 
 ### Funciones con internet
 - [ ] **Varios equipos**: dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro.

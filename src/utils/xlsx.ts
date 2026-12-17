@@ -71,7 +71,7 @@ function classify(raw: string): Cell {
   // Long digit strings (barcodes, phone numbers) and leading zeros stay as text
   if (/^0\d+$/.test(s) || /^\d{9,}$/.test(s)) return { kind: "text", v: s };
   let m = s.match(/^(-?\d+(?:[.,]\d+)?)\s?%$/);
-  if (m) return { kind: "pct", v: parseFloat(m[1].replace(",", ".")) / 100 };
+  if (m) return { kind: "pct", v: Math.round(parseFloat(m[1].replace(",", ".")) * 1e4) / 1e6 };
   if (/^-?\d+$/.test(s)) return { kind: "num", v: parseInt(s, 10), decimals: false };
   if (/^-?\d+\.\d+$/.test(s)) return { kind: "num", v: parseFloat(s), decimals: true };
   if (/^-?\d+,\d+$/.test(s)) return { kind: "num", v: parseFloat(s.replace(",", ".")), decimals: true };
