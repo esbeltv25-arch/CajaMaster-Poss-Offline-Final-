@@ -114,6 +114,7 @@ export function ExchangeRatesCard() {
     const res = await updateRatesFromElToque(current, (r) => actions.setExchangeRates(r), true);
     const fresh = getRateSyncSettings();
     setSync(fresh);
+    if (res.ok) setOnline(true);
     if (res.ok && res.applied) {
       const applied = res.applied;
       setManual((m) => ({
@@ -123,7 +124,7 @@ export function ExchangeRatesCard() {
       }));
       flashUpdate(res.via === "servidor" ? "✓ Tasas de elTOQUE actualizadas (a través del servidor de CajaMaster)" : "✓ Tasas actualizadas desde elTOQUE", true);
     } else {
-      if (typeof navigator !== "undefined" && navigator.onLine === false) setOnline(false);
+      if (res.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) setOnline(false);
       flashUpdate(res.error || "No se pudo actualizar.", false);
     }
     setBusy(false);

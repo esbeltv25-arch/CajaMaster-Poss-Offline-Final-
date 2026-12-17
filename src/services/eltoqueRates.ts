@@ -223,6 +223,9 @@ export interface FetchResult {
   error?: string;
   /** Where the rates came from: elTOQUE directly or a CajaMaster server */
   via?: RatesVia;
+  /** No server could be reached at all: most likely there is no internet (the Android WebView
+   *  reports navigator.onLine = true even in airplane mode, so this is the reliable signal) */
+  offline?: boolean;
 }
 
 type Attempt = { kind: "ok"; values: Partial<Record<RateCurrency, number>>; sourceDate?: string } | { kind: "auth" | "nokey" | "limit" | "net" | "bad" };
@@ -258,7 +261,7 @@ export async function fetchElToqueRates(
   const get = opts.get || httpGet;
   const native = opts.native ?? Capacitor.isNativePlatform();
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return { ok: false, error: "Sin conexión a internet. Se mantienen las últimas tasas." };
+    return { ok: false, offline: true, error: "Sin conexión a internet. Se mantienen las últimas tasas." };
   }
   const tried: Attempt["kind"][] = [];
 
@@ -280,6 +283,13 @@ export async function fetchElToqueRates(
   if (tried.includes("auth")) return { ok: false, error: "La clave de elTOQUE no es válida o ha caducado, y el servidor de CajaMaster no pudo darte las tasas." };
   if (!token && tried.every((k) => k === "nokey" || k === "net") && tried.includes("nokey")) {
     return { ok: false, error: "Falta la clave de la API de elTOQUE (Ajustes → Moneda y tipos de cambio)." };
+  }
+  if (tried.length && tried.every((k) => k === "net")) {
+    return {
+      ok: false,
+      offline: true,
+      error: "📡 Sin conexión a internet (no responde ni elTOQUE ni el servidor de CajaMaster). Se mantienen las tasas actuales; si necesitas cambiar una, pásala a «Manual» y pulsa «Guardar y aplicar tasas».",
+    };
   }
   return {
     ok: false,
