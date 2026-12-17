@@ -165,6 +165,8 @@ export function CierreCajaScreen() {
   // Start written on the Z: a normal day (last closing was last night, no sales before midnight) still
   // reads «desde el inicio del día»; the exact boundary is only shown for a shift that spans two days.
   const reportStart = shiftFromEarlierDay || periodStart >= startOfToday ? periodStart : startOfToday;
+  // When the open shift started: the previous closing (what the Z prints), or the first sale if there was none
+  const shiftStartTs = periodStart > 0 ? periodStart : Number.isFinite(firstSaleTs) ? firstSaleTs : nowTs;
   const shortDayTime = (ts: number) =>
     new Date(ts).toLocaleString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -531,7 +533,7 @@ export function CierreCajaScreen() {
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 text-slate-900">
         {shiftFromEarlierDay && (
           <div id="cierre-pending-shift" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-1">
-            <div className="font-black">⏰ Este turno viene del {shortDayTime(firstSaleTs)} y no se cerró</div>
+            <div className="font-black">⏰ Este turno viene del {shortDayTime(shiftStartTs)} y no se cerró</div>
             <div>
               Este cierre incluye todas las ventas desde entonces y se guardará con la fecha <b>{closingDate.split("-").reverse().join("/")}</b>,
               el día en que empezó el turno. Cuenta el dinero que hay ahora en la caja.
@@ -546,7 +548,7 @@ export function CierreCajaScreen() {
               <IconCoins size={20} className="text-amber-400" />
               <h2 className="font-extrabold text-sm uppercase tracking-wider">
                 {shiftFromEarlierDay
-                  ? `Ventas del turno (desde el ${new Date(Math.max(periodStart, Math.min(firstSaleTs, nowTs))).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })})`
+                  ? `Ventas del turno (desde el ${new Date(Math.min(shiftStartTs, nowTs)).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })})`
                   : lastClosingToday && periodStart >= startOfToday
                   ? `Ventas del turno (desde las ${new Date(periodStart).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })})`
                   : "Ventas de la Jornada (Hoy)"}
