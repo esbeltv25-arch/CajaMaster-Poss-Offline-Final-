@@ -1,9 +1,9 @@
 {
-  "version": "1.6.56",
-  "versionCode": 1464,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.56.zip",
+  "version": "1.6.57",
+  "versionCode": 1465,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.57.zip",
   "mandatory": false,
-  "changelog": "Cierre: el aviso «Este turno viene del…» y la cabecera usan la misma hora de inicio que el Informe Z",
+  "changelog": "Tasas: aviso claro «Sin conexión a internet» y el botón ya no queda mudo; IPV: el importe usa el precio cobrado en cada ticket (no el de hoy) y el efectivo/transferencias cuadran sin decimales",
   "releaseDate": "2026-12-17",
   "minNativeVersionCode": 1000
 }

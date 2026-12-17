@@ -295,7 +295,22 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         tips: [
           "Si ves el aviso amarillo y cobras en esa moneda: 1) pon esa divisa en «Manual»; 2) escribe la tasa real; 3) pulsa «Guardar y aplicar tasas». Cuando elTOQUE vuelva a dar una cifra normal, puedes volver a ponerla en «elTOQUE».",
-          "Si el botón «Actualizar ahora» está gris, falta la clave de la API de elTOQUE: en la misma tarjeta, «Clave de la API de elTOQUE» → «Configurar».",
+          "Si el botón «Actualizar ahora» se ve apagado y al pulsarlo dice «Falta la clave de la API de elTOQUE», en la misma tarjeta pulsa «Clave de la API de elTOQUE» → «Configurar».",
+        ],
+      },
+      {
+        title: "Tasas sin internet (modo avión o sin datos)",
+        isNew: true,
+        intro: "Sin internet no se pueden consultar las tasas de elTOQUE, pero la app sigue cobrando con las tasas que ya tenías. La tarjeta te lo dice claramente.",
+        steps: [
+          "Abre Ajustes → Moneda & Tipos de Cambio.",
+          "Si no hay conexión verás un aviso gris «📡 Sin conexión a internet» y el botón dirá «Sin internet».",
+          "Si pulsas ese botón, debajo sale el mensaje «Sin conexión a internet: no se puede consultar elTOQUE. Se mantienen las tasas actuales…». No se queda pensando ni se bloquea.",
+          "Si necesitas cambiar una tasa sin internet: 1) en esa divisa pulsa «Manual»; 2) escribe la tasa; 3) pulsa «Guardar y aplicar tasas». Verás «✓ Tasas guardadas y aplicadas». Esto funciona sin conexión.",
+          "Cuando vuelva internet, el aviso desaparece solo y el botón vuelve a decir «Actualizar ahora».",
+        ],
+        tips: [
+          "Los mensajes de «Actualizar ahora» (bien o mal) salen justo debajo del botón, no al final de la tarjeta.",
         ],
       },
     ],
@@ -800,6 +815,12 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "INV. FINAL = disponible − mermas − vendido. Ejemplo: 41 entradas − 6 mermas − 1 vendido = 34.",
           "Si todo cuadra, el informe dice «Control Oficial Verificado» y, en el pie, «Verificado Conforme (100% Cuadre)».",
           "«Stock Final en Existencia» y su valoración cuentan solo la mercancía que hay de verdad: un producto con inventario final negativo cuenta como 0 ahí (no resta valor).",
+          "IMPORTE (vendido): es el dinero que se cobró de verdad en los tickets del período, al precio de cada venta y con los descuentos. Si cambiaste el precio de un producto, las ventas anteriores siguen contando al precio de entonces.",
+          "PRECIO: el precio al que se vendió. Si se vendió a precios distintos (por ejemplo antes y después de un cambio, o con descuento), muestra el precio medio cobrado (importe ÷ unidades). La «Valoración a Precio de Venta» de lo que queda en existencia usa el precio de hoy.",
+          "«Cobrado en Efectivo» + «Transferencias / Pagos Digitales» = IMPORTE total, sin decimales raros: cada uno es la suma real de los tickets cobrados de esa forma.",
+        ],
+        steps: [
+          "Para comprobarlo: 1) en «Caja» → historial de tickets, suma los tickets del período (sin los anulados); 2) compara con el IMPORTE total del IPV: deben ser iguales; 3) el efectivo del IPV debe coincidir con la suma de los tickets en efectivo.",
         ],
       },
       {

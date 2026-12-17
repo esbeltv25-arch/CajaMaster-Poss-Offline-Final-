@@ -18,6 +18,8 @@ export type IPVRow = {
   invFinalValor: number;
   vendidoCant: number;
   precioVenta: number;
+  /** Today's sale price (to value the remaining stock); precioVenta is what was really charged */
+  precioActual?: number;
   costoUnitario: number;
   importeVendido: number;
   costoTotal: number;
@@ -44,9 +46,21 @@ export function generateIPVReport(
         s.paymentStatus !== "CANCELADO" &&
         s.paymentStatus !== "FALLIDO"
     );
-    const vendidoCant = validSalesInPeriod
-      .flatMap((s) => s.items.filter((i) => i.productId === p.id))
-      .reduce((a, b) => a + b.qty, 0);
+    // Quantity AND the money really charged: each line at the price it was sold at (not today's
+    // price), with the ticket's discount spread over its lines, so the IPV adds up to the tickets.
+    let vendidoCant = 0;
+    let importeReal = 0;
+    for (const s of validSalesInPeriod) {
+      const lines = s.items.filter((i) => i.productId === p.id);
+      if (!lines.length) continue;
+      const gross = s.items.reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+      const total = Number(s.total);
+      const factor = gross > 0 && Number.isFinite(total) && total >= 0 ? total / gross : 1;
+      for (const i of lines) {
+        vendidoCant += Number(i.qty) || 0;
+        importeReal += (Number(i.price) || 0) * (Number(i.qty) || 0) * factor;
+      }
+    }
 
     // 2. Replay this product's history in time order. Each event changes the stock:
     //    + entries (INITIAL, ENTRY, RETURN), − losses (LOSS), − valid sales, and «Ajuste Físico» /
@@ -174,7 +188,9 @@ export function generateIPVReport(
     const dispVentaValor = roundCurrency(dispVentaCant * cost);
     const invFinalValor = roundCurrency(invFinalCant * cost);
 
-    const importeVendido = roundCurrency(vendidoCant * price);
+    const importeVendido = vendidoCant > 0 ? roundCurrency(importeReal) : 0;
+    // Price column: today's price, or the average price really charged when it differs
+    const precioVenta = vendidoCant > 0 ? roundCurrency(importeVendido / vendidoCant) : price;
     const costoTotal = roundCurrency(vendidoCant * cost);
     const gananciaBruta = roundCurrency(importeVendido - costoTotal);
     const margenPct =
@@ -198,7 +214,8 @@ export function generateIPVReport(
       invFinalCant,
       invFinalValor,
       vendidoCant,
-      precioVenta: price,
+      precioVenta,
+      precioActual: price,
       costoUnitario: cost,
       importeVendido,
       costoTotal,
