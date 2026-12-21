@@ -62,7 +62,7 @@ Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra 
 - [x] ✅ **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo. *(21/12: probada en el teléfono y el Mac; precios con «Regalo: CajaMaster IA (beta)», vídeo, menú, FAQ y botones bien.)*
 - [x] ✅ **WhatsApp Business**: bienvenida automática a un contacto nuevo; respuestas rápidas con `/`. Textos de referencia en `WHATSAPP-BUSINESS.md`. *(Ya configurado y funcionando; confirmado el 21/12. Los botones de la web abren el chat con el mensaje del plan escrito.)*
 - [x] ✅ **Bot de Telegram**: responde a la persona de Cuba; te llega el aviso 🔔 (tras guardar tu `/id`). *(21/12: responde al instante con la prueba gratis y los botones, y llega el aviso 🔔. Falta solo verlo desde un teléfono en Cuba: va con «Pendiente en el sitio».)*
-- [ ] **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática.
+- [x] ✅ **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática. *(Probado antes; confirmado el 21/12: el botón de la web abre el correo a contacto@ con asunto y plantilla.)*
 
 ---
 
