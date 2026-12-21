@@ -397,7 +397,8 @@ async function relayCall(s: AiSettings, body: any, ms: number): Promise<any> {
     }
   }
   if (status < 200 || status >= 300) {
-    if (data?.error) throw new Error(String(data.error));
+    // the server adds what the AI service answered (e.g. «glm-4.5-flash: 429 1113 …») so the cause can be found
+    if (data?.error) throw new Error(String(data.error) + (data.detail ? `\n(Detalle técnico: ${String(data.detail).slice(0, 220)})` : ""));
     if (status === 404) throw new Error("No se encontró el servicio CajaMaster IA en esa dirección. Revisa la dirección del servicio en Ajustes.");
     throw new Error(`El servicio CajaMaster IA respondió con un error (código ${status}).`);
   }
@@ -428,8 +429,18 @@ export async function testCompatibleProvider(s: AiSettings): Promise<{ success: 
   if (s.provider === "cajamaster") {
     try {
       if (!hasCompatibleKey(s)) return { success: false, message: "Pega tu código de CajaMaster IA (empieza por «CMIA-»)." };
-      const info = await checkSubscription(s);
-      return { success: true, message: `¡Suscripción activa! ${describeSubscription(info)}.` };
+      let data: any;
+      try {
+        // real tiny question (not counted in the monthly quota)
+        data = await relayCall(s, { action: "test" }, 65000);
+      } catch (e: any) {
+        // servers without the «test» action answer «La pregunta está vacía»: check the code only
+        if (!/pregunta está vacía/.test(String(e?.message))) throw e;
+        const info = await checkSubscription(s);
+        return { success: true, message: `¡Suscripción activa! ${describeSubscription(info)}.` };
+      }
+      const info: AiSubscriptionInfo = { used: data.used, quota: data.quota, remaining: data.remaining, expires: data.expires };
+      return { success: true, message: `¡Suscripción activa! ${describeSubscription(info)}. La IA respondió correctamente.` };
     } catch (e: any) {
       return { success: false, message: e?.message || "No se pudo conectar con CajaMaster IA." };
     }

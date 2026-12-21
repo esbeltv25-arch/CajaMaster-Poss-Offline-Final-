@@ -1089,7 +1089,7 @@ export function ReportesScreen() {
                 <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold space-y-2" id="ai-analyst-error">
                   <div className="flex items-center gap-2">
                     <span>⚠️</span>
-                    <span>{aiAnalystError}</span>
+                    <span className="whitespace-pre-line break-words">{aiAnalystError}</span>
                   </div>
                   {/CajaMaster IA caducó|CajaMaster IA desactivado|consultas de IA de este mes|código de CajaMaster IA no/i.test(aiAnalystError) && (
                     <div className="space-y-1.5" id="ai-analyst-renew">
