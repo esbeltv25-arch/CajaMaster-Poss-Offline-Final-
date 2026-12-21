@@ -1,9 +1,9 @@
 {
-  "version": "1.6.65",
-  "versionCode": 1473,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.65.zip",
+  "version": "1.6.66",
+  "versionCode": 1474,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.66.zip",
   "mandatory": false,
-  "changelog": "CajaMaster IA más fiable: cuando los modelos gratuitos están saturados (429 1305), el servidor reintenta por turnos durante unos 50 s y deja para el final el modelo lento, en vez de rendirse al primer fallo.",
+  "changelog": "CajaMaster IA pasa a ser un regalo beta incluido gratis con la licencia (hasta 30 consultas al mes). Web, bots de correo y Telegram actualizados.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }

@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.65**: Ajustes debe mostrar «1.6.65». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.66**: Ajustes debe mostrar «1.6.66». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -49,7 +49,7 @@ Hazla en la **versión 1.6.65**: Ajustes debe mostrar «1.6.65». Si no, cierra 
 ### Funciones con internet
 - [x] ✅ **Varios equipos** (por la nube): dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro. *(17/12: Mac (web) como Caja Central + móvil como terminal, por la nube: ✅ vinculados con el QR, venta del móvil (#54) llega al Mac y la del Mac (#55) al móvil. Arreglado en 1.6.59: «Marcar pagado» en el Mac no pasaba al móvil (la venta seguía «PENDIENTE»), y el móvil no veía a la Caja Central en «Equipos Conectados». ✅ Con 1.6.59 (17/12): el móvil ve a la Caja Central en «Equipos Conectados (2)»; la #55 se puso al día sola (COMPLETADO); «Marcar pagado» pasa del Mac al móvil (#56) y del móvil al Mac (#57); venta sin conexión, anulación y Cierre del Mac con las ventas del móvil, bien. Pendiente: la Wi-Fi local, cuando haya dos equipos con la app instalada.)*
 - [x] ✅ **Dueño a distancia**: el código abre el panel en otro equipo; gráficos y «Cobrado por moneda». _(1.6.60: «Actualizar» con aviso «Pidiendo datos…»/resultado; el enlace viejo avisa «Este código ya no es válido» al cambiar el código o «desactivado»; a los 20 s sin datos explica qué revisar. Comprobado: datos iguales al teléfono, por conexión alternativa en el Mac.)_
-- [ ] **Analista con IA** (con tu clave de Z.ai): responde y lee en voz alta.
+- [x] ✅ **Analista con IA** (con tu clave de Z.ai): responde y lee en voz alta. Probado el 21/12/2026 en la 1.6.64: responde y genera el PDF. Los modelos gratuitos de Z.ai a veces están saturados (429 1305); desde la 1.6.65 el servidor reintenta por turnos durante unos 50 s. **Decisión:** CajaMaster IA se ofrece como regalo beta incluido en la licencia (30 consultas al mes), sin cobrar, hasta ver cómo se comporta.
 - [ ] **Tasas de elTOQUE** se actualizan, **también en un teléfono en Cuba** (en Ajustes debe poner «vía servidor CajaMaster» si elTOQUE está bloqueado). En «Información del equipo» → Conexiones se ve si elTOQUE y el servidor responden.
 
 ### Activación y contacto
