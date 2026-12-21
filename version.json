@@ -1,9 +1,9 @@
 {
-  "version": "1.6.59",
-  "versionCode": 1467,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.59.zip",
+  "version": "1.6.60",
+  "versionCode": 1468,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.60.zip",
   "mandatory": false,
-  "changelog": "Varios equipos: «Marcar pagado» (Transfermóvil/EnZona) llega a la caja y a los terminales; el terminal ve a la Caja Central en «Equipos Conectados»",
-  "releaseDate": "2026-12-17",
+  "changelog": "Dueño a distancia: el botón «Actualizar» muestra «Pidiendo datos…» y avisa del resultado (en conexión alternativa los datos llegan en segundos). Si la tienda cambia el código o desactiva la opción, el enlace viejo avisa «Este código ya no es válido» / «desactivado» en vez de quedarse en «Conectando…»; y si en 20 s no llega nada, explica qué revisar.",
+  "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }

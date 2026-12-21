@@ -1329,6 +1329,10 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Funciona también en redes con cortafuegos (oficinas, hoteles): si la conexión directa está bloqueada, a los pocos segundos la app usa una conexión alternativa por la web y arriba pone «conexión alternativa».",
           "El resumen va cifrado de extremo a extremo con el código: nadie más puede leerlo. No se envían clientes, PIN ni la licencia.",
           "Si alguien más consiguió el código, toca «Código nuevo»: el anterior deja de funcionar.",
+          "Botón «Actualizar» (arriba a la derecha, en la pantalla del dueño): al pulsarlo dice «Pidiendo datos…» con la flecha girando. Si la tienda contesta, sale «✓ Datos actualizados» y las cifras cambian en unos segundos. Si no contesta en unos 25 segundos, avisa que la tienda no ha enviado datos nuevos (su teléfono puede estar sin internet o con la app cerrada) y deja el último resumen.",
+          "Si en la tienda se pulsa «Código nuevo», quien tenga abierto el enlace viejo ve en pocos segundos «🔑 Este código ya no es válido» y las cifras desaparecen. Para seguir: pulsa «Escribir el código nuevo», escribe el código nuevo (o abre el enlace nuevo que te mande la tienda) y vuelven a salir los datos.",
+          "Si en la tienda se pulsa «Desactivar», el dueño ve «⏸️ «Dueño a distancia» está desactivado en la tienda». Cuando lo vuelvan a activar, los datos aparecen solos.",
+          "Si en 20 segundos no llega nada de la tienda, la pantalla pone «Sin respuesta» y explica qué revisar: 1) que el código es el actual (si se cambió el código, el enlace viejo ya no sirve), 2) que el teléfono de la tienda tiene internet y «Dueño a distancia» activado, 3) que la app de la tienda se ha abierto. Con «Escribir otro código» puedes poner el correcto.",
         ],
       },
       {

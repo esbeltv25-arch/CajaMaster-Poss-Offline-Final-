@@ -35,7 +35,36 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
   const [summary, setSummary] = useState<OwnerSummary | null>(null);
   const [status, setStatus] = useState<ViewerStatus>("connecting");
   const [now, setNow] = useState(Date.now());
-  const ctl = useRef<{ stop: () => void; refresh: () => void } | null>(null);
+  const ctl = useRef<{ stop: () => void; refresh: () => Promise<boolean> } | null>(null);
+  const hasDataRef = useRef(false);
+  // when nothing at all arrives for a while, explain the likely causes (e.g. the code was changed)
+  const [slow, setSlow] = useState(false);
+  // «Actualizar»: visible feedback while waiting for the shop, and the result
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const doRefresh = () => {
+    if (refreshing || !ctl.current) return;
+    setRefreshing(true);
+    setRefreshMsg(null);
+    void ctl.current.refresh().then((fresh) => {
+      setRefreshing(false);
+      setRefreshMsg(
+        fresh
+          ? { ok: true, text: "✓ Datos actualizados" }
+          : hasDataRef.current
+          ? { ok: false, text: "La tienda no ha enviado datos nuevos (su teléfono puede estar sin internet o con la app cerrada). Se muestra el último resumen." }
+          : { ok: false, text: "La tienda no responde. Comprueba que el código es el actual y que su teléfono tiene internet." }
+      );
+      setTimeout(() => setRefreshMsg(null), fresh ? 4000 : 10000);
+    });
+  };
+
+  const changeBusiness = () => {
+    saveViewCode("");
+    setCode("");
+    setInput("");
+    setSummary(null);
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30000);
@@ -46,13 +75,35 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
     if (!isValidOwnerCode(code)) return;
     saveViewCode(code);
     setSummary(null);
+    hasDataRef.current = false;
+    setSlow(false);
+    setStatus("connecting");
     let cancelled = false;
-    void watchBusiness(code, (s) => !cancelled && setSummary(s), (st) => !cancelled && setStatus(st)).then((c) => {
+    const slowTimer = setTimeout(() => !cancelled && !hasDataRef.current && setSlow(true), 20000);
+    void watchBusiness(
+      code,
+      (s) => {
+        if (cancelled) return;
+        hasDataRef.current = true;
+        setSlow(false);
+        setSummary(s);
+      },
+      (st) => {
+        if (cancelled) return;
+        setStatus(st);
+        // the shop replaced this code or turned the feature off: hide the old figures
+        if (st === "rotated" || st === "disabled") {
+          hasDataRef.current = false;
+          setSummary(null);
+        }
+      }
+    ).then((c) => {
       if (cancelled) c.stop();
       else ctl.current = c;
     });
     return () => {
       cancelled = true;
+      clearTimeout(slowTimer);
       ctl.current?.stop();
       ctl.current = null;
     };
@@ -74,6 +125,7 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
             id="owner-code-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && ok && setCode(normalizeOwnerCode(input))}
             placeholder="CMD-XXXX-XXXX-XXXX-XXXX"
             autoCapitalize="characters"
             className="w-full rounded-2xl bg-slate-900 border border-slate-700 px-4 py-3 font-mono text-center tracking-wider text-amber-300 outline-none focus:border-amber-400"
@@ -108,22 +160,29 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
         <div className="max-w-3xl mx-auto flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] uppercase tracking-widest text-amber-300 font-bold">🌎 Dueño a distancia · solo lectura</div>
-            <h1 className="text-xl font-black truncate" id="owner-business">{s ? s.business : "Conectando…"}</h1>
+            <h1 className="text-xl font-black truncate" id="owner-business">
+              {s ? s.business : status === "rotated" ? "Código sin validez" : status === "disabled" ? "Acceso desactivado" : slow ? "Sin respuesta" : "Conectando…"}
+            </h1>
             <div className={`text-xs ${stale ? "text-rose-300" : "text-slate-400"}`} id="owner-updated">
-              {s ? `Actualizado ${ago(s.generatedAt, now)} (${fmtTime(s.generatedAt)})${status === "relay" ? " · conexión alternativa" : ""}` : status === "waiting" ? "Esperando datos del negocio…" : status === "error" ? "Sin conexión, reintentando…" : "Conectando…"}
+              {s ? `Actualizado ${ago(s.generatedAt, now)} (${fmtTime(s.generatedAt)})${status === "relay" ? " · conexión alternativa" : ""}` : status === "rotated" || status === "disabled" ? "La tienda ya no comparte datos con este código" : status === "waiting" ? "Esperando datos del negocio…" : status === "error" ? "Sin conexión, reintentando…" : "Conectando…"}
             </div>
+            {refreshMsg && (
+              <div id="owner-refresh-msg" role="status" className={`mt-1 text-xs font-bold ${refreshMsg.ok ? "text-emerald-300" : "text-amber-300"}`}>
+                {refreshMsg.text}
+              </div>
+            )}
           </div>
           <div className="flex flex-col gap-1.5 shrink-0">
-            <button id="owner-refresh" onClick={() => ctl.current?.refresh()} className="rounded-xl bg-amber-400 text-slate-950 text-xs font-black px-3 py-2">
-              ↻ Actualizar
+            <button
+              id="owner-refresh"
+              onClick={doRefresh}
+              disabled={refreshing}
+              className="rounded-xl bg-amber-400 text-slate-950 text-xs font-black px-3 py-2 cursor-pointer disabled:opacity-70 flex items-center justify-center gap-1"
+            >
+              <span className={refreshing ? "inline-block animate-spin" : ""}>↻</span> {refreshing ? "Pidiendo datos…" : "Actualizar"}
             </button>
             <button
-              onClick={() => {
-                saveViewCode("");
-                setCode("");
-                setInput("");
-                setSummary(null);
-              }}
+              onClick={changeBusiness}
               className="rounded-xl bg-white/10 text-white text-[11px] font-bold px-3 py-1.5"
             >
               Otro negocio
@@ -132,7 +191,26 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
         </div>
       </header>
 
-      {!s ? (
+      {!s && (status === "rotated" || status === "disabled") ? (
+        <div className="max-w-3xl mx-auto p-4">
+          <div id="owner-closed" role="alert" className="rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 p-4 space-y-2 text-sm">
+            <div className="text-3xl">{status === "rotated" ? "🔑" : "⏸️"}</div>
+            <p className="font-black text-base">
+              {status === "rotated" ? "Este código ya no es válido" : "«Dueño a distancia» está desactivado en la tienda"}
+            </p>
+            <p>
+              {status === "rotated"
+                ? "En el teléfono de la tienda se generó un código nuevo, así que este enlace dejó de funcionar. Abre el enlace nuevo o escribe el código nuevo (está en la tienda: Ajustes → Dueño a distancia)."
+                : "Se apagó la opción en el teléfono de la tienda. Cuando la vuelvan a activar, los datos aparecerán aquí solos."}
+            </p>
+            {status === "rotated" && (
+              <button id="owner-new-code" onClick={changeBusiness} className="rounded-xl bg-amber-400 text-slate-950 text-sm font-black px-4 py-2">
+                Escribir el código nuevo
+              </button>
+            )}
+          </div>
+        </div>
+      ) : !s ? (
         <div className="max-w-3xl mx-auto p-6 text-center text-slate-500 text-sm space-y-2">
           <div className="text-4xl animate-pulse">📡</div>
           <p>
@@ -142,6 +220,21 @@ export function OwnerViewScreen({ initialCode, onExit }: { initialCode?: string;
               ? "No se puede conectar. Revisa la conexión a internet de este equipo; seguimos intentándolo."
               : "Conectando con el negocio… (si tu red bloquea la conexión directa, en unos segundos se usa una alternativa)"}
           </p>
+          {slow && (
+            <div id="owner-slow" role="status" className="text-left rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 p-4 space-y-2">
+              <p className="font-black">No llega nada de la tienda. Comprueba:</p>
+              <ol className="list-decimal pl-5 space-y-1">
+                <li>
+                  <b>Que el código es el actual.</b> Si en la tienda se pulsó «Código nuevo», este enlace ya no sirve: pide el enlace nuevo (en la tienda: Ajustes → Dueño a distancia).
+                </li>
+                <li>Que el teléfono de la tienda tiene internet y «Dueño a distancia» activado.</li>
+                <li>Que la app de la tienda se ha abierto al menos una vez desde entonces.</li>
+              </ol>
+              <button id="owner-slow-change" onClick={changeBusiness} className="rounded-xl bg-amber-400 text-slate-950 text-sm font-black px-4 py-2">
+                Escribir otro código
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <main className="max-w-3xl mx-auto p-3 space-y-3 cm-safe-bottom">
