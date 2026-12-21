@@ -1,9 +1,9 @@
 {
-  "version": "1.6.64",
-  "versionCode": 1472,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.64.zip",
+  "version": "1.6.65",
+  "versionCode": 1473,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.65.zip",
   "mandatory": false,
-  "changelog": "elTOQUE API v2: tasas con «mediana» o «media móvil», y otras tasas de referencia (Zelle, CAD, MXN…). Si la v2 falla se usa la v1. El MLC pasa a «Manual» porque elTOQUE ya no publica su tasa.",
+  "changelog": "CajaMaster IA más fiable: cuando los modelos gratuitos están saturados (429 1305), el servidor reintenta por turnos durante unos 50 s y deja para el final el modelo lento, en vez de rendirse al primer fallo.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }

@@ -47,7 +47,7 @@ const keys = generateKeyPair();
 const DEV = "ABCD-EFGH-JKLM";
 const future = new Date(Date.now() + 30 * 86400000);
 const code = createAiCode(keys.privateKeyHex, DEV, future, 3);
-const env: any = { AI_UPSTREAM_API_KEY: "zai-test", AI_UPSTREAM_MODELS: "glm-4.5-flash" };
+const env: any = { AI_UPSTREAM_API_KEY: "zai-test", AI_UPSTREAM_MODELS: "glm-4.5-flash", AI_UPSTREAM_BUDGET_MS: "4000", AI_UPSTREAM_PAUSE_MS: "100" };
 
 const ai = (body: any, deps: Deps, origin?: string) =>
   handle(
