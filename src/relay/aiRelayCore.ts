@@ -8,6 +8,8 @@
  *   AI_UPSTREAM_BASE_URL  OpenAI-compatible base URL (default Z.ai)
  *   AI_UPSTREAM_MODELS    comma separated models, tried in order (default glm-4.7-flash,glm-4.5-flash)
  *   AI_UPSTREAM_THINKING  "on" to let GLM models think (slower); default off
+ *   AI_UPSTREAM_BUDGET_MS / AI_UPSTREAM_TRY_TIMEOUT_MS / AI_UPSTREAM_PAUSE_MS
+ *                         retry timing (optional; defaults 50000 / 20000 / 2000)
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL / KV_REST_API_TOKEN)
  *                         monthly counters that survive restarts (optional; memory otherwise)
  *   AI_BLOCKED_DEVICES    comma separated device IDs to cut off (optional)
@@ -100,8 +102,19 @@ function monthKey(deviceId: string, now = new Date()) {
 }
 
 // ---- upstream -------------------------------------------------------------
-/** Each model gets this long; then the next one is tried (the app waits up to 65 s in total). */
-const PER_MODEL_TIMEOUT_MS = 30000;
+/** Total time the relay keeps trying (the app waits ~65 s). */
+const TOTAL_BUDGET_MS = 50000;
+/** One try of one model gets at most this long; a slow model must not eat the whole budget. */
+const PER_TRY_TIMEOUT_MS = 20000;
+/** Pause after a round in which every model was busy: 2 s, 4 s, 6 s… */
+const ROUND_PAUSE_MS = 2000;
+
+/** Z.ai errors that will not fix themselves by waiting (no balance, bad key, unknown model…). */
+function isPermanent(status: number, code: string): boolean {
+  if (code === "1113") return true; // insufficient balance (comes as 429)
+  if (status === 429 || status >= 500) return false;
+  return status >= 400;
+}
 
 async function askUpstream(env: Env, system: string, prompt: string, json: boolean, maxTokens = 1200): Promise<{ text: string; model: string; ms: number }> {
   const started = Date.now();
@@ -109,22 +122,31 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
   if (!key) throw Object.assign(new Error("El servicio CajaMaster IA aún no está configurado en el servidor."), { status: 503 });
   const base = (env.AI_UPSTREAM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
   const models = (env.AI_UPSTREAM_MODELS || "glm-4.7-flash,glm-4.5-flash").split(",").map((m) => m.trim()).filter(Boolean);
+  const budget = Number(env.AI_UPSTREAM_BUDGET_MS) || TOTAL_BUDGET_MS;
+  const perTry = Number(env.AI_UPSTREAM_TRY_TIMEOUT_MS) || PER_TRY_TIMEOUT_MS;
+  const pause = env.AI_UPSTREAM_PAUSE_MS !== undefined ? Number(env.AI_UPSTREAM_PAUSE_MS) : ROUND_PAUSE_MS;
   const isZai = /z\.ai|bigmodel/.test(base);
   const messages: any[] = [];
   const sys = (system || "") + (json ? "\nResponde SOLO con un objeto JSON válido, sin texto adicional." : "");
   if (sys.trim()) messages.push({ role: "system", content: sys.trim() });
   messages.push({ role: "user", content: prompt });
-  let lastErr = "sin respuesta";
-  const perModel: string[] = []; // last error of each model, for the «Detalle técnico»
-  for (const model of models) {
-    // Each model: up to 2 tries, the 2nd only after a busy / temporary error (429 or 5xx).
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      if (Date.now() - started > 50000) break; // the app waits ~65 s
+  const lastErrOf = new Map<string, string>(); // last error of each model, for the «Detalle técnico»
+  let alive = [...models];
+  let tries = 0;
+  // The free models are often «overloaded» (429 1305) for a few seconds: instead of giving up,
+  // go round the models again and again (with a short pause after each busy round) until the
+  // time budget runs out. A model with a permanent error (no balance, unknown model) is dropped.
+  const slow = new Set<string>(); // models that did not answer in time: tried after the others
+  for (let round = 1; alive.length; round++) {
+    const order = [...alive.filter((m) => !slow.has(m)), ...alive.filter((m) => slow.has(m))];
+    for (const model of order) {
+      const left = budget - (Date.now() - started);
+      if (left < 3000) break;
+      tries++;
       const body: any = { model, messages, temperature: 0.6, stream: false, max_tokens: maxTokens };
       if (isZai && env.AI_UPSTREAM_THINKING !== "on") body.thinking = { type: "disabled" };
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), PER_MODEL_TIMEOUT_MS);
-      let retry = false;
+      const timer = setTimeout(() => ctrl.abort(), Math.min(perTry, left));
       try {
         const res = await fetch(`${base}/chat/completions`, {
           method: "POST",
@@ -134,29 +156,33 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
         });
         const data: any = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
-          lastErr = `${model}: ${res.status} ${String(data?.error?.code ?? "")} ${String(data?.error?.message || "").slice(0, 160)}`.replace(/\s+/g, " ").trim();
-          retry = res.status === 429 || res.status >= 500;
+          const code = String(data?.error?.code ?? "");
+          lastErrOf.set(model, `${model}: ${res.status} ${code} ${String(data?.error?.message || "").slice(0, 160)}`.replace(/\s+/g, " ").trim());
+          if (isPermanent(res.status, code)) alive = alive.filter((m) => m !== model);
         } else {
           const text = String(data?.choices?.[0]?.message?.content || "").trim();
           if (text) {
             const ms = Date.now() - started;
-            console.log(`[CajaMaster IA] ${model} respondió en ${ms} ms${lastErr !== "sin respuesta" ? ` (antes falló: ${lastErr})` : ""}`);
+            const before = [...lastErrOf.values()].join(" · ");
+            console.log(`[CajaMaster IA] ${model} respondió en ${ms} ms (intento ${tries})${before ? ` (antes falló: ${before})` : ""}`);
             return { text, model, ms };
           }
-          lastErr = `${model}: respuesta vacía (${String(data?.choices?.[0]?.finish_reason || "?")})`;
+          lastErrOf.set(model, `${model}: respuesta vacía (${String(data?.choices?.[0]?.finish_reason || "?")})`);
         }
       } catch (e: any) {
-        lastErr = `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexión"}`;
+        lastErrOf.set(model, `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexión"}`);
+        if (e?.name === "AbortError") slow.add(model);
       } finally {
         clearTimeout(timer);
       }
-      if (!retry) break;
-      await new Promise((r) => setTimeout(r, 2000));
     }
-    if (lastErr.startsWith(`${model}:`)) perModel.push(lastErr);
+    const wait = Math.min(pause * round, 6000);
+    if (!alive.length || budget - (Date.now() - started) < wait + 3000) break;
+    await new Promise((r) => setTimeout(r, wait));
   }
-  console.error("[CajaMaster IA] upstream failed:", perModel.join(" · ") || lastErr);
-  throw Object.assign(new Error("El servicio de IA no respondió. Inténtalo de nuevo en un momento."), { status: 502, detail: perModel.join(" · ") || lastErr });
+  const detail = [...lastErrOf.values()].join(" · ") || "sin respuesta";
+  console.error(`[CajaMaster IA] upstream failed tras ${tries} intentos en ${Date.now() - started} ms:`, detail);
+  throw Object.assign(new Error("El servicio de IA no respondió. Inténtalo de nuevo en un momento."), { status: 502, detail });
 }
 
 // ---- handler --------------------------------------------------------------
