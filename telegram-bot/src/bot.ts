@@ -93,12 +93,11 @@ export function answerFor(topic: Topic, opts: { plan?: PlanId; deviceId?: string
       text = [
         `${hi} <b>CajaMaster IA</b>: el analista con inteligencia artificial que te explica tus números y te sugiere ofertas, sin crear cuentas.`,
         "",
-        "• 100 consultas/mes: 1 500 CUP",
-        "• 300 consultas/mes: 3 000 CUP",
+        "🎁 En fase beta va <b>incluida gratis</b> con tu licencia: hasta 30 consultas al mes. A veces tarda o hay que repetir la pregunta.",
         "",
         id
-          ? `Ya tenemos tu ID ${id}. Te pasamos los datos de pago y después tu código CMIA-…`
-          : "Envíanos tu ID con el botón «Pedir por Telegram» (Ajustes → Inteligencia Artificial → CajaMaster IA) y te pasamos los datos de pago.",
+          ? `Ya tenemos tu ID ${id}. Enseguida te mandamos tu código CMIA-…`
+          : "Envíanos tu ID con el botón «Pedir por Telegram» (Ajustes → Inteligencia Artificial → CajaMaster IA) y te mandamos tu código CMIA-… gratis.",
       ].join("\n");
       break;
     case "pago":

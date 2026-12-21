@@ -235,7 +235,7 @@ export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
         {p === "cajamaster" && (
           <div className="space-y-2" id="cmia-info">
             <p className="text-[11.5px] text-slate-700 leading-snug">
-              La IA va incluida en tu suscripción: no necesitas cuentas de Google ni claves. Pide el código a tu proveedor de CajaMaster
+              🎁 En fase beta la IA va incluida gratis con tu licencia (hasta 30 consultas al mes): no necesitas cuentas de Google ni claves. Pide el código a tu proveedor de CajaMaster
               enviándole el ID de este dispositivo:
             </p>
             <div className="flex items-center gap-2 flex-wrap">
