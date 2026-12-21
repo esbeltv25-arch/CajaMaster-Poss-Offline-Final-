@@ -388,7 +388,7 @@ export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
             }`}
           >
             <span className="text-sm">{feedback.success ? "✅" : "⚠️"}</span>
-            <span className="flex-1 break-words">{feedback.message}</span>
+            <span className="flex-1 break-words whitespace-pre-line">{feedback.message}</span>
           </div>
         )}
 

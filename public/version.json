@@ -1,9 +1,9 @@
 {
-  "version": "1.6.62",
-  "versionCode": 1470,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.62.zip",
+  "version": "1.6.63",
+  "versionCode": 1471,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.63.zip",
   "mandatory": false,
-  "changelog": "Analista con IA: si el código de CajaMaster IA caduca o se gastan las consultas del mes, el aviso trae los botones «Renovar por WhatsApp» y «Renovar por Telegram» con el ID del equipo ya escrito.",
+  "changelog": "CajaMaster IA: «Probar Conexión» hace una pregunta real a la IA (sin gastar consultas); el servidor reintenta cuando la IA está ocupada y, si falla, la app muestra el «Detalle técnico» con la causa.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }

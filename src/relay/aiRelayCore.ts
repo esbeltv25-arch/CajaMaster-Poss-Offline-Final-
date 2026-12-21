@@ -20,7 +20,7 @@ import { LICENSE_PUBLIC_KEY_HEX } from "../utils/licensePublicKey.js";
 type Env = Record<string, string | undefined>;
 
 export interface RelayRequest {
-  action?: "chat" | "status";
+  action?: "chat" | "status" | "test";
   deviceId?: string;
   code?: string;
   system?: string;
@@ -103,7 +103,7 @@ function monthKey(deviceId: string, now = new Date()) {
 /** Each model gets this long; then the next one is tried (the app waits up to 65 s in total). */
 const PER_MODEL_TIMEOUT_MS = 30000;
 
-async function askUpstream(env: Env, system: string, prompt: string, json: boolean): Promise<{ text: string; model: string; ms: number }> {
+async function askUpstream(env: Env, system: string, prompt: string, json: boolean, maxTokens = 1200): Promise<{ text: string; model: string; ms: number }> {
   const started = Date.now();
   const key = env.AI_UPSTREAM_API_KEY;
   if (!key) throw Object.assign(new Error("El servicio CajaMaster IA aún no está configurado en el servidor."), { status: 503 });
@@ -115,38 +115,48 @@ async function askUpstream(env: Env, system: string, prompt: string, json: boole
   if (sys.trim()) messages.push({ role: "system", content: sys.trim() });
   messages.push({ role: "user", content: prompt });
   let lastErr = "sin respuesta";
+  const perModel: string[] = []; // last error of each model, for the «Detalle técnico»
   for (const model of models) {
-    const body: any = { model, messages, temperature: 0.6, stream: false, max_tokens: 1200 };
-    if (isZai && env.AI_UPSTREAM_THINKING !== "on") body.thinking = { type: "disabled" };
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), PER_MODEL_TIMEOUT_MS);
-    try {
-      const res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      });
-      const data: any = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) {
-        lastErr = `${model}: ${res.status} ${String(data?.error?.message || "").slice(0, 120)}`;
-        continue; // next model
+    // Each model: up to 2 tries, the 2nd only after a busy / temporary error (429 or 5xx).
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (Date.now() - started > 50000) break; // the app waits ~65 s
+      const body: any = { model, messages, temperature: 0.6, stream: false, max_tokens: maxTokens };
+      if (isZai && env.AI_UPSTREAM_THINKING !== "on") body.thinking = { type: "disabled" };
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), PER_MODEL_TIMEOUT_MS);
+      let retry = false;
+      try {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: ctrl.signal,
+        });
+        const data: any = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+          lastErr = `${model}: ${res.status} ${String(data?.error?.code ?? "")} ${String(data?.error?.message || "").slice(0, 160)}`.replace(/\s+/g, " ").trim();
+          retry = res.status === 429 || res.status >= 500;
+        } else {
+          const text = String(data?.choices?.[0]?.message?.content || "").trim();
+          if (text) {
+            const ms = Date.now() - started;
+            console.log(`[CajaMaster IA] ${model} respondió en ${ms} ms${lastErr !== "sin respuesta" ? ` (antes falló: ${lastErr})` : ""}`);
+            return { text, model, ms };
+          }
+          lastErr = `${model}: respuesta vacía (${String(data?.choices?.[0]?.finish_reason || "?")})`;
+        }
+      } catch (e: any) {
+        lastErr = `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexión"}`;
+      } finally {
+        clearTimeout(timer);
       }
-      const text = String(data?.choices?.[0]?.message?.content || "").trim();
-      if (text) {
-        const ms = Date.now() - started;
-        console.log(`[CajaMaster IA] ${model} respondió en ${ms} ms${lastErr !== "sin respuesta" ? ` (antes falló: ${lastErr})` : ""}`);
-        return { text, model, ms };
-      }
-      lastErr = `${model}: respuesta vacía`;
-    } catch (e: any) {
-      lastErr = `${model}: ${e?.name === "AbortError" ? "sin respuesta a tiempo" : "sin conexión"}`;
-    } finally {
-      clearTimeout(timer);
+      if (!retry) break;
+      await new Promise((r) => setTimeout(r, 2000));
     }
+    if (lastErr.startsWith(`${model}:`)) perModel.push(lastErr);
   }
-  console.error("[CajaMaster IA] upstream failed:", lastErr);
-  throw Object.assign(new Error("El servicio de IA no respondió. Inténtalo de nuevo en un momento."), { status: 502 });
+  console.error("[CajaMaster IA] upstream failed:", perModel.join(" · ") || lastErr);
+  throw Object.assign(new Error("El servicio de IA no respondió. Inténtalo de nuevo en un momento."), { status: 502, detail: perModel.join(" · ") || lastErr });
 }
 
 // ---- handler --------------------------------------------------------------
@@ -187,6 +197,18 @@ export async function handleAiRelay(
     if (req.action === "status") {
       return { status: 200, body: { ok: true, ...info(await counters.get(mk)) } };
     }
+    // «Probar Conexión»: a tiny real question to the AI, not counted in the monthly quota
+    if (req.action === "test") {
+      const perMinT = await counters.incr(`cmia:${deviceId}:min:${Math.floor(Date.now() / 60000)}`, 120);
+      if (perMinT > PER_MINUTE) return { status: 429, body: { error: "Demasiadas consultas seguidas. Espera un minuto." } };
+      const usedNow = await counters.get(mk);
+      try {
+        const r = await askUpstream(env, "", "Responde únicamente: OK", false, 40);
+        return { status: 200, body: { ok: true, model: r.model, ms: r.ms, ...info(usedNow) } };
+      } catch (e: any) {
+        return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA.", detail: e?.detail, ...info(usedNow) } };
+      }
+    }
     const prompt = String(req.prompt || "");
     if (!prompt.trim()) return { status: 400, body: { error: "La pregunta está vacía." } };
     if (prompt.length > MAX_PROMPT) return { status: 413, body: { error: "La consulta es demasiado larga." } };
@@ -207,7 +229,7 @@ export async function handleAiRelay(
       return { status: 200, body: { text: r.text, model: r.model, ms: r.ms, ...info(used) } };
     } catch (e: any) {
       await decr(mk); // a failed answer does not count
-      return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA." } };
+      return { status: e?.status || 502, body: { error: e?.message || "Error del servicio de IA.", detail: e?.detail } };
     }
   } catch (e: any) {
     console.error("[CajaMaster IA]", e);
