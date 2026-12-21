@@ -71,7 +71,7 @@ const HELP: Partial<Record<AiProviderId, string[]>> = {
 };
 
 const cmiaRequest = (id: string) =>
-  `Hola, quiero contratar CajaMaster IA (el analista con inteligencia artificial).\n\n📱 Mi Device ID es:\n${id}\n\nQuedo a la espera del código CMIA.`;
+  `Hola, quiero activar CajaMaster IA (el analista con inteligencia artificial, beta gratuita incluida en la licencia).\n\n📱 Mi Device ID es:\n${id}\n\nQuedo a la espera del código CMIA.`;
 
 /** Message to renew an expired / used-up CajaMaster IA code (sent from the analyst's error box). */
 export const cmiaRenewRequest = (id: string) =>

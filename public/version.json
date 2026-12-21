@@ -1,9 +1,9 @@
 {
-  "version": "1.6.66",
-  "versionCode": 1474,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.66.zip",
+  "version": "1.6.67",
+  "versionCode": 1475,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.67.zip",
   "mandatory": false,
-  "changelog": "CajaMaster IA pasa a ser un regalo beta incluido gratis con la licencia (hasta 30 consultas al mes). Web, bots de correo y Telegram actualizados.",
+  "changelog": "El mensaje «Pedir por WhatsApp/Telegram» de CajaMaster IA ahora dice «quiero activar … beta gratuita» en vez de «contratar».",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }
