@@ -1,9 +1,9 @@
 {
-  "version": "1.6.61",
-  "versionCode": 1469,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.61.zip",
+  "version": "1.6.62",
+  "versionCode": 1470,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.62.zip",
   "mandatory": false,
-  "changelog": "Pistola lectora: también funciona si no envía «Enter» al final y con las pausas típicas de las pistolas Bluetooth. Manual con prueba rápida para la tienda.",
+  "changelog": "Analista con IA: si el código de CajaMaster IA caduca o se gastan las consultas del mes, el aviso trae los botones «Renovar por WhatsApp» y «Renovar por Telegram» con el ID del equipo ya escrito.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }
