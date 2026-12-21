@@ -24,11 +24,11 @@ function getVehicleDetails(type: VehicleType) {
     case "MOTORCYCLE":
       return { label: "Moto", icon: "🏍️" };
     case "ELECTRIC_SCOOTER":
-      return { label: "Scooter Eléctrico", icon: "⚡" };
+      return { label: "Moto eléctrica", icon: "⚡" };
     case "BICYCLE":
       return { label: "Bicicleta", icon: "🚲" };
     case "CAR":
-      return { label: "Automóvil", icon: "🚗" };
+      return { label: "Carro", icon: "🚗" };
     case "WALK":
       return { label: "A pie", icon: "🚶" };
     default:
@@ -125,7 +125,7 @@ export function DeliveryDriversTab({
       {/* Control Bar */}
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider truncate min-w-0">
-          Conductores & Mensajería
+          Repartidores propios
         </h3>
 
         <button

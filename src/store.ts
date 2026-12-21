@@ -226,51 +226,96 @@ export const DEFAULT_DRIVERS: DeliveryDriver[] = [
   },
 ];
 
+/**
+ * Preset delivery agencies: public data found on the internet (reviewed 14/12/2026, rechecked 21/12/2026). They may be out of date:
+ * each card says so and the user confirms / edits / deletes them. No fake API keys or counters.
+ */
+export const AGENCY_PRESETS_VERSION = 2;
+const PRESET_CREATED = Date.UTC(2026, 11, 21);
 export const DEFAULT_AGENCIES: DeliveryAgency[] = [
   {
-    id: "ag_mandao",
-    name: "Mandao Logistics",
-    phone: "+53 78330000",
-    email: "soporte@mandao.io",
-    baseFee: 350,
-    contactPerson: "Operaciones La Habana",
-    websiteOrApp: "https://mandao.io",
-    webhookUrl: "https://api.mandao.io/v1/deliveries/webhook",
-    apiKey: "mdo_live_99f8a2b3c4d5",
-    notes: "Cobertura en todos los municipios de la capital. Integración API activa.",
+    id: "ag_preset_mandao",
+    name: "Mandao Express",
+    phone: "+53 51966554",
+    baseFee: 0,
+    websiteOrApp: "https://mandao.app",
+    notes: "Delivery de restaurantes, tiendas y agromercados, y paquetería puerta a puerta para negocios. En La Habana, todos los días de 10:00 a 18:00, paquetes de hasta 4 kg; también ha operado en Matanzas, Varadero, Cienfuegos, Santa Clara, Trinidad y Holguín.",
+    verifyNote: "la empresa sigue activa (revisado el 21/12/2026), pero el teléfono es de 2021-2022.",
     active: true,
-    totalOrdersDispatched: 19,
-    createdAt: Date.now() - 86400000 * 30,
+    totalOrdersDispatched: 0,
+    createdAt: PRESET_CREATED,
   },
   {
-    id: "ag_enzona",
-    name: "EnZona Envíos",
-    phone: "+53 78381122",
-    email: "envios@enzona.net",
-    baseFee: 300,
-    contactPerson: "Despacho EnZona",
-    websiteOrApp: "https://enzona.net",
-    webhookUrl: "https://api.enzona.net/hub/dispatch",
-    apiKey: "ez_auth_77a1122334455",
-    notes: "Cobro automatizado por pasarela EnZona",
+    id: "ag_preset_tumensajero",
+    name: "Tu Mensajero",
+    phone: "",
+    baseFee: 0,
+    websiteOrApp: "https://tumensajero.app",
+    notes: "Plataforma: publicas el envío y mensajeros independientes te hacen ofertas, dentro de la ciudad o entre provincias, sin comisiones. No tiene teléfono directo: se pide desde su web (también por WhatsApp desde allí).",
+    verifyNote: "web activa al revisarla el 21/12/2026 (también en tu-mensajero-web.vercel.app).",
     active: true,
-    totalOrdersDispatched: 12,
-    createdAt: Date.now() - 86400000 * 15,
+    totalOrdersDispatched: 0,
+    createdAt: PRESET_CREATED,
   },
   {
-    id: "ag_habana_express",
-    name: "Mensajería Express Habana",
-    phone: "+53 58889900",
-    email: "express@habanadelivery.cu",
-    baseFee: 250,
-    contactPerson: "Lic. Yanet Valdés",
-    websiteOrApp: "https://habanadelivery.cu",
-    notes: "Mensajeros independientes para corta y mediana distancia.",
+    id: "ag_preset_correos",
+    name: "Correos de Cuba · Mensajería (EMCI)",
+    phone: "+53 50954577",
+    email: "atencion.cliente@mci.correos.cu",
+    baseFee: 0,
+    websiteOrApp: "https://www.correos.cu",
+    notes: "Estatal. Mensajería expresa de documentos y paquetes urgentes para empresas estatales y privadas en todo el país. Centro de llamadas 80244644; mensajería 76491435 y 76417338; WhatsApp 50954577 y 50954558. Operaciones: diroperaciones@mci.correos.cu.",
+    verifyNote: "mismos datos en correos.cu al revisarlo el 21/12/2026.",
     active: true,
-    totalOrdersDispatched: 7,
-    createdAt: Date.now() - 86400000 * 8,
+    totalOrdersDispatched: 0,
+    createdAt: PRESET_CREATED,
+  },
+  {
+    id: "ag_preset_manso",
+    name: "Manso Express (Santa Clara)",
+    phone: "+53 54860644",
+    email: "mansoexpresscuba@gmail.com",
+    baseFee: 0,
+    websiteOrApp: "https://www.mansoexpress.site/",
+    notes: "Taxi y paquetería desde Santa Clara hacia toda Cuba, según su propia web.",
+    verifyNote: "datos de su propia web (activa el 21/12/2026), sin confirmación independiente.",
+    active: true,
+    totalOrdersDispatched: 0,
+    createdAt: PRESET_CREATED,
+  },
+  {
+    id: "ag_preset_cubapack",
+    name: "Cubapack (Cimex)",
+    phone: "80000724",
+    email: "atencionalcliente@cimex.com.cu",
+    baseFee: 0,
+    notes: "Estatal (Corporación Cimex). Mensajería y entrega a domicilio de cargas nacionales e internacionales. El 80000724 es el número único gratuito de Cimex (24 h): pide que te pasen con Cubapack.",
+    verifyNote: "número general de Cimex publicado en 2025 (revisado el 21/12/2026).",
+    active: true,
+    totalOrdersDispatched: 0,
+    createdAt: PRESET_CREATED,
   },
 ];
+
+/** The fictitious demo agencies of earlier versions (fake phones and «API» keys). */
+const OLD_DEMO_AGENCY_IDS = new Set(["ag_mandao", "ag_enzona", "ag_habana_express"]);
+
+/**
+ * Removes the old demo agencies (kept only if an order still points to them, without the fake API data)
+ * and offers the current presets once. Agencies the user created are never touched.
+ */
+export function migrateDeliveryAgencies(saved: DeliveryAgency[] | undefined, deliveries: DeliveryOrder[], presetsVersion?: number): { agencies: DeliveryAgency[]; version: number } {
+  const inUse = new Set(deliveries.map((d) => d.agencyId).filter(Boolean));
+  let list: DeliveryAgency[] = Array.isArray(saved) ? saved : [];
+  list = list
+    .filter((a) => a && (!OLD_DEMO_AGENCY_IDS.has(a.id) || inUse.has(a.id)))
+    .map((a) => (OLD_DEMO_AGENCY_IDS.has(a.id) ? { ...a, webhookUrl: undefined, apiKey: undefined, notes: "Agencia de ejemplo de una versión anterior: revisa o borra sus datos." } : a));
+  if ((presetsVersion || 0) < AGENCY_PRESETS_VERSION) {
+    const have = new Set(list.map((a) => a.id));
+    list = [...list, ...DEFAULT_AGENCIES.filter((a) => !have.has(a.id))];
+  }
+  return { agencies: list, version: AGENCY_PRESETS_VERSION };
+}
 
 export const DEFAULT_DELIVERIES: DeliveryOrder[] = [
   {
@@ -384,6 +429,7 @@ function buildCleanState(businessType: "gastronomia" | "retail" | "servicios" | 
     deliveries: [],
     drivers: [],
     deliveryAgencies: DEFAULT_AGENCIES,
+    agencyPresetsVersion: AGENCY_PRESETS_VERSION,
     deliverySequence: 100,
   };
 }
@@ -468,12 +514,12 @@ function loadState(): AppState {
         const drivers: DeliveryDriver[] = (Array.isArray(parsed.drivers) ? parsed.drivers : []).filter(
           (d: DeliveryDriver) => !DEMO_DRIVER_IDS.has(d.id) || driversInUse.has(d.id)
         );
-        const deliveryAgencies: DeliveryAgency[] = Array.isArray(parsed.deliveryAgencies)
-          ? parsed.deliveryAgencies
-          : DEFAULT_AGENCIES;
+        const migratedAgencies = migrateDeliveryAgencies(parsed.deliveryAgencies, deliveries, parsed.agencyPresetsVersion);
+        const deliveryAgencies: DeliveryAgency[] = migratedAgencies.agencies;
+        const agencyPresetsVersion = migratedAgencies.version;
         const deliverySequence = typeof parsed.deliverySequence === "number"
           ? parsed.deliverySequence
-          : 104;
+          : Math.max(100, ...deliveries.map((d) => Number(d.orderNumber) || 0));
 
         const mergedBusiness: BusinessInfo = {
           ...DEFAULT_BUSINESS_INFO,
@@ -512,6 +558,7 @@ function loadState(): AppState {
           deliveries,
           drivers,
           deliveryAgencies,
+          agencyPresetsVersion,
           deliverySequence,
         };
       }
@@ -1279,6 +1326,9 @@ export const actions = {
     currency: CurrencyCode;
     exchangeRate?: number;
     notes?: string;
+    /** Sale made outside the till (home delivery): the open table/account is left alone. */
+    keepAccounts?: boolean;
+    deliveryOrderId?: string;
   }): Sale {
     const {
       items,
@@ -1334,6 +1384,7 @@ export const actions = {
       sellerId: getSession()?.userId,
       sellerName: getSession()?.userName,
       notes,
+      ...(params.deliveryOrderId ? { deliveryOrderId: params.deliveryOrderId } : {}),
     };
 
     const prevProducts = _state.products;
@@ -1370,11 +1421,13 @@ export const actions = {
 
     // Clear active account after sale
     const accounts = _state.openAccounts || [];
-    const activeId = _state.activeAccountId || accounts[0]?.id;
+    const activeId = params.keepAccounts ? undefined : _state.activeAccountId || accounts[0]?.id;
     let nextAccounts = accounts;
-    let nextActiveId = activeId;
+    let nextActiveId = params.keepAccounts ? _state.activeAccountId : activeId;
 
-    if (accounts.length > 1) {
+    if (params.keepAccounts) {
+      // home delivery: the till's open account is not touched
+    } else if (accounts.length > 1) {
       // Remove closed account and activate first available
       nextAccounts = accounts.filter((a) => a.id !== activeId);
       nextActiveId = nextAccounts[0]?.id;
@@ -2033,6 +2086,63 @@ export const actions = {
   },
 
   // --- DELIVERIES & FLEET ACTIONS ---
+  /**
+   * A home-delivery order becomes a real sale when it is marked «Entregado»: ticket, stock out,
+   * Cierre / IPV / RIG. The delivery fee is a separate line (a service, not an inventory product);
+   * the tip belongs to the courier and is not business income. Returns the sale id.
+   */
+  createSaleForDelivery(orderId: string): string | undefined {
+    const order = (_state.deliveries || []).find((o) => o.id === orderId);
+    if (!order || !order.items.length && !order.deliveryFee) return undefined;
+    const linked = order.linkedSaleId ? _state.sales.find((s) => s.id === order.linkedSaleId) : undefined;
+    if (linked && linked.paymentStatus !== "CANCELADO") return linked.id;
+    const items: SaleItem[] = order.items
+      .filter((it) => (Number(it.qty) || 0) > 0)
+      .map((it, i) => {
+        const p = it.productId ? _state.products.find((x) => x.id === it.productId) : undefined;
+        return {
+          productId: p ? p.id : `envio_libre_${i}`,
+          name: p ? p.name : it.name,
+          emoji: p?.emoji || it.emoji,
+          unit: p?.unit || it.unit || "u",
+          qty: Number(it.qty) || 0,
+          price: Number(it.price) || 0,
+          cost: p ? Number(p.cost) || 0 : 0,
+        };
+      });
+    if ((Number(order.deliveryFee) || 0) > 0) {
+      items.push({ productId: "envio_tarifa", name: `Servicio de envío (pedido #${order.orderNumber})`, emoji: "🛵", unit: "servicio", qty: 1, price: Number(order.deliveryFee) || 0, cost: 0 });
+    }
+    const total = items.reduce((a, it) => a + it.price * it.qty, 0);
+    const tip = Number(order.tip) || 0;
+    const sale = actions.registerSale({
+      items,
+      subtotal: total,
+      total,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus === "COMPLETADO" ? "COMPLETADO" : "PENDIENTE",
+      cashPaid: order.paymentMethod === "cash" ? total : undefined,
+      change: order.paymentMethod === "cash" ? 0 : undefined,
+      currency: "CUP",
+      notes: `Pedido a domicilio #${order.orderNumber} · ${order.customerName || "cliente"}${order.driverName ? ` · repartidor: ${order.driverName}` : order.agencyName ? ` · agencia: ${order.agencyName}` : ""}${tip > 0 ? ` · propina de ${tip} CUP para el repartidor (no incluida)` : ""}`,
+      keepAccounts: true,
+      deliveryOrderId: order.id,
+    });
+    _state = { ..._state, deliveries: (_state.deliveries || []).map((o) => (o.id === orderId ? { ...o, linkedSaleId: sale.id } : o)) };
+    emit();
+    return sale.id;
+  },
+
+  /** The order went back from «Entregado» or was cancelled: its sale is annulled and the goods return to stock. */
+  annulSaleForDelivery(orderId: string, reason: string) {
+    const order = (_state.deliveries || []).find((o) => o.id === orderId);
+    if (!order?.linkedSaleId) return;
+    const sale = _state.sales.find((s) => s.id === order.linkedSaleId);
+    if (sale && sale.paymentStatus !== "CANCELADO") actions.annulSale(sale.id, reason, true, false);
+    _state = { ..._state, deliveries: (_state.deliveries || []).map((o) => (o.id === orderId ? { ...o, linkedSaleId: undefined } : o)) };
+    emit();
+  },
+
   addDeliveryOrder(orderData: Partial<DeliveryOrder> & { customerName: string; customerAddress: string; items: DeliveryOrderItem[] }): DeliveryOrder {
     const seq = (_state.deliverySequence || 100) + 1;
     const itemsSubtotal = orderData.items.reduce((acc, it) => acc + (it.price * it.qty), 0);
@@ -2092,6 +2202,7 @@ export const actions = {
     }
 
     emit();
+    if (newOrder.status === "ENTREGADO") actions.createSaleForDelivery(newOrder.id);
     return newOrder;
   },
 
@@ -2115,6 +2226,17 @@ export const actions = {
       }),
     };
     emit();
+    const after = (_state.deliveries || []).find((o) => o.id === id);
+    if (!after?.linkedSaleId) return;
+    if (updates.items || updates.deliveryFee !== undefined || updates.paymentMethod) {
+      // A delivered order was changed: its sale is redone so the ticket, stock and Cierre match
+      actions.annulSaleForDelivery(id, `Pedido a domicilio #${after.orderNumber} modificado`);
+      actions.createSaleForDelivery(id);
+    } else if (updates.paymentStatus) {
+      const sale = _state.sales.find((s) => s.id === after.linkedSaleId);
+      const st: PaymentStatus = updates.paymentStatus === "COMPLETADO" ? "COMPLETADO" : "PENDIENTE";
+      if (sale && sale.paymentStatus !== "CANCELADO" && sale.paymentStatus !== st) actions.updateSalePaymentStatus(sale.id, st);
+    }
   },
 
   updateDeliveryStatus(
@@ -2204,6 +2326,14 @@ export const actions = {
       ),
     };
     emit();
+    // Delivered → it is a sale (stock, Cierre, IPV). Leaving «Entregado» (cancelled or sent back) → the sale is annulled.
+    if (status === "ENTREGADO") actions.createSaleForDelivery(id);
+    else if (targetOrder.linkedSaleId) {
+      actions.annulSaleForDelivery(
+        id,
+        status === "CANCELADO" ? `Pedido a domicilio #${targetOrder.orderNumber} cancelado` : `Pedido a domicilio #${targetOrder.orderNumber} devuelto a «${status}»`
+      );
+    }
   },
 
   /** Removes every delivered or cancelled order. Returns how many were removed. */

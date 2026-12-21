@@ -30,11 +30,20 @@ const STATUS_FILTERS: { key: string; label: string; countKey?: DeliveryStatus }[
   { key: "ALL", label: "Todos" },
   { key: "ACTIVE", label: "🔥 Activos" },
   { key: "NUEVO", label: "📥 Nuevos", countKey: "NUEVO" },
-  { key: "PREPARACION", label: "🍳 En Cocina", countKey: "PREPARACION" },
+  { key: "PREPARACION", label: "📦 En preparación", countKey: "PREPARACION" },
   { key: "LISTO", label: "📦 Listos", countKey: "LISTO" },
   { key: "EN_RUTA", label: "🛵 En Ruta", countKey: "EN_RUTA" },
   { key: "ENTREGADO", label: "✅ Entregados", countKey: "ENTREGADO" },
 ];
+
+const STATUS_TEXT: Record<string, string> = {
+  NUEVO: "Nuevo",
+  PREPARACION: "En preparación",
+  LISTO: "Listo",
+  EN_RUTA: "En ruta",
+  ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
+};
 
 export function DeliveryOrdersTab({
   onOpenNewOrder,
@@ -244,10 +253,10 @@ export function DeliveryOrdersTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              En Preparación
+              En preparación
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0">
-              🍳
+              📦
             </span>
           </div>
           <p className="text-xl sm:text-2xl font-black text-emerald-700">{inPrepCount}</p>
@@ -598,7 +607,7 @@ export function DeliveryOrdersTab({
                                 : "bg-slate-500"
                             }`}
                           />
-                          {order.status}
+                          {STATUS_TEXT[order.status] || order.status}
                         </span>
                       </div>
                     </div>
@@ -621,7 +630,7 @@ export function DeliveryOrdersTab({
                     {/* Products summary badge */}
                     <div className="p-2 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] text-slate-700 mb-2.5 space-y-1">
                       <div className="flex items-center justify-between font-bold text-slate-800">
-                        <span>{order.items.length} productos</span>
+                        <span>{order.items.length} {order.items.length === 1 ? "producto" : "productos"}</span>
                         <span className="text-amber-800 font-extrabold">
                           Total: {formatCurrency(order.total, state.selectedCurrency, state.rates)}
                         </span>
@@ -723,7 +732,7 @@ export function DeliveryOrdersTab({
                       >
                         <span className="truncate">
                           {isNew
-                            ? "A Cocina 🍳"
+                            ? "Preparar 📦"
                             : isPrep
                             ? "Marcar Listo 📦"
                             : isReady
@@ -834,7 +843,7 @@ export function DeliveryOrdersTab({
                                   : "bg-slate-500"
                               }`}
                             />
-                            {order.status}
+                            {STATUS_TEXT[order.status] || order.status}
                           </span>
                         </td>
 
@@ -930,7 +939,7 @@ export function DeliveryOrdersTab({
                                 }`}
                               >
                                 {isNew
-                                  ? "A Cocina 🍳"
+                                  ? "Preparar 📦"
                                   : isPrep
                                   ? "Listo 📦"
                                   : isReady
@@ -954,7 +963,7 @@ export function DeliveryOrdersTab({
             📦
           </div>
           <h3 className="text-sm font-extrabold text-slate-800">
-            No se encontraron pedidos de delivery
+            No hay pedidos a domicilio
           </h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             {searchQuery

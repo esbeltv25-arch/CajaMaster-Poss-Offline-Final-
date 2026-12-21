@@ -23,11 +23,27 @@ import type { DeliveryOrder, DeliveryStatus } from "../../types";
 
 const STATUS_STEPS: { key: DeliveryStatus; label: string; icon: string }[] = [
   { key: "NUEVO", label: "Nuevo", icon: "📥" },
-  { key: "PREPARACION", label: "Cocina / Prep", icon: "🍳" },
+  { key: "PREPARACION", label: "En preparación", icon: "📦" },
   { key: "LISTO", label: "Listo para salir", icon: "📦" },
   { key: "EN_RUTA", label: "En Ruta", icon: "🛵" },
   { key: "ENTREGADO", label: "Entregado", icon: "✅" },
 ];
+
+const STATUS_LABEL: Record<string, string> = {
+  NUEVO: "Nuevo",
+  PREPARACION: "En preparación",
+  LISTO: "Listo para salir",
+  EN_RUTA: "En ruta",
+  ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
+};
+
+const SOURCE_LABEL: Record<string, string> = {
+  WHATSAPP: "Por WhatsApp",
+  MANUAL: "Registro manual",
+  ONLINE_WEB: "Por la web",
+  PHONE: "Por teléfono",
+};
 
 export function DeliveryOrderDetailModal({
   order,
@@ -44,6 +60,7 @@ export function DeliveryOrderDetailModal({
 }) {
   const state = useStore();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const linkedSale = order?.linkedSaleId ? state.sales.find((s) => s.id === order.linkedSaleId) : undefined;
 
   if (!isOpen || !order) return null;
 
@@ -96,11 +113,11 @@ export function DeliveryOrderDetailModal({
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {order.status}
+                  {STATUS_LABEL[order.status] || order.status}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium">
-                Recibido {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} • Vía {order.source || "MANUAL"}
+                Recibido {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} • {SOURCE_LABEL[order.source] || "Registro manual"}
               </p>
             </div>
           </div>
@@ -241,7 +258,7 @@ export function DeliveryOrderDetailModal({
                   {order.assignmentType === "DRIVER" && order.driverName
                     ? `🛵 Repartidor: ${order.driverName}`
                     : order.assignmentType === "AGENCY" && order.agencyName
-                    ? `🏢 Agencia: ${order.agencyName} (${order.trackingCode || "Sin tracking"})`
+                    ? `🏢 Agencia: ${order.agencyName} ${order.trackingCode ? `(código ${order.trackingCode})` : ""}`
                     : "⚠️ Sin Asignar todavía"}
                 </p>
               </div>
@@ -325,6 +342,17 @@ export function DeliveryOrderDetailModal({
               </div>
             </div>
           </div>
+
+          {linkedSale && (
+            <p id="delivery-linked-sale" className={`text-[11px] font-semibold px-3 py-2 rounded-xl border ${linkedSale.annulledAt ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-emerald-50 border-emerald-200 text-emerald-800"}`}>
+              {linkedSale.annulledAt
+                ? `🧾 Venta #${linkedSale.ticketNumber} anulada (stock devuelto).`
+                : `🧾 Registrado como venta #${linkedSale.ticketNumber}${linkedSale.paymentStatus === "PENDIENTE" ? " (pendiente de cobro)" : ""}: ya cuenta en el stock, el Cierre, el IPV y el RIG.`}
+            </p>
+          )}
+          {order.status !== "ENTREGADO" && order.status !== "CANCELADO" && (
+            <p className="text-[10.5px] text-slate-500 px-1">Al marcarlo como Entregado se registra como venta y se descuenta el stock.</p>
+          )}
 
           {/* Delete confirmation */}
           <div className="pt-2 flex items-center justify-between text-xs">

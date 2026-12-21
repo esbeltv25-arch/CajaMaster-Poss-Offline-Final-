@@ -56,6 +56,61 @@ export function getWhatsAppChatUrl(phone: string, text?: string): string {
   return `https://wa.me/${normalized}${encoded ? `?text=${encoded}` : ""}`;
 }
 
+const VEHICLE_LABELS: Record<string, string> = {
+  MOTORCYCLE: "moto",
+  BICYCLE: "bicicleta",
+  CAR: "carro",
+  ELECTRIC_SCOOTER: "moto eléctrica",
+  WALK: "a pie",
+};
+/** Vehicle in Spanish for messages and lists (the stored value is an English code). */
+/** Cuban landlines (2x, 3x, 4x, 7x and 80 freephone numbers, 8 digits) have no WhatsApp. */
+export function isLandlinePhone(phone?: string): boolean {
+  const digits = (phone || "").replace(/\D/g, "");
+  const local = digits.startsWith("53") && digits.length === 10 ? digits.slice(2) : digits;
+  return local.length === 8 && /^[23478]/.test(local);
+}
+
+export function vehicleLabel(type?: string): string {
+  return (type && VEHICLE_LABELS[type]) || "moto";
+}
+
+/** What the customer still has to pay on delivery (0 when it was paid in advance; the agreed tip is included). */
+function amountToCollect(order: DeliveryOrder): number {
+  return order.paymentStatus === "COMPLETADO" ? 0 : Number(order.total) || 0;
+}
+
+/**
+ * Message for the courier (own driver or agency): pick-up, address, map, goods and what to collect.
+ */
+export function generateCourierMessage(
+  order: DeliveryOrder,
+  business: { name?: string; address?: string; phone?: string },
+  rates?: ExchangeRates
+): string {
+  const money = (n: number) => formatCurrency(n, "CUP", rates);
+  const items = order.items.map((it) => `• ${it.qty} × ${it.name}`).join("\n");
+  const collect = amountToCollect(order);
+  const pay = collect > 0
+    ? `💵 *Cobrar al cliente:* ${money(collect)} (${paymentMethodLabel(order.paymentMethod)})`
+    : "✅ *Ya está pagado:* no hay que cobrar nada";
+  return [
+    `📦 *Pedido #${order.orderNumber}* · ${business.name || "Nuestro negocio"}`,
+    business.address ? `🏪 *Recoger en:* ${business.address}${business.phone ? ` (tel. ${business.phone})` : ""}` : "",
+    "",
+    `👤 *Entregar a:* ${order.customerName || "Cliente"}${order.customerPhone ? ` · 📞 ${order.customerPhone}` : ""}`,
+    `📍 *Dirección:* ${order.customerAddress}`,
+    order.customerLocationUrl ? `🗺️ *Mapa:* ${order.customerLocationUrl}` : "",
+    "",
+    `🧾 *Lleva:*\n${items}`,
+    "",
+    pay,
+    order.deliveryFee ? `🛵 Envío incluido: ${money(order.deliveryFee)}${order.tip ? ` · propina ${money(order.tip)}` : ""}` : "",
+    order.notes ? `📝 *Nota:* ${order.notes}` : "",
+    order.trackingCode ? `🔖 *Código de envío:* ${order.trackingCode}` : "",
+  ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== "")).join("\n").trim();
+}
+
 /**
  * Generates customer notification messages for WhatsApp
  */
@@ -76,24 +131,24 @@ export function generateWhatsAppMessage(
     case "ORDER_CONFIRMATION":
       return `👋 *¡Hola ${order.customerName || "Cliente"}!*
 
-Tu pedido *#${order.orderNumber}* de *${businessName}* ha sido recibido y está *en preparación* 🍳.
+Hemos recibido tu pedido *#${order.orderNumber}* de *${businessName}* y lo estamos preparando 📦.
 
 📦 *Detalle del Pedido:*
 ${itemsList}
 
-🛵 *Costo de Envío:* ${formatCurrency(order.deliveryFee, "CUP", rates)}
-💵 *Total a Pagar:* *${totalStr}*
-💳 *Método de Pago:* ${paymentMethodLabel(order.paymentMethod)}
+🛵 *Envío:* ${formatCurrency(order.deliveryFee, "CUP", rates)}
+${order.paymentStatus === "COMPLETADO" ? `✅ *Pagado:* ${totalStr}` : `💵 *Total a pagar:* *${totalStr}*`}
+💳 *Forma de pago:* ${paymentMethodLabel(order.paymentMethod)}
 📍 *Dirección:* ${order.customerAddress}
 
 ${order.notes ? `📝 *Nota:* ${order.notes}\n` : ""}Te avisaremos en cuanto tu pedido salga en camino. ¡Muchas gracias!`;
 
     case "IN_ROUTE": {
       const carrierInfo = driver
-        ? `🛵 *Repartidor:* ${driver.name}\n📞 *Teléfono:* ${driver.phone}\n🚗 *Vehículo:* ${driver.vehicleType} ${driver.licensePlate ? `(${driver.licensePlate})` : ""}`
+        ? `🛵 *Repartidor:* ${driver.name}\n📞 *Teléfono:* ${driver.phone}\n🚗 *Vehículo:* ${vehicleLabel(driver.vehicleType)}${driver.licensePlate ? ` (${driver.licensePlate})` : ""}`
         : agency
-        ? `🏢 *Agencia:* ${agency.name}\n🔖 *Código de Envío:* ${order.trackingCode || "N/A"}\n📞 *Centralita:* ${agency.phone}`
-        : "🛵 *Repartidor Asignado*";
+        ? `🏢 *Agencia:* ${agency.name}${order.trackingCode ? `\n🔖 *Código de envío:* ${order.trackingCode}` : ""}${agency.phone ? `\n📞 *Teléfono de la agencia:* ${agency.phone}` : ""}`
+        : "🛵 Ya tiene repartidor asignado";
 
       const timeEst = order.estimatedMinutes ? `⏱️ *Tiempo estimado:* ~${order.estimatedMinutes} min\n` : "";
 
@@ -101,7 +156,7 @@ ${order.notes ? `📝 *Nota:* ${order.notes}\n` : ""}Te avisaremos en cuanto tu 
 
 ${carrierInfo}
 ${timeEst}📍 *Dirección de Entrega:* ${order.customerAddress}
-💵 *Monto a Pagar:* *${totalStr}*
+${amountToCollect(order) > 0 ? `💵 *A pagar al recibirlo:* *${formatCurrency(amountToCollect(order), "CUP", rates)}*` : "✅ *Ya está pagado*"}
 
 ¡Por favor mantente atento para recibirlo! 👍`;
     }

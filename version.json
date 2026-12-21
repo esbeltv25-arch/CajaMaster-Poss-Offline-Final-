@@ -1,9 +1,9 @@
 {
-  "version": "1.6.67",
-  "versionCode": 1475,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.67.zip",
+  "version": "1.6.68",
+  "versionCode": 1476,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.68.zip",
   "mandatory": false,
-  "changelog": "El mensaje «Pedir por WhatsApp/Telegram» de CajaMaster IA ahora dice «quiero activar … beta gratuita» en vez de «contratar».",
+  "changelog": "Envíos revisado: un pedido entregado se registra como venta (stock, Cierre, IPV y RIG), el pago se sincroniza y al cancelarlo se anula. Agencias reales de Cuba con aviso «Sin verificar» (adiós a las de demostración y al simulador de API). Al despachar, mensaje listo para el repartidor o la agencia. Textos corregidos y ejemplos neutros.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }
