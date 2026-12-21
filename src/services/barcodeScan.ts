@@ -135,13 +135,24 @@ export function scanFeedback() {
 // USB / Bluetooth barcode guns ("keyboard" mode)
 // ---------------------------------------------------------------------------
 /**
- * A barcode gun types the code very fast (a few ms per character) and presses Enter.
- * A person types much slower, so the speed tells them apart.
+ * A barcode gun types the code very fast (a few ms per character) and usually presses Enter
+ * (or Tab) at the end. A person types much slower, so the speed tells them apart.
+ *
+ * - Bluetooth guns send in bursts: most gaps are tiny but now and then one is ~100-200 ms, so
+ *   the average must be fast and no single gap may be longer than {@link maxSingleGapMs}.
+ * - Some guns come configured without the final Enter: {@link flush} closes the code when the
+ *   gun stops typing (called by a short timer after the last key).
  */
 export class WedgeDetector {
   private buf = "";
   private times: number[] = [];
-  constructor(private readonly maxGapMs = 45, private readonly minLength = 4) {}
+  constructor(
+    private readonly maxGapMs = 45,
+    private readonly minLength = 4,
+    private readonly maxSingleGapMs = 220,
+    /** Without Enter a longer code is required, so fast typing of a short word is never taken. */
+    private readonly minLengthNoEnter = 6
+  ) {}
 
   /** Feeds one key. Returns the code when Enter closes a fast burst, otherwise null. */
   key(k: string, now: number): string | null {
@@ -159,12 +170,29 @@ export class WedgeDetector {
     return null;
   }
 
+  /** The gun stopped typing without Enter: returns the code if it was a fast burst. */
+  flush(): string | null {
+    const code = this.buf;
+    const t = this.times;
+    if (code.length < this.minLengthNoEnter || t.length < 2) return null;
+    const gaps = t.slice(1).map((x, i) => x - t[i]);
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    if (avg > this.maxGapMs || Math.max(...gaps) > this.maxSingleGapMs) return null;
+    this.reset();
+    return code;
+  }
+
+  /** There are typed characters waiting (used to arm the "no Enter" timer). */
+  get pending(): boolean {
+    return this.buf.length > 0;
+  }
+
   private isFast(now: number): boolean {
     const t = [...this.times, now];
     if (t.length < this.minLength) return false;
     const gaps = t.slice(1).map((x, i) => x - t[i]);
     const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-    return avg <= this.maxGapMs && Math.max(...gaps) <= this.maxGapMs * 3;
+    return avg <= this.maxGapMs && Math.max(...gaps) <= this.maxSingleGapMs;
   }
 
   reset() {

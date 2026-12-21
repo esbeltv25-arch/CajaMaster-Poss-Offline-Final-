@@ -418,17 +418,19 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Pistola lectora USB o Bluetooth: cómo conectarla",
         isNew: true,
         intro:
-          "Sirve cualquier lector de códigos de barras que funcione «como teclado» (modo HID), que es el modo normal de casi todos, también de los baratos. La app reconoce la lectura porque llega muy rápido y termina con «Enter».",
+          "Sirve cualquier lector de códigos de barras que funcione «como teclado» (modo HID), que es el modo normal de casi todos, también de los baratos. La app reconoce la lectura porque llega muy rápido (mucho más rápido de lo que escribe una persona). Normalmente termina con «Enter», pero también funciona si la pistola no lo envía.",
         steps: [
           "USB en el ordenador: conéctala al puerto USB. No hace falta instalar nada.",
           "USB en el teléfono o tableta Android: usa un adaptador OTG (USB-C o micro-USB a USB) y conéctala.",
           "Bluetooth: enciende la pistola en modo emparejar (mira su manual; a menudo se escanea un código de su manual llamado «Bluetooth HID» o «Pair»). En el teléfono ve a Ajustes → Bluetooth y elígela en la lista.",
           "Para probarla, abre una nota o el buscador de «CAJA» y dispara a un código: deben aparecer los números. Si aparecen, ya funciona en la app.",
-          "Comprueba en su manual que al final de cada lectura envía «Enter» (sufijo CR). Viene así de fábrica en la mayoría.",
+          "Lo normal es que al final de cada lectura envíe «Enter» (sufijo CR); viene así de fábrica en la mayoría. Si la tuya no lo envía, también funciona: la app toma el código cuando la pistola deja de escribir (un cuarto de segundo después). En ese caso el código tiene que tener al menos 6 caracteres, como casi todos los de productos.",
         ],
         tips: [
           "En Android, con una pistola Bluetooth conectada puede ocultarse el teclado de la pantalla: es normal, porque el sistema cree que hay un teclado físico. Para volver a verlo, apaga la pistola o actívalo en la barra de notificaciones.",
           "Si los números salen cambiados (por ejemplo «&é\"» en vez de «123»), la pistola está configurada con teclado francés u otro idioma: en su manual escanea el código de «US keyboard» o «English».",
+          "Las pistolas Bluetooth a veces envían el código a trompicones (una pequeña pausa en medio). La app lo tiene en cuenta y lo lee igual.",
+          "Prueba rápida en la tienda: con «CAJA» abierta, dispara a un producto que tenga el código guardado en su ficha. Debe salir «✓ Nombre añadido (1)» y sonar un pitido. Si sale «Código … no registrado», el producto no tiene ese código: pulsa «Crear producto» o ponlo en su ficha.",
           "La pistola solo actúa en las pantallas «CAJA» y «STOCK» y en la casilla del código de barras de la ficha. Mientras escribes en otra casilla (nombre, precio…) la app no la toma como escáner.",
         ],
       },

@@ -1,9 +1,9 @@
 {
-  "version": "1.6.60",
-  "versionCode": 1468,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.60.zip",
+  "version": "1.6.61",
+  "versionCode": 1469,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.61.zip",
   "mandatory": false,
-  "changelog": "Dueño a distancia: el botón «Actualizar» muestra «Pidiendo datos…» y avisa del resultado (en conexión alternativa los datos llegan en segundos). Si la tienda cambia el código o desactiva la opción, el enlace viejo avisa «Este código ya no es válido» / «desactivado» en vez de quedarse en «Conectando…»; y si en 20 s no llega nada, explica qué revisar.",
+  "changelog": "Pistola lectora: también funciona si no envía «Enter» al final y con las pausas típicas de las pistolas Bluetooth. Manual con prueba rápida para la tienda.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }

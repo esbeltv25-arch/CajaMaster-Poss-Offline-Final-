@@ -6,7 +6,12 @@ import { WedgeDetector, normalizeBarcode } from "../services/barcodeScan";
  * Works when nothing is focused, or when the focused field has `data-scan-target`
  * (e.g. the Caja search box). Other text fields are left alone, so typing in them
  * (or scanning into the product's barcode field) works as usual.
+ *
+ * Guns configured without the final Enter are also accepted: when a fast burst of at least
+ * 6 characters stops for {@link NO_ENTER_IDLE_MS}, it is taken as a code.
  */
+const NO_ENTER_IDLE_MS = 250;
+
 export function useBarcodeGun(onScan: (code: string) => void, enabled = true) {
   const cb = useRef(onScan);
   cb.current = onScan;
@@ -14,7 +19,11 @@ export function useBarcodeGun(onScan: (code: string) => void, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const det = new WedgeDetector();
+    let idle: ReturnType<typeof setTimeout> | null = null;
+    const emit = (code: string) => cb.current(normalizeBarcode(code));
     const onKey = (e: KeyboardEvent) => {
+      if (idle) clearTimeout(idle);
+      idle = null;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       const editable =
@@ -27,10 +36,19 @@ export function useBarcodeGun(onScan: (code: string) => void, enabled = true) {
       if (code) {
         e.preventDefault();
         e.stopPropagation();
-        cb.current(normalizeBarcode(code));
+        emit(code);
+      } else if (det.pending) {
+        idle = setTimeout(() => {
+          idle = null;
+          const c = det.flush();
+          if (c) emit(c);
+        }, NO_ENTER_IDLE_MS);
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return () => {
+      if (idle) clearTimeout(idle);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, [enabled]);
 }
