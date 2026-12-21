@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.60**: Ajustes debe mostrar «1.6.60». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.61**: Ajustes debe mostrar «1.6.61». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -23,7 +23,7 @@ Hazla en la **versión 1.6.60**: Ajustes debe mostrar «1.6.60». Si no, cierra 
 - [x] **Aviso de stock bajo**. ✅ 15/12 (Audífonos umbral 5: al vender 6→5 sonó, vibró, aviso «Stock Crítico», campana 1, Centro de Alertas y «Stock Bajo (1)» en STOCK). En 1.6.45 la alerta de prueba ya no usa un producto real. *(Falta: notificación del sistema Android con la app cerrada.)*
 - [x] **Escáner con la cámara (1.6.36)**: el producto se añade una sola vez; para sumar otro, apartar y volver a enfocar. ✅ 14/12
 - [x] **Código desconocido → «Crear producto»** con el código ya escrito. ✅ 14/12
-- [ ] **Pistola lectora USB/Bluetooth** (si consigues una): en Caja añade el producto; en Stock abre la entrada.
+- [x] ➡️ **Pistola lectora USB/Bluetooth**: revisada y probada con una pistola simulada (1.6.61). Se probará en la tienda: ver «Pendiente en el sitio» al final de la Fase 1.
 - [x] **Caducidad y lote (1.6.37)**: entrada con fecha y lote, aviso «Productos por vencer», lista y «Dar de baja» como merma. ✅ 14/12
 
 ### Cierre, informes y ONAT
@@ -65,6 +65,11 @@ Hazla en la **versión 1.6.60**: Ajustes debe mostrar «1.6.60». Si no, cierra 
 - [ ] **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática.
 
 ---
+
+### Pendiente en el sitio (cuando haya pistola e impresora)
+Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
+- **Pistola lectora** (USB con OTG o Bluetooth): en «CAJA» dispara a un producto con código → «✓ … añadido (1)» y pitido; otra vez → «(2)». En «STOCK» → abre la entrada de ese producto. Un código nuevo → «Crear producto». Si salen símbolos en vez de números, en el manual de la pistola escanear «US keyboard». *(Simulado: con y sin Enter, Bluetooth con pausas y cursor en el buscador: 17/17.)*
+- **Impresora térmica** (Bluetooth clásico, BLE, Wi-Fi o la del sistema): Ajustes → Impresoras → «Vincular Nueva» → «Probar»: el ticket de prueba debe salir con acentos (si salen símbolos raros, quitar «Acentos») y la regla de ancho en una sola línea (si no, cambiar 58/80 mm). Después imprimir un recibo (con los datos fiscales), un Z y un IPV; probar corte y cajón si los tiene. *(Comprobado sin aparato: bytes ESC/POS, acentos CP850, corte, cajón y ancho de línea: 11/11.)*
 
 ## Fase 2 — APK de producción (juntos)
 
