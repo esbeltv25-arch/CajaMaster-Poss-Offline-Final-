@@ -1370,6 +1370,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Modo de conectividad: Offline (todo funciona sin internet) u Online (pasarelas de pago, sincronización por internet, tasas de elTOQUE).",
           "Inteligencia Artificial: elige el proveedor y toca «Probar Conexión». Se usa para sugerir productos, redactar ofertas y analizar ventas.",
           "«✨ CajaMaster IA» es la opción más sencilla: es un extra de la suscripción, sin cuentas ni claves. Toca «Pedir por WhatsApp» o «Pedir por Telegram» (la solicitud va ya escrita con tu ID), pega el código «CMIA-…» que te devuelven y verás cuántas consultas te quedan este mes.",
+          "Si tu código de CajaMaster IA caduca o gastas las consultas del mes, el Analista lo dice al preguntar y muestra los botones «Renovar por WhatsApp» y «Renovar por Telegram»: el mensaje va ya escrito con el ID del equipo. Cuando te manden el código nuevo, pégalo en Ajustes → Inteligencia Artificial y pulsa «Guardar». Mientras tanto puedes elegir otro proveedor con tu propia clave (por ejemplo Z.ai).",
           "También puedes usar tu propia clave gratuita: Google Gemini, Z.ai (GLM), Qwen (Alibaba), SiliconFlow, OpenRouter, Groq, DeepSeek u otro servicio compatible. Cada uno trae «¿Cómo consigo la clave?» con los pasos. Desde Cuba Google Gemini no funciona: usa CajaMaster IA o un proveedor chino.",
           "Licencia: estado, ID del dispositivo y «Revocar / Reinstalar» (pide confirmación).",
           "«Bloquear Terminal (Cerrar Sesión)»: vuelve a la pantalla de activación.",

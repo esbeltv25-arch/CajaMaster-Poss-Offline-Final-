@@ -41,6 +41,9 @@ import { StorageDestinationModal } from "../components/StorageDestinationModal";
 import type { FileExportPayload } from "../utils/fileStorage";
 import { analyzeStockAndSales, hasGeminiApiKey } from "../services/geminiService";
 import { speakText, stopSpeaking } from "../services/speech";
+import { cmiaRenewRequest } from "../components/AiSettingsCard";
+import { contactSalesWhatsApp, contactSalesTelegram } from "../config/contact";
+import { getPersistentDeviceId } from "../utils/licenseSecurity";
 import { providerLabel } from "../services/aiProvider";
 import { generateAiReportPdf } from "../utils/aiReportPdf";
 import { universalShare } from "../utils/universalShare";
@@ -1083,9 +1086,36 @@ export function ReportesScreen() {
               </div>
 
               {aiAnalystError && (
-                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold flex items-center gap-2">
-                  <span>⚠️</span>
-                  <span>{aiAnalystError}</span>
+                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold space-y-2" id="ai-analyst-error">
+                  <div className="flex items-center gap-2">
+                    <span>⚠️</span>
+                    <span>{aiAnalystError}</span>
+                  </div>
+                  {/CajaMaster IA caducó|CajaMaster IA desactivado|consultas de IA de este mes|código de CajaMaster IA no/i.test(aiAnalystError) && (
+                    <div className="space-y-1.5" id="ai-analyst-renew">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          id="ai-renew-wa"
+                          onClick={() => contactSalesWhatsApp(cmiaRenewRequest(getPersistentDeviceId()))}
+                          className="text-[11px] font-extrabold text-white bg-[#25D366] px-2.5 py-2 rounded-xl cursor-pointer"
+                        >
+                          Renovar por WhatsApp
+                        </button>
+                        <button
+                          type="button"
+                          id="ai-renew-tg"
+                          onClick={() => contactSalesTelegram(`ia_${getPersistentDeviceId()}`)}
+                          className="text-[11px] font-extrabold text-white bg-[#2AABEE] px-2.5 py-2 rounded-xl cursor-pointer"
+                        >
+                          Renovar por Telegram
+                        </button>
+                      </div>
+                      <p className="font-semibold text-rose-800 text-[11px] leading-snug">
+                        El mensaje ya va escrito con el ID de este equipo. Cuando te manden el código nuevo, pégalo en Ajustes → Inteligencia Artificial. También puedes elegir allí otro proveedor con tu propia clave (por ejemplo Z.ai).
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
