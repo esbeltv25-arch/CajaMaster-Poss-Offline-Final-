@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.63**: Ajustes debe mostrar «1.6.63». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.64**: Ajustes debe mostrar «1.6.64». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)

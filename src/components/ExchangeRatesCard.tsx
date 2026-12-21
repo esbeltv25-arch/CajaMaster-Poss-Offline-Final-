@@ -16,6 +16,9 @@ import {
   ELTOQUE_TOKEN_FORM_URL,
   ELTOQUE_PAGE_URL,
   implausibleRatesInUse, isPlausibleRate,
+  ELTOQUE_AUTO,
+  isElToqueCurrency,
+  calcLabel,
 } from "../services/eltoqueRates";
 import { openExternalUrl } from "../utils/nativeBridge";
 
@@ -131,7 +134,7 @@ export function ExchangeRatesCard() {
   };
 
   const setMode = (c: RateCurrency, mode: "eltoque" | "manual") =>
-    setSync((s) => ({ ...s, modes: { ...s.modes, [c]: mode } }));
+    isElToqueCurrency(c) || mode === "manual" ? setSync((s) => ({ ...s, modes: { ...s.modes, [c]: mode } })) : undefined;
 
   return (
     <div className="card p-4 rounded-3xl border border-slate-200 bg-slate-50 space-y-3 shadow-xs" id="card-exchange-rates">
@@ -156,10 +159,19 @@ export function ExchangeRatesCard() {
               <>
                 {" "}· actualizadas {new Date(last.fetchedAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}
                 {last.via === "servidor" && <span id="eltoque-via-server"> · vía servidor CajaMaster</span>}
-                {RATE_CURRENCIES.filter((c) => last.values[c]).length > 0 && (
-                  <div className="font-mono font-bold text-slate-800 pt-0.5">
-                    {RATE_CURRENCIES.filter((c) => last.values[c])
+                {ELTOQUE_AUTO.filter((c) => last.values[c]).length > 0 && (
+                  <div className="font-mono font-bold text-slate-800 pt-0.5" id="eltoque-last-values">
+                    {ELTOQUE_AUTO.filter((c) => last.values[c])
                       .map((c) => `${c} ${last.values[c]!.toLocaleString("es-ES")}`)
+                      .join(" · ")}
+                  </div>
+                )}
+                {last.extras && last.extras.length > 0 && (
+                  <div className="text-[10.5px] text-slate-500 pt-0.5" id="eltoque-extras">
+                    <span className="font-bold">Otras (solo referencia):</span>{" "}
+                    {last.extras
+                      .filter((x) => !["BTC", "TRX", "USDT"].includes(x.code))
+                      .map((x) => `${x.code === "ZELLE" ? "Zelle" : x.code === "CLA" ? "Clásica" : x.code} ${x.value.toLocaleString("es-ES")}`)
                       .join(" · ")}
                   </div>
                 )}
@@ -245,8 +257,10 @@ export function ExchangeRatesCard() {
       {/* Per-currency rows */}
       <div className="space-y-2">
         {RATE_CURRENCIES.map((c) => {
-          const isAuto = sync.modes[c] === "eltoque";
-          const ref = last?.values[c];
+          const canAuto = isElToqueCurrency(c);
+          const isAuto = canAuto && sync.modes[c] === "eltoque";
+          const ref = canAuto ? last?.values[c] : undefined;
+          const how = canAuto ? calcLabel(last?.calc?.[c]) : "";
           return (
             <div
               key={c}
@@ -268,7 +282,9 @@ export function ExchangeRatesCard() {
                     type="button"
                     id={`rate-mode-${c}-eltoque`}
                     onClick={() => setMode(c, "eltoque")}
-                    className={`px-2.5 py-1 rounded-lg cursor-pointer ${isAuto ? "bg-slate-900 text-white" : "text-slate-600"}`}
+                    disabled={!canAuto}
+                    title={canAuto ? undefined : "elTOQUE ya no publica esta tasa"}
+                    className={`px-2.5 py-1 rounded-lg ${canAuto ? "cursor-pointer" : "opacity-40 cursor-not-allowed"} ${isAuto ? "bg-slate-900 text-white" : "text-slate-600"}`}
                   >
                     elTOQUE
                   </button>
@@ -287,6 +303,7 @@ export function ExchangeRatesCard() {
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
                   <span>
                     elTOQUE: <b className="font-mono text-slate-900">{ref ? ref.toLocaleString("es-ES") : "—"}</b>
+                    {how && <span className="text-[10px] text-slate-400" id={`rate-calc-${c}`}> ({how})</span>}
                   </span>
                   <span>Ajuste (CUP):</span>
                   <NumericInput
@@ -300,6 +317,12 @@ export function ExchangeRatesCard() {
                   <span className="text-[10px] text-slate-400">ej. −10 = 10 CUP por debajo</span>
                 </div>
               ) : (
+                <div className="space-y-1">
+                {!canAuto && (
+                  <p className="text-[10.5px] text-amber-800 font-semibold leading-snug" id={`rate-note-${c}`}>
+                    elTOQUE ya no publica la tasa del {c} (casi no hay ofertas, y la cifra dejó de ser fiable). Escribe aquí la tasa que usas y pulsa «Guardar y aplicar tasas».
+                  </p>
+                )}
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-slate-600">Tasa manual:</span>
                   <NumericInput
@@ -310,6 +333,7 @@ export function ExchangeRatesCard() {
                     className="w-28 neu-inset rounded-lg px-2 h-8 text-xs font-extrabold text-center bg-transparent outline-none"
                   />
                   <span className="text-[11px] text-slate-500">CUP</span>
+                </div>
                 </div>
               )}
             </div>

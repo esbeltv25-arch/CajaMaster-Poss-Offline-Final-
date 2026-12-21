@@ -68,7 +68,7 @@ async function readJson(request: Request): Promise<any> {
 }
 
 export const CACHE_SECONDS = 600;
-const CACHE_KEY = "https://api.cajamasterpos.com/__cache/eltoque-v1";
+const CACHE_KEY = "https://api.cajamasterpos.com/__cache/eltoque-v2";
 
 /** CajaMaster's own web addresses (and the app inside the phone, and local tests). */
 export const ALLOWED_ORIGIN =
