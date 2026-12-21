@@ -1,9 +1,9 @@
 {
-  "version": "1.6.63",
-  "versionCode": 1471,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.63.zip",
+  "version": "1.6.64",
+  "versionCode": 1472,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.64.zip",
   "mandatory": false,
-  "changelog": "CajaMaster IA: «Probar Conexión» hace una pregunta real a la IA (sin gastar consultas); el servidor reintenta cuando la IA está ocupada y, si falla, la app muestra el «Detalle técnico» con la causa.",
+  "changelog": "elTOQUE API v2: tasas con «mediana» o «media móvil», y otras tasas de referencia (Zelle, CAD, MXN…). Si la v2 falla se usa la v1. El MLC pasa a «Manual» porque elTOQUE ya no publica su tasa.",
   "releaseDate": "2026-12-21",
   "minNativeVersionCode": 1000
 }
