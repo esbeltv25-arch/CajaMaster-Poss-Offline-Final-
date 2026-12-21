@@ -74,7 +74,7 @@ Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
 
 ## Fase 2 — APK de producción (juntos)
 
-1. **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat.
+1. **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat. Como el repositorio es **público**, la llave (`cajamaster-release.p12`) quedará a la vista protegida solo por esa contraseña: que sea **larga y aleatoria** (20 caracteres o más, generada por el gestor de contraseñas). La llave se crea una sola vez y solo desde `main` (al fusionar o con «Run workflow» en Actions).
 2. **Generar la primera APK de producción** (GitHub Actions) y comprobar que se instala bien y qué dice Play Protect.
 3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
 4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
