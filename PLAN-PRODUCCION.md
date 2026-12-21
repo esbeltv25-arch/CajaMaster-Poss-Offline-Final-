@@ -50,7 +50,7 @@ Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra 
 - [x] ✅ **Varios equipos** (por la nube): dos teléfonos sincronizados (por wifi local y por la nube); una venta en uno aparece en el otro. *(17/12: Mac (web) como Caja Central + móvil como terminal, por la nube: ✅ vinculados con el QR, venta del móvil (#54) llega al Mac y la del Mac (#55) al móvil. Arreglado en 1.6.59: «Marcar pagado» en el Mac no pasaba al móvil (la venta seguía «PENDIENTE»), y el móvil no veía a la Caja Central en «Equipos Conectados». ✅ Con 1.6.59 (17/12): el móvil ve a la Caja Central en «Equipos Conectados (2)»; la #55 se puso al día sola (COMPLETADO); «Marcar pagado» pasa del Mac al móvil (#56) y del móvil al Mac (#57); venta sin conexión, anulación y Cierre del Mac con las ventas del móvil, bien. Pendiente: la Wi-Fi local, cuando haya dos equipos con la app instalada.)*
 - [x] ✅ **Dueño a distancia**: el código abre el panel en otro equipo; gráficos y «Cobrado por moneda». _(1.6.60: «Actualizar» con aviso «Pidiendo datos…»/resultado; el enlace viejo avisa «Este código ya no es válido» al cambiar el código o «desactivado»; a los 20 s sin datos explica qué revisar. Comprobado: datos iguales al teléfono, por conexión alternativa en el Mac.)_
 - [x] ✅ **Analista con IA** (con tu clave de Z.ai): responde y lee en voz alta. Probado el 21/12/2026 en la 1.6.64: responde y genera el PDF. Los modelos gratuitos de Z.ai a veces están saturados (429 1305); desde la 1.6.65 el servidor reintenta por turnos durante unos 50 s. **Decisión:** CajaMaster IA se ofrece como regalo beta incluido en la licencia (30 consultas al mes), sin cobrar, hasta ver cómo se comporta.
-- [ ] **Tasas de elTOQUE** se actualizan, **también en un teléfono en Cuba** (en Ajustes debe poner «vía servidor CajaMaster» si elTOQUE está bloqueado). En «Información del equipo» → Conexiones se ve si elTOQUE y el servidor responden.
+- [ ] ➡️ **Tasas de elTOQUE** se actualizan, **también en un teléfono en Cuba** (en Ajustes debe poner «vía servidor CajaMaster» si elTOQUE está bloqueado). En «Información del equipo» → Conexiones se ve si elTOQUE y el servidor responden.
 
 ### Activación y contacto
 - [x] En la pantalla de activación, **«Enviar por WhatsApp»** abre tu WhatsApp con el ID ya escrito. ✅ (probado antes; confirmado el 17/12)
@@ -59,7 +59,7 @@ Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra 
 - [x] **Aviso de renovación de CajaMaster**: con una licencia que vence en pocos días (Generador → «Otra fecha»), aparece el aviso morado con «Renovar por WhatsApp / Telegram». ✅ (probado antes; confirmado el 17/12)
 
 ### Canales de venta
-- [ ] **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo.
+- [x] ✅ **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo. *(21/12: probada en el teléfono y el Mac; precios con «Regalo: CajaMaster IA (beta)», vídeo, menú, FAQ y botones bien.)*
 - [ ] **WhatsApp Business**: bienvenida automática a un contacto nuevo; respuestas rápidas con `/`.
 - [ ] **Bot de Telegram**: responde a la persona de Cuba; te llega el aviso 🔔 (tras guardar tu `/id`).
 - [ ] **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática.
@@ -68,6 +68,7 @@ Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra 
 
 ### Pendiente en el sitio (cuando haya pistola e impresora)
 Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
+- **elTOQUE en un teléfono en Cuba** (cuando haya contacto con Cuba o con la colaboradora de Brasil): pulsar «Actualizar ahora» en Moneda y tipos de cambio; si elTOQUE está bloqueado debe poner «vía servidor CajaMaster». En «Información del equipo» → Conexiones, elTOQUE y Servidor CajaMaster. *(En Europa, 21/12 con la 1.6.64: v2 con «(mediana)», «Otras (solo referencia)» y MLC manual: bien.)*
 - **Pistola lectora** (USB con OTG o Bluetooth): en «CAJA» dispara a un producto con código → «✓ … añadido (1)» y pitido; otra vez → «(2)». En «STOCK» → abre la entrada de ese producto. Un código nuevo → «Crear producto». Si salen símbolos en vez de números, en el manual de la pistola escanear «US keyboard». *(Simulado: con y sin Enter, Bluetooth con pausas y cursor en el buscador: 17/17.)*
 - **Impresora térmica** (Bluetooth clásico, BLE, Wi-Fi o la del sistema): Ajustes → Impresoras → «Vincular Nueva» → «Probar»: el ticket de prueba debe salir con acentos (si salen símbolos raros, quitar «Acentos») y la regla de ancho en una sola línea (si no, cambiar 58/80 mm). Después imprimir un recibo (con los datos fiscales), un Z y un IPV; probar corte y cajón si los tiene. *(Comprobado sin aparato: bytes ESC/POS, acentos CP850, corte, cajón y ancho de línea: 11/11.)*
 
