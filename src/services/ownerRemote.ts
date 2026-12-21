@@ -134,7 +134,7 @@ export function enableOwnerRemote(): OwnerRemoteSettings {
 export function disableOwnerRemote(): void {
   const cur = getOwnerRemoteSettings();
   // clear the retained summary so the old code stops showing data
-  void clearRetained(cur.code);
+  void clearRetained(cur.code, "disabled");
   saveSettings({ ...cur, enabled: false });
   stopOwnerPublisher();
 }
@@ -142,7 +142,7 @@ export function disableOwnerRemote(): void {
 /** New code: the previous one stops working (useful if someone else got it). */
 export function regenerateOwnerCode(): OwnerRemoteSettings {
   const cur = getOwnerRemoteSettings();
-  void clearRetained(cur.code);
+  void clearRetained(cur.code, "rotated");
   stopOwnerPublisher();
   const next = { ...cur, code: generateOwnerCode() };
   saveSettings(next);
@@ -150,13 +150,20 @@ export function regenerateOwnerCode(): OwnerRemoteSettings {
   return next;
 }
 
-async function clearRetained(code: string) {
+/**
+ * Replaces the retained summary of the old code with a sealed notice («this code was replaced» or
+ * «turned off»), so whoever still opens the old link sees why no data arrive instead of waiting
+ * forever. Only someone with the old code can read it; it carries no business data. v:2 so that
+ * older viewers (which only accept v:1 summaries) simply ignore it.
+ */
+async function clearRetained(code: string, reason: OwnerClosedReason) {
   if (!code) return;
   try {
     const rc = await getRoomCrypto(code);
-    void httpPost(rc.tag, "clear").catch(() => undefined);
+    const notice = JSON.stringify(sealMessage(rc, { v: 2, closed: reason, at: Date.now() }));
+    void httpPost(rc.tag, "summary", JSON.parse(notice)).catch(() => undefined);
     const c = mqtt.connect(BROKER, { clientId: `cmo_c_${Math.random().toString(36).slice(2, 10)}`, clean: true, connectTimeout: 7000 });
-    c.on("connect", () => c.publish(topics(rc).data, "", { qos: 1, retain: true }, () => c.end(true)));
+    c.on("connect", () => c.publish(topics(rc).data, notice, { qos: 1, retain: true }, () => c.end(true)));
     setTimeout(() => c.end(true), 9000);
   } catch {
     /* ignore */
@@ -244,7 +251,8 @@ export async function startOwnerPublisher(): Promise<void> {
 // Owner side (viewer)
 // ---------------------------------------------------------------------------
 /** connecting · waiting (connected, no data yet) · ok · relay (using the HTTPS route) · error (nothing works) */
-export type ViewerStatus = "connecting" | "waiting" | "ok" | "relay" | "error";
+export type ViewerStatus = "connecting" | "waiting" | "ok" | "relay" | "error" | "rotated" | "disabled";
+export type OwnerClosedReason = "rotated" | "disabled";
 
 export function getSavedViewCode(): string {
   try {
@@ -268,20 +276,30 @@ export async function watchBusiness(
   code: string,
   onSummary: (s: OwnerSummary) => void,
   onStatus: (s: ViewerStatus) => void
-): Promise<{ stop: () => void; refresh: () => void }> {
+): Promise<{ stop: () => void; refresh: () => Promise<boolean> }> {
   onStatus("connecting");
   const rc = await getRoomCrypto(normalizeOwnerCode(code));
   const t = topics(rc);
   let stopped = false;
   let newest = 0;
   let got = false;
+  let closed = false;
   let viaHttp = false;
   let httpFails = 0;
   const accept = (box: unknown) => {
     const s = openMessage(rc, box);
+    // notice from the shop: this code was replaced or the feature was turned off
+    if (s && s.v === 2 && (s.closed === "rotated" || s.closed === "disabled") && typeof s.at === "number") {
+      if (s.at < newest) return false;
+      newest = s.at;
+      closed = true;
+      onStatus(s.closed);
+      return true;
+    }
     if (!s || s.v !== 1 || s.generatedAt < newest) return false;
     newest = s.generatedAt;
     got = true;
+    closed = false;
     onSummary(s as OwnerSummary);
     onStatus(viaHttp && !client.connected ? "relay" : "ok");
     return true;
@@ -295,7 +313,7 @@ export async function watchBusiness(
   });
   client.on("connect", () => {
     client.subscribe(t.data, { qos: 1 }, () => {
-      if (!got) onStatus("waiting");
+      if (!got && !closed) onStatus("waiting");
       client.publish(t.req, JSON.stringify(sealMessage(rc, { type: "owner:request", at: Date.now() })), { qos: 0 });
     });
   });
@@ -316,31 +334,46 @@ export async function watchBusiness(
       httpFails = 0;
       if (stopped) return;
       if (!box || !accept(box)) {
-        if (!got) onStatus("waiting");
+        if (!got && !closed) onStatus("waiting");
       }
     } catch {
       httpFails++;
-      if (!got && httpFails >= 2) onStatus("error");
+      if (!got && !closed && httpFails >= 2) onStatus("error");
     }
   };
   const startHttp = () => {
     if (stopped || client.connected || viaHttp) return;
     viaHttp = true;
-    onStatus(got ? "relay" : "connecting");
+    if (!closed) onStatus(got ? "relay" : "connecting");
     void poll();
   };
   const fallbackTimer = setTimeout(startHttp, DIRECT_WAIT_MS);
   const pollTimer = setInterval(() => viaHttp && void poll(), 30000);
 
-  const refresh = () => {
+  /**
+   * Asks the shop for a fresh summary and waits for it. Resolves true when a newer summary arrived,
+   * false after ~25 s without one (shop phone offline or app closed: the last summary stays shown).
+   * Over HTTPS the shop needs a few seconds to answer, so the route is checked several times.
+   */
+  const refresh = (): Promise<boolean> => {
+    const before = newest;
     if (client.connected) {
       client.publish(t.req, JSON.stringify(sealMessage(rc, { type: "owner:request", at: Date.now() })), { qos: 0 });
-      return;
+    } else {
+      startHttp();
+      void httpPost(rc.tag, "request", sealMessage(rc, { type: "owner:request", at: Date.now() })).catch(() => undefined);
     }
-    startHttp();
-    void httpPost(rc.tag, "request", sealMessage(rc, { type: "owner:request", at: Date.now() })).catch(() => undefined);
-    void poll();
-    setTimeout(() => void poll(), 5000);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const check = () => {
+        if (stopped) return resolve(false);
+        if (newest > before) return resolve(true);
+        if (Date.now() - started >= 25000) return resolve(false);
+        if (!client.connected) void poll();
+        setTimeout(check, 3000);
+      };
+      setTimeout(check, 2500);
+    });
   };
 
   return {
