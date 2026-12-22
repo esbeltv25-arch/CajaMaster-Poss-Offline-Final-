@@ -74,7 +74,7 @@ export function DeliveryDriversTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              Total Repartidores
+              Repartidores
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0">
               👥
@@ -86,7 +86,7 @@ export function DeliveryDriversTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              Disponibles Ahora
+              Disponibles
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0">
               🟢
@@ -98,7 +98,7 @@ export function DeliveryDriversTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              En Ruta de Entrega
+              En ruta
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0">
               🛵
@@ -110,7 +110,7 @@ export function DeliveryDriversTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              Comisiones Totales
+              Comisiones
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
               💰
@@ -134,7 +134,7 @@ export function DeliveryDriversTab({
           className="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0 active:scale-95"
         >
           <IconPlus size={15} />
-          <span>+ Repartidor</span>
+          <span>Añadir repartidor</span>
         </button>
       </div>
 
@@ -281,17 +281,17 @@ export function DeliveryDriversTab({
             🛵
           </div>
           <h3 className="text-sm font-extrabold text-slate-800">
-            No hay repartidores registrados en la flotilla
+            Aún no tienes repartidores
           </h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Registra a tus mensajeros propios para gestionar entregas, calcular comisiones por viaje y hacer seguimiento.
+            Añade a tus mensajeros propios para asignarles pedidos, enviarles el pedido por WhatsApp y llevar la cuenta de lo que cobran.
           </p>
           <button
             type="button"
             onClick={onOpenNewDriver}
             className="mt-2 px-4 py-2 bg-slate-900 text-white font-extrabold text-xs rounded-xl shadow-xs hover:bg-slate-800 transition cursor-pointer"
           >
-            + Registrar Primer Conductor
+            + Añadir repartidor
           </button>
         </div>
       )}

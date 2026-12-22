@@ -1,9 +1,9 @@
 {
-  "version": "1.6.68",
-  "versionCode": 1476,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.68.zip",
+  "version": "1.6.69",
+  "versionCode": 1477,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.69.zip",
   "mandatory": false,
-  "changelog": "Envíos revisado: un pedido entregado se registra como venta (stock, Cierre, IPV y RIG), el pago se sincroniza y al cancelarlo se anula. Agencias reales de Cuba con aviso «Sin verificar» (adiós a las de demostración y al simulador de API). Al despachar, mensaje listo para el repartidor o la agencia. Textos corregidos y ejemplos neutros.",
-  "releaseDate": "2026-12-21",
+  "changelog": "Envíos: las agencias de demostración ya no vuelven cuando llegan desde otro equipo sin actualizar o desde una copia antigua; aparecen las 5 agencias reales. Textos de Repartidores y Pedidos más cortos y claros.",
+  "releaseDate": "2026-12-22",
   "minNativeVersionCode": 1000
 }

@@ -1659,6 +1659,7 @@ export class MultiDeviceSyncService {
         deliveries: state.deliveries,
         drivers: state.drivers,
         deliveryAgencies: state.deliveryAgencies,
+        agencyPresetsVersion: state.agencyPresetsVersion,
         expenses: (state.expenses || []).map(({ receiptImage: _photo, ...e }) => e),
         rigSettings: state.rigSettings,
       },
