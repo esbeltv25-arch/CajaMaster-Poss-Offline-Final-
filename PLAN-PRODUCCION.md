@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.68**: Ajustes debe mostrar «1.6.68». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.69**: Ajustes debe mostrar «1.6.69». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -69,6 +69,7 @@ Hazla en la **versión 1.6.68**: Ajustes debe mostrar «1.6.68». Si no, cierra 
 - [x] ✅ **Agencias**: fuera las de demostración y el «Simular API»; vienen Mandao Express, Tu Mensajero, Correos de Cuba · Mensajería, Manso Express y Cubapack con aviso «⚠️ Sin verificar» (datos de tu PDF verificado el 21/12).
 - [x] ✅ **Despacho**: mensaje listo para el repartidor o la agencia (WhatsApp, llamada si es fijo, o su web) y aviso al cliente. Textos en español y ejemplos neutros (no de comida).
 - [ ] En el teléfono: crear un pedido con un producto real (p. ej. Ratón), despacharlo, marcarlo «Entregado» y ver que el stock baja y el Cierre lo cuenta.
+- [x] ✅ **Agencias de demostración que volvían** (22/12, 1.6.68 en el teléfono): llegaban por la sincronización desde otro equipo sin actualizar. Desde la 1.6.69 se limpian también al sincronizar y al restaurar una copia antigua. *(Pruebas: 4/4.)*
 - Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---

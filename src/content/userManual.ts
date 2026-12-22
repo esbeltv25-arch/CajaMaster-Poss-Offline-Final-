@@ -887,7 +887,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Crear un pedido",
         images: [{ file: "envio-nuevo.jpg", caption: "Nuevo pedido a domicilio: «Pegar WhatsApp / Telegram» o el formulario con cliente, teléfono, dirección y productos." }],
         steps: [
-          "Abre la pestaña «ENVÍOS» → «+ Nuevo Pedido».",
+          "Abre la pestaña «ENVÍOS» → «Nuevo pedido».",
           "Opción rápida: «Pegar WhatsApp / Telegram», pega el texto de la comanda y toca «Autocompletar Formulario».",
           "Revisa o escribe cliente, teléfono y dirección exacta (opcional: enlace GPS / Google Maps).",
           "Añade los productos.",
@@ -951,7 +951,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En cada tarjeta: «💬 WhatsApp» si tiene móvil, «📞 Llamar» si es un teléfono fijo, o «🌐 Pedir en su web».",
         ],
         tips: [
-          "Las agencias de ejemplo de versiones anteriores (con «claves API» de mentira) se borran solas al actualizar, salvo que algún pedido tuyo las use.",
+          "Las agencias de ejemplo de versiones anteriores (Mandao Logistics, EnZona Envíos, Mensajería Express Habana, con «claves API» de mentira) se borran solas al actualizar, salvo que algún pedido tuyo las use. También se limpian si llegan desde otro equipo sin actualizar o desde una copia de seguridad antigua.",
           "La app no se conecta sola con las agencias: el pedido se les envía por WhatsApp, llamada o su web.",
         ],
       },

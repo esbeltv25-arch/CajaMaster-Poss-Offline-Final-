@@ -1781,7 +1781,11 @@ export const actions = {
         : safeAccounts[0].id,
       deliveries: arr(clean.deliveries, base.deliveries),
       drivers: arr(clean.drivers, base.drivers),
-      deliveryAgencies: arr(clean.deliveryAgencies, base.deliveryAgencies),
+      // Old backups carry the demo agencies: same cleanup as at start-up.
+      ...(() => {
+        const m = migrateDeliveryAgencies(arr(clean.deliveryAgencies, base.deliveryAgencies), arr(clean.deliveries, base.deliveries), clean.agencyPresetsVersion);
+        return { deliveryAgencies: m.agencies, agencyPresetsVersion: m.version };
+      })(),
       ticketSequence: typeof clean.ticketSequence === "number" ? clean.ticketSequence : base.ticketSequence,
       rates: { ...DEFAULT_RATES, ...(clean.rates || {}) },
       business: { ...base.business, ...(clean.business || {}) },
@@ -2018,7 +2022,18 @@ export const actions = {
       ticketSequence: remoteState.ticketSequence ? Math.max(_state.ticketSequence, remoteState.ticketSequence) : _state.ticketSequence,
       deliveries: remoteState.deliveries || _state.deliveries,
       drivers: remoteState.drivers || _state.drivers,
-      deliveryAgencies: remoteState.deliveryAgencies || _state.deliveryAgencies,
+      // A device on an older version still sends the demo agencies: clean them on arrival too.
+      ...(remoteState.deliveryAgencies
+        ? (() => {
+            const m = migrateDeliveryAgencies(
+              remoteState.deliveryAgencies,
+              remoteState.deliveries || _state.deliveries || [],
+              // Older devices send no version: their list lacks the presets, so they are added back.
+              remoteState.agencyPresetsVersion
+            );
+            return { deliveryAgencies: m.agencies, agencyPresetsVersion: m.version };
+          })()
+        : {}),
       expenses: Array.isArray(remoteState.expenses) ? mergeExpenses(_state.expenses, remoteState.expenses) : _state.expenses,
       rigSettings: remoteState.rigSettings || _state.rigSettings,
     };

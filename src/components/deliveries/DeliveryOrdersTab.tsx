@@ -229,7 +229,7 @@ export function DeliveryOrdersTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              Envíos Activos
+              Activos
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
               🔥
@@ -241,7 +241,7 @@ export function DeliveryOrdersTab({
         <div className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wide truncate">
-              En Ruta / Moto
+              En ruta
             </span>
             <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0">
               🛵
@@ -334,7 +334,7 @@ export function DeliveryOrdersTab({
             className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0 active:scale-95"
           >
             <IconPlus size={15} />
-            <span>+ Nuevo Pedido</span>
+            <span>Nuevo pedido</span>
           </button>
         </div>
       </div>
@@ -968,14 +968,14 @@ export function DeliveryOrdersTab({
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             {searchQuery
               ? "Prueba cambiando el término de búsqueda o el filtro de estado."
-              : "Registra tu primer pedido a domicilio con el botón '+ Nuevo Pedido' o pegando una comanda de WhatsApp o Telegram."}
+              : "Registra tu primer pedido con «Nuevo pedido», escribiéndolo o pegando el mensaje del cliente de WhatsApp o Telegram."}
           </p>
           <button
             type="button"
             onClick={onOpenNewOrder}
             className="mt-2 px-4 py-2 bg-slate-900 text-white font-extrabold text-xs rounded-xl shadow-xs hover:bg-slate-800 transition cursor-pointer"
           >
-            + Crear Pedido a Domicilio
+            + Crear pedido
           </button>
         </div>
       )}
