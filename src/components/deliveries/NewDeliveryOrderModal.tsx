@@ -32,13 +32,13 @@ const SAMPLE_WHATSAPP_MESSAGES = [
 📞 *Teléfono:* +53 52123456
 📍 *Dirección:* Calle 23 #456 e/ J e I, Apto 3B, Vedado
 🗺️ https://maps.app.goo.gl/wJ128xY9z
-🍔 *Pedido:*
-• 2x Hamburguesa Especial ($950 CUP)
-• 2x Cerveza Cristal ($400)
-• 1x Papas Fritas ($350)
+🛍️ *Pedido:*
+• 2x Audífonos Bluetooth ($950 CUP)
+• 2x Cargador USB-C ($400)
+• 1x Funda de teléfono ($350)
 🛵 *Envío:* $300 CUP
 💳 *Pago:* Transfermóvil (Ya transferido)
-📝 *Notas:* Tocar el timbre del apto 3B al llegar`,
+📝 *Notas:* Llamar al llegar, es el apto 3B`,
   },
   {
     title: "2. Internacional: Miami (+1 y Coordenadas GPS)",
@@ -46,9 +46,9 @@ const SAMPLE_WHATSAPP_MESSAGES = [
 Teléfono: +1 (786) 555-8921
 Dirección: 1420 SW 8th St, Little Havana, Miami, FL 33135
 Coordenadas: 25.7654, -80.2185
-2x Sandwich Cubano Especial $750
-1x Pizza 4 Quesos $1200
-2x Refresco TuKola $250
+2x Ratón inalámbrico $750
+1x Gafas de sol $1200
+2x Pila AA $250
 Envío: 350
 Pago: Efectivo contra entrega
 Notas: Casa blanca con cerca de madera`,
@@ -59,8 +59,8 @@ Notas: Casa blanca con cerca de madera`,
 Nombre: Laura Gómez
 Móvil: +34 612 34 56 78
 Dirección: Calle Gran Vía 32, Piso 4 A, Madrid
-1 Pizza Jamón y Queso a 850
-2x Batido de Fruta 350
+1 Mochila escolar a 850
+2x Cuaderno 350
 Envío: 250
 Pago: EnZona (Pagado)`,
   },
@@ -70,8 +70,8 @@ Pago: EnZona (Pagado)`,
 Cliente: Osmany Valdés (@osmany_cuba)
 Tel: 53891234
 Dirección: Calle Línea #802 e/ Paseo y 2, Vedado
-- 2x Pizza Especial de Jamón ($900)
-- 1x Refresco TuKola ($250)
+- 2x Bombillo LED ($900)
+- 1x Extensión eléctrica ($250)
 Envío: 250
 Pago: Transfermóvil (Confirmado)
 Notas: Entregar en la puerta principal`,
@@ -421,7 +421,7 @@ export function NewDeliveryOrderModal({
                   value={rawWhatsAppText}
                   onChange={(e) => setRawWhatsAppText(e.target.value)}
                   rows={6}
-                  placeholder={`Ejemplo:\n👤 Cliente: Alejandro Pérez\n📞 Teléfono: 52123456\n📍 Dirección: Calle 23 #456 e/ J e I, Vedado\n🍔 Pedido:\n- 2x Hamburguesa Especial ($950)\n- 2x Cerveza Cristal ($400)\n🛵 Envío: 300\n💳 Pago: Transfermóvil (Pagado)\n📝 Notas: Tocar timbre apto 3B`}
+                  placeholder={`Ejemplo:\n👤 Cliente: Alejandro Pérez\n📞 Teléfono: 52123456\n📍 Dirección: Calle 23 #456 e/ J e I, Vedado\n🛍️ Pedido:\n- 2x Audífonos Bluetooth ($950)\n- 1x Cargador USB-C ($400)\n🛵 Envío: 300\n💳 Pago: Transfermóvil (Pagado)\n📝 Notas: Llamar al llegar`}
                   className="w-full text-xs font-mono p-3 rounded-2xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50 text-slate-900 leading-relaxed shadow-inner"
                 />
               </div>
@@ -518,7 +518,7 @@ export function NewDeliveryOrderModal({
                     </div>
                   ) : (
                     <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs font-medium">
-                      ⚠️ No se identificaron productos todavía. Asegúrate de incluir líneas como `• 2x Hamburguesa ($950)` o `1 Pizza Jamón 800`.
+                      ⚠️ No se identificaron productos todavía. Asegúrate de incluir líneas como `• 2x Audífonos ($950)` o `1 Gafas de sol 800`.
                     </div>
                   )}
 
@@ -546,7 +546,7 @@ export function NewDeliveryOrderModal({
                       </span>
                     </div>
                     <span className="text-xs text-slate-300 font-medium">
-                      Prod: ${liveItemsSubtotal} + Envío: ${liveParsed.deliveryFee}
+                      Productos: {formatCurrency(liveItemsSubtotal, state.selectedCurrency, state.rates)} + Envío: {formatCurrency(liveParsed.deliveryFee, state.selectedCurrency, state.rates)}
                     </span>
                   </div>
                 </div>
@@ -790,7 +790,7 @@ export function NewDeliveryOrderModal({
                           <span>{prod.emoji}</span>
                           <span className="truncate max-w-[110px]">{prod.name}</span>
                           <span className="text-amber-700 font-extrabold">
-                            ${prod.price}
+                            {formatCurrency(prod.price, state.selectedCurrency, state.rates)}
                           </span>
                           <IconPlus size={11} className="text-slate-400" />
                         </button>
@@ -908,7 +908,7 @@ export function NewDeliveryOrderModal({
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ej. Tocar timbre, llamar al llegar, apartamento interior..."
+                  placeholder="Ej. Llamar al llegar, apartamento interior, entregar en portería..."
                   className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
                 />
               </div>
@@ -924,8 +924,8 @@ export function NewDeliveryOrderModal({
                   </p>
                 </div>
                 <div className="text-right text-[10px] text-slate-300 font-medium">
-                  <span>Prod: ${itemsSubtotal}</span> + <span>Envío: ${deliveryFee}</span>
-                  {tip > 0 && <span> + Prop: ${tip}</span>}
+                  <span>Productos: {formatCurrency(itemsSubtotal, state.selectedCurrency, state.rates)}</span> + <span>Envío: {formatCurrency(deliveryFee, state.selectedCurrency, state.rates)}</span>
+                  {tip > 0 && <span> + Propina: {formatCurrency(tip, state.selectedCurrency, state.rates)}</span>}
                 </div>
               </div>
             </form>

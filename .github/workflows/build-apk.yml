@@ -7,7 +7,7 @@
 # Firma (siempre la misma llave, para que cada APK se instale encima del anterior):
 # - Si existe el secreto ANDROID_KEYSTORE_PASSWORD: APK de PRODUCCIÓN firmado con
 #   android/keystore/cajamaster-release.p12. Si ese archivo aún no existe, la primera
-#   compilación (push) lo crea protegido con esa contraseña y lo guarda en el repositorio.
+#   compilación en main (push o «Run workflow») lo crea protegido con esa contraseña y lo guarda en el repositorio.
 #   Sin la contraseña, el archivo no sirve para nada.
 # - Si no: APK de PRUEBA firmado con android/keystore/cajamaster-test.p12 (llave fija de pruebas).
 name: Compilar APK Android
@@ -81,7 +81,10 @@ jobs:
           PROD_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           PROD=android/keystore/cajamaster-release.p12
-          if [ -n "$PROD_PASSWORD" ] && [ ! -f "$PROD" ] && [ "${{ github.event_name }}" != "pull_request" ]; then
+          # The production key is created only once and only on main: two branches building at the
+          # same time must never create two different keys (an APK signed with another key cannot
+          # update the installed app).
+          if [ -n "$PROD_PASSWORD" ] && [ ! -f "$PROD" ] && [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref_name }}" = "main" ]; then
             echo "Creando la llave de producción (una sola vez)..."
             keytool -genkeypair -storetype PKCS12 -keystore "$PROD" -alias cajamaster \
               -keyalg RSA -keysize 4096 -validity 36500 \

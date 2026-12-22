@@ -87,6 +87,8 @@ export type Sale = {
   annulReason?: string;
   /** CUP given back to the customer from the drawer when annulling a sale of an earlier shift. */
   refundedCash?: number;
+  /** Home-delivery order this sale comes from (created when the order is marked «Entregado»). */
+  deliveryOrderId?: string;
 };
 
 export type MovementType =
@@ -428,9 +430,13 @@ export interface DeliveryAgency {
   baseFee: number;
   contactPerson?: string;
   websiteOrApp?: string;
+  /** @deprecated old demo field, no longer used */
   webhookUrl?: string;
+  /** @deprecated old demo field, no longer used */
   apiKey?: string;
   notes?: string;
+  /** Preset taken from public internet data: what to check before using it (shown as «Sin verificar»). */
+  verifyNote?: string;
   active: boolean;
   totalOrdersDispatched: number;
   createdAt: number;
@@ -517,6 +523,8 @@ export type AppState = {
   deliveries?: DeliveryOrder[];
   drivers?: DeliveryDriver[];
   deliveryAgencies?: DeliveryAgency[];
+  /** Version of the preset agencies already offered (so a deleted preset is not added again). */
+  agencyPresetsVersion?: number;
   deliverySequence?: number;
   expenses?: Expense[];
   rigSettings?: RigSettings;

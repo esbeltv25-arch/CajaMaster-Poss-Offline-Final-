@@ -18,7 +18,6 @@ import { WhatsAppMessageModal } from "../components/deliveries/WhatsAppMessageMo
 import { DeliveryOrderDetailModal } from "../components/deliveries/DeliveryOrderDetailModal";
 import { NewDriverModal } from "../components/deliveries/NewDriverModal";
 import { NewAgencyModal } from "../components/deliveries/NewAgencyModal";
-import { WebhookSimulatorModal } from "../components/deliveries/WebhookSimulatorModal";
 import type { DeliveryOrder, DeliveryDriver, DeliveryAgency } from "../types";
 
 type DeliveryModuleTab = "orders" | "drivers" | "agencies";
@@ -42,7 +41,6 @@ export function Deliveries() {
   // Agency modal state
   const [isAgencyModalOpen, setIsAgencyModalOpen] = useState(false);
   const [agencyToEdit, setAgencyToEdit] = useState<DeliveryAgency | null>(null);
-  const [agencyForSimulator, setAgencyForSimulator] = useState<DeliveryAgency | null>(null);
 
   const activeOrdersCount = (state.deliveries || []).filter(
     (o) => o.status !== "ENTREGADO" && o.status !== "CANCELADO"
@@ -70,15 +68,12 @@ export function Deliveries() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <h1 className="text-xs sm:text-base md:text-lg font-black text-slate-900 tracking-tight leading-none truncate">
-                  Gestión de Envíos & Deliveries
+                  Envíos a domicilio
                 </h1>
-                <span className="text-[9px] sm:text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 border border-amber-300/60 shrink-0">
-                  En Vivo
-                </span>
               </div>
               {!isPhone && (
                 <p className="text-[10.5px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">
-                  Recepción WhatsApp y Telegram • Repartidores propios • Despacho y agencias
+                  Pedidos por WhatsApp y Telegram • Repartidores propios • Agencias de mensajería
                 </p>
               )}
             </div>
@@ -217,9 +212,6 @@ export function Deliveries() {
                   setAgencyToEdit(agency);
                   setIsAgencyModalOpen(true);
                 }}
-                onOpenSimulator={(agency) => {
-                  setAgencyForSimulator(agency);
-                }}
               />
             </motion.div>
           )}
@@ -285,13 +277,6 @@ export function Deliveries() {
         }}
       />
 
-      {/* 7. Webhook Simulator Modal */}
-      <WebhookSimulatorModal
-        isOpen={Boolean(agencyForSimulator)}
-        agency={agencyForSimulator}
-        order={state.deliveries?.[0] || null}
-        onClose={() => setAgencyForSimulator(null)}
-      />
     </div>
   );
 }

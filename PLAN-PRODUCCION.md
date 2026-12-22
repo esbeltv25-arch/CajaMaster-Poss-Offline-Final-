@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.68**: Ajustes debe mostrar «1.6.68». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -60,9 +60,16 @@ Hazla en la **versión 1.6.67**: Ajustes debe mostrar «1.6.67». Si no, cierra 
 
 ### Canales de venta
 - [x] ✅ **Web** cajamasterpos.com: precios nuevos, vídeo, botones de WhatsApp, Telegram y correo. *(21/12: probada en el teléfono y el Mac; precios con «Regalo: CajaMaster IA (beta)», vídeo, menú, FAQ y botones bien.)*
-- [ ] **WhatsApp Business**: bienvenida automática a un contacto nuevo; respuestas rápidas con `/`. Textos listos para copiar en `WHATSAPP-BUSINESS.md`.
-- [ ] **Bot de Telegram**: responde a la persona de Cuba; te llega el aviso 🔔 (tras guardar tu `/id`).
-- [ ] **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática.
+- [x] ✅ **WhatsApp Business**: bienvenida automática a un contacto nuevo; respuestas rápidas con `/`. Textos de referencia en `WHATSAPP-BUSINESS.md`. *(Ya configurado y funcionando; confirmado el 21/12. Los botones de la web abren el chat con el mensaje del plan escrito.)*
+- [x] ✅ **Bot de Telegram**: responde a la persona de Cuba; te llega el aviso 🔔 (tras guardar tu `/id`). *(21/12: responde al instante con la prueba gratis y los botones, y llega el aviso 🔔. Falta solo verlo desde un teléfono en Cuba: va con «Pendiente en el sitio».)*
+- [x] ✅ **Correo**: un Gmail o iCloud que escribe a contacto@ recibe la respuesta automática. *(Probado antes; confirmado el 21/12: el botón de la web abre el correo a contacto@ con asunto y plantilla.)*
+
+### Envíos a domicilio (auditoría del 21/12, versión 1.6.68)
+- [x] ✅ **Pedido entregado = venta**: al marcarlo «Entregado» descuenta stock y sale en Cierre, IPV y RIG; «Cobrado/Pendiente» se sincroniza; cancelarlo o volver atrás anula la venta y devuelve el stock. *(Probado en el navegador: 19/19; migración, fijos y mensaje al repartidor: 7/7.)*
+- [x] ✅ **Agencias**: fuera las de demostración y el «Simular API»; vienen Mandao Express, Tu Mensajero, Correos de Cuba · Mensajería, Manso Express y Cubapack con aviso «⚠️ Sin verificar» (datos de tu PDF verificado el 21/12).
+- [x] ✅ **Despacho**: mensaje listo para el repartidor o la agencia (WhatsApp, llamada si es fijo, o su web) y aviso al cliente. Textos en español y ejemplos neutros (no de comida).
+- [ ] En el teléfono: crear un pedido con un producto real (p. ej. Ratón), despacharlo, marcarlo «Entregado» y ver que el stock baja y el Cierre lo cuenta.
+- Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---
 
@@ -74,7 +81,7 @@ Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
 
 ## Fase 2 — APK de producción (juntos)
 
-1. **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat.
+1. **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat. Como el repositorio es **público**, la llave (`cajamaster-release.p12`) quedará a la vista protegida solo por esa contraseña: que sea **larga y aleatoria** (20 caracteres o más, generada por el gestor de contraseñas). La llave se crea una sola vez y solo desde `main` (al fusionar o con «Run workflow» en Actions).
 2. **Generar la primera APK de producción** (GitHub Actions) y comprobar que se instala bien y qué dice Play Protect.
 3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
 4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.

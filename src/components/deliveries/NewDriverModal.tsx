@@ -12,11 +12,11 @@ import { actions } from "../../store";
 import type { DeliveryDriver, DriverStatus, VehicleType } from "../../types";
 
 const VEHICLE_OPTIONS: { type: VehicleType; label: string; icon: string }[] = [
-  { type: "MOTORCYCLE", label: "Motocicleta / Moto", icon: "🏍️" },
-  { type: "ELECTRIC_SCOOTER", label: "Moto Eléctrica / Scooter", icon: "⚡" },
-  { type: "BICYCLE", label: "Bicicleta / Ciclo", icon: "🚲" },
-  { type: "CAR", label: "Automóvil / Auto", icon: "🚗" },
-  { type: "WALK", label: "A pie / Mensajero", icon: "🚶" },
+  { type: "MOTORCYCLE", label: "Moto", icon: "🏍️" },
+  { type: "ELECTRIC_SCOOTER", label: "Moto eléctrica", icon: "⚡" },
+  { type: "BICYCLE", label: "Bicicleta", icon: "🚲" },
+  { type: "CAR", label: "Carro", icon: "🚗" },
+  { type: "WALK", label: "A pie", icon: "🚶" },
 ];
 
 export function NewDriverModal({
@@ -91,7 +91,7 @@ export function NewDriverModal({
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 leading-tight">
-                {driverToEdit ? "Editar Repartidor" : "Nuevo Repartidor / Flotilla"}
+                {driverToEdit ? "Editar Repartidor" : "Nuevo repartidor"}
               </h2>
               <p className="text-xs text-slate-500 font-medium">
                 Personal de entrega propio

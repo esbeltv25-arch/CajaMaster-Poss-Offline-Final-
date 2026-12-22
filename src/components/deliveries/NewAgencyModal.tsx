@@ -17,11 +17,10 @@ export function NewAgencyModal({
   const [name, setName] = useState(agencyToEdit?.name || "");
   const [phone, setPhone] = useState(agencyToEdit?.phone || "");
   const [email, setEmail] = useState(agencyToEdit?.email || "");
-  const [baseFee, setBaseFee] = useState<number>(agencyToEdit?.baseFee || 300);
+  const [baseFee, setBaseFee] = useState<number>(agencyToEdit ? Number(agencyToEdit.baseFee) || 0 : 0);
   const [contactPerson, setContactPerson] = useState(agencyToEdit?.contactPerson || "");
   const [websiteOrApp, setWebsiteOrApp] = useState(agencyToEdit?.websiteOrApp || "");
-  const [webhookUrl, setWebhookUrl] = useState(agencyToEdit?.webhookUrl || "");
-  const [apiKey, setApiKey] = useState(agencyToEdit?.apiKey || "");
+  const [checked, setChecked] = useState(false);
   const [notes, setNotes] = useState(agencyToEdit?.notes || "");
   const [active, setActive] = useState(agencyToEdit?.active ?? true);
 
@@ -29,8 +28,8 @@ export function NewAgencyModal({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) {
-      alert("Por favor completa el nombre y teléfono de la empresa/agencia.");
+    if (!name.trim() || (!phone.trim() && !websiteOrApp.trim())) {
+      alert("Escribe el nombre de la agencia y su teléfono (o su web si solo se pide por allí).");
       return;
     }
 
@@ -42,9 +41,10 @@ export function NewAgencyModal({
         baseFee,
         contactPerson: contactPerson.trim() || undefined,
         websiteOrApp: websiteOrApp.trim() || undefined,
-        webhookUrl: webhookUrl.trim() || undefined,
-        apiKey: apiKey.trim() || undefined,
+        webhookUrl: undefined,
+        apiKey: undefined,
         notes: notes.trim() || undefined,
+        ...(checked ? { verifyNote: undefined } : {}),
         active,
       });
     } else {
@@ -55,8 +55,6 @@ export function NewAgencyModal({
         baseFee,
         contactPerson: contactPerson.trim() || undefined,
         websiteOrApp: websiteOrApp.trim() || undefined,
-        webhookUrl: webhookUrl.trim() || undefined,
-        apiKey: apiKey.trim() || undefined,
         notes: notes.trim() || undefined,
         active,
       });
@@ -81,10 +79,10 @@ export function NewAgencyModal({
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 leading-tight">
-                {agencyToEdit ? "Editar Agencia de Mensajería" : "Nueva Empresa de Delivery"}
+                {agencyToEdit ? "Editar agencia" : "Nueva agencia de mensajería"}
               </h2>
               <p className="text-xs text-slate-500 font-medium">
-                Conexión y gestión de mensajería externa
+                Datos para enviarle pedidos por WhatsApp o llamada
               </p>
             </div>
           </div>
@@ -101,28 +99,28 @@ export function NewAgencyModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Nombre de la Empresa *
+                Nombre de la agencia *
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ej. Mandao Logistics"
+                placeholder="Ej. Mensajería Rápida"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-slate-900 focus:outline-hidden"
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Teléfono de Contacto *
+                Teléfono o WhatsApp
               </label>
               <input
                 type="tel"
-                required
+                
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="Ej. +53 78330000"
+                placeholder="Ej. +53 5 123 4567"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-slate-900 focus:outline-hidden"
               />
             </div>
@@ -131,27 +129,27 @@ export function NewAgencyModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Tarifa Base Promedio (CUP)
+                Tarifa habitual (CUP, 0 = a consultar)
               </label>
               <NumericInput
                 
                 min={0}
                 value={baseFee}
                 onValueChange={(n) => setBaseFee(n)}
-                placeholder="300"
+                placeholder="0"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold"
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Persona de Contacto / Soporte
+                Persona de contacto
               </label>
               <input
                 type="text"
                 value={contactPerson}
                 onChange={(e) => setContactPerson(e.target.value)}
-                placeholder="Ej. Lic. Yanet Valdés"
+                placeholder="Ej. despacho, o el nombre de quien atiende"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
               />
             </div>
@@ -160,7 +158,7 @@ export function NewAgencyModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Sitio Web o Portal
+                Web
               </label>
               <input
                 type="url"
@@ -173,46 +171,14 @@ export function NewAgencyModal({
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Correo Electrónico
+                Correo
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="soporte@empresa.cu"
+                placeholder="contacto@agencia.cu"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-              />
-            </div>
-          </div>
-
-          {/* Webhook & API Key */}
-          <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2">
-            <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-              Integración Digital / API Webhook (Opcional)
-            </p>
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                Endpoint Webhook de Despacho:
-              </label>
-              <input
-                type="url"
-                value={webhookUrl}
-                onChange={(e) => setWebhookUrl(e.target.value)}
-                placeholder="https://api.empresa.cu/v1/dispatch"
-                className="w-full text-xs font-mono px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                API Key / Token de Autorización:
-              </label>
-              <input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="••••••••••••••••"
-                className="w-full text-xs font-mono px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white"
               />
             </div>
           </div>
@@ -220,13 +186,13 @@ export function NewAgencyModal({
           {/* Notes */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              Notas y Condiciones:
+              Zona, horario y condiciones
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej. Despachan de 9:00am a 11:00pm, cobran en efectivo..."
+              placeholder="Ej. zona que cubren, horario, hasta cuántos kg, cómo cobran…"
               className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
             />
           </div>
@@ -239,8 +205,22 @@ export function NewAgencyModal({
               onChange={(e) => setActive(e.target.checked)}
               className="rounded-sm text-slate-900 focus:ring-slate-900"
             />
-            <span>Empresa / Agencia Habilitada para Envíos</span>
+            <span>Agencia activa (aparece al despachar pedidos)</span>
           </label>
+          {agencyToEdit?.verifyNote && (
+            <label className="flex items-start gap-2 text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+              <input
+                id="agency-checked"
+                type="checkbox"
+                checked={checked}
+                onChange={(e) => setChecked(e.target.checked)}
+                className="mt-0.5 rounded-sm"
+              />
+              <span>
+                He comprobado los datos con la agencia (quita el aviso «Sin verificar»: {agencyToEdit.verifyNote})
+              </span>
+            </label>
+          )}
         </form>
 
         {/* Footer */}
@@ -257,7 +237,7 @@ export function NewAgencyModal({
             form="agency-form"
             className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-md transition cursor-pointer"
           >
-            {agencyToEdit ? "Guardar Cambios" : "Registrar Empresa"}
+            {agencyToEdit ? "Guardar cambios" : "Añadir agencia"}
           </button>
         </div>
       </motion.div>
