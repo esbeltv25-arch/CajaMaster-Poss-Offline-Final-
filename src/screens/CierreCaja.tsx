@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { NumericInput } from "../components/NumericInput";
-import { useStore, actions } from "../store";
+import { useStore, actions, getState } from "../store";
 import { useTheme } from "../themeContext";
 import { TopBar } from "../components/Layout";
 import {
@@ -456,7 +456,8 @@ export function CierreCajaScreen() {
     setShiftClosedCard(closing);
 
     // Respaldo Automático Integral en JSON de toda la base de datos (inventario, ventas, almacén, caja)
-    performAutomaticClosingBackup(state, closing)
+    // The copy must already hold this closing: restoring it must not bring the closed shift back
+    performAutomaticClosingBackup(getState(), closing)
       .then((res) => {
         if (res.success) {
           setCopyToast(`💾 Copia de seguridad guardada en Documentos (${res.filename})`);

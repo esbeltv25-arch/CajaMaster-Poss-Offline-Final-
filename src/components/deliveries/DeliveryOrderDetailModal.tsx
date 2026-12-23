@@ -148,7 +148,7 @@ export function DeliveryOrderDetailModal({
                       key={step.key}
                       type="button"
                       onClick={() => handleStatusChange(step.key)}
-                      className={`flex flex-col items-center py-2 px-1 rounded-xl text-center transition cursor-pointer ${
+                      className={`flex flex-col items-center py-2 px-0 min-w-0 rounded-xl text-center transition cursor-pointer ${
                         isCurrent
                           ? "bg-slate-900 text-white shadow-xs"
                           : isPassed
@@ -157,7 +157,7 @@ export function DeliveryOrderDetailModal({
                       }`}
                     >
                       <span className="text-xs mb-0.5">{step.icon}</span>
-                      <span className="text-[9px] font-extrabold leading-tight break-words max-w-full">
+                      <span className="text-[8.5px] font-extrabold leading-tight tracking-tighter whitespace-nowrap max-w-full">
                         {step.label}
                       </span>
                     </button>

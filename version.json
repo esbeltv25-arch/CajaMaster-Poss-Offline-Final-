@@ -1,9 +1,9 @@
 {
-  "version": "1.6.71",
-  "versionCode": 1479,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.71.zip",
+  "version": "1.6.72",
+  "versionCode": 1480,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.72.zip",
   "mandatory": false,
-  "changelog": "1.6.71: el Informe Z se revisa antes de cerrar (vista previa con «Confirmar y cerrar el turno»; la ✕ ya no cierra). Los pedidos a domicilio en efectivo sin cobrar no cuentan en la caja y salen como «Efectivo por cobrar». «Marcar cobrado» en el historial. Los pedidos ya no se borran al sincronizar con otro equipo.",
+  "changelog": "1.6.72: la copia automática del cierre ya incluye ese cierre; los pedidos nunca repiten número; «Entregado» ya no se parte en dos líneas; la auditoría explica el efectivo por cobrar.",
   "releaseDate": "2026-12-23",
   "minNativeVersionCode": 1000
 }

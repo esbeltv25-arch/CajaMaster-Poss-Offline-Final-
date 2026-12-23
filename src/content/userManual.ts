@@ -611,6 +611,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Primero se abre la «Vista previa del Informe Z». Arriba un cartel amarillo dice que el turno todavía no está cerrado. Revisa las cifras: puedes sacar el PDF, el Excel o mandarlo por WhatsApp sin cerrar nada.",
           "Si algo no cuadra, toca «Volver sin cerrar», la ✕ de arriba o fuera del informe. El turno sigue abierto y puedes corregir el conteo.",
           "Cuando esté todo bien, toca «✅ Confirmar y cerrar el turno». Solo entonces se guarda el cierre, se hace la copia de seguridad y aparece «✅ Turno cerrado».",
+          "La copia de seguridad automática del cierre ya lleva ese cierre dentro. Si algún día la restauras, el turno sigue cerrado y no vuelven a salir sus ventas.",
         ],
       },
       {

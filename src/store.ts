@@ -2193,7 +2193,15 @@ export const actions = {
   },
 
   addDeliveryOrder(orderData: Partial<DeliveryOrder> & { customerName: string; customerAddress: string; items: DeliveryOrderItem[] }): DeliveryOrder {
-    const seq = (_state.deliverySequence || 100) + 1;
+    // Never reuse an order number: also look at the orders and at the «pedido #N» of delivery sales
+    const seq =
+      Math.max(
+        _state.deliverySequence || 100,
+        ...(_state.deliveries || []).map((d) => Number(d.orderNumber) || 0),
+        ..._state.sales
+          .filter((s) => s.deliveryOrderId)
+          .flatMap((s) => s.items.map((it) => Number((/pedido #(\d+)/.exec(it.name || "") || [])[1]) || 0))
+      ) + 1;
     const itemsSubtotal = orderData.items.reduce((acc, it) => acc + (it.price * it.qty), 0);
     const deliveryFee = orderData.deliveryFee || 0;
     const tip = orderData.tip || 0;
