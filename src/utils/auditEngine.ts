@@ -144,7 +144,7 @@ export function auditCashClosing(
       id: "check_total_sales_sum",
       category: "SALES",
       name: "Sumatoria de Métodos de Pago",
-      description: "Verifica que Total Ventas coincida con la suma de Efectivo + Transferencias.",
+      description: `Verifica que Total Ventas coincida con la suma de Efectivo + Transferencias${pendingCash ? " + Efectivo por cobrar de pedidos a domicilio" : ""}.`,
       expectedValue: sumMethods,
       actualValue: declaredTotalSales,
       difference: salesSumDiff,
