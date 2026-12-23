@@ -41,24 +41,24 @@ const SAMPLE_WHATSAPP_MESSAGES = [
 📝 *Notas:* Llamar al llegar, es el apto 3B`,
   },
   {
-    title: "2. Internacional: Miami (+1 y Coordenadas GPS)",
-    text: `Cliente: Michael Johnson
-Teléfono: +1 (786) 555-8921
-Dirección: 1420 SW 8th St, Little Havana, Miami, FL 33135
-Coordenadas: 25.7654, -80.2185
+    title: "2. Cuba: Santiago (coordenadas GPS)",
+    text: `Cliente: Yaneisy Rodríguez
+Teléfono: 53 5412 3344
+Dirección: Calle Enramadas #305 e/ San Félix y Carnicería, Santiago de Cuba
+Coordenadas: 20.0217, -75.8294
 2x Ratón inalámbrico $750
 1x Gafas de sol $1200
 2x Pila AA $250
 Envío: 350
 Pago: Efectivo contra entrega
-Notas: Casa blanca con cerca de madera`,
+Notas: Casa azul con reja blanca`,
   },
   {
-    title: "3. Internacional: Madrid (+34 y formato casual)",
-    text: `Buenas tardes, quiero pedir para la casa:
+    title: "3. Encargo desde el exterior (+34, mensaje informal)",
+    text: `Buenas tardes, quiero mandarle esto a mi mamá:
 Nombre: Laura Gómez
 Móvil: +34 612 34 56 78
-Dirección: Calle Gran Vía 32, Piso 4 A, Madrid
+Dirección: Calle Maceo #12 e/ Martí y Gómez, Holguín
 1 Mochila escolar a 850
 2x Cuaderno 350
 Envío: 250
@@ -225,7 +225,7 @@ export function NewDeliveryOrderModal({
     if (parsed.notes) setNotes(parsed.notes);
     if (parsed.items && parsed.items.length > 0) setItems(parsed.items);
 
-    setParsedNotification(`✅ ¡Comanda extraída con éxito! (${parsed.items.length} productos detectados)`);
+    setParsedNotification(`✅ Pedido leído (${parsed.items.length} productos detectados)`);
     setTimeout(() => {
       setParsedNotification(null);
       setTab("manual");
@@ -279,7 +279,7 @@ export function NewDeliveryOrderModal({
       return;
     }
     if (items.length === 0) {
-      alert("Debes agregar al menos un producto a la comanda de envío.");
+      alert("Añade al menos un producto al pedido.");
       return;
     }
 
@@ -326,7 +326,7 @@ export function NewDeliveryOrderModal({
                 Nuevo Pedido a Domicilio
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Recepción inteligente de comandas y despacho
+                Escríbelo o pega el mensaje del cliente
               </p>
             </div>
           </div>
@@ -381,14 +381,14 @@ export function NewDeliveryOrderModal({
                   <p className="font-extrabold flex items-center gap-1.5 text-slate-900">
                     <IconWhatsApp size={16} className="text-emerald-700" />
                     <IconTelegram size={16} className="text-sky-600" />
-                    Lector de Comandas WhatsApp y Grupos de Telegram
+                    Lector de pedidos de WhatsApp y Telegram
                   </p>
                   <button
                     type="button"
                     onClick={handlePasteFromClipboard}
                     className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-[11px] rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>📋 Pegar Portapapeles</span>
+                    <span>📋 Pegar</span>
                   </button>
                 </div>
                 <p className="text-[11px] text-emerald-800 leading-relaxed font-medium">
@@ -405,7 +405,7 @@ export function NewDeliveryOrderModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-bold text-slate-700">
-                    Texto de la comanda recibida:
+                    Mensaje del pedido:
                   </label>
                   {rawWhatsAppText && (
                     <button
@@ -687,7 +687,7 @@ export function NewDeliveryOrderModal({
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <span>🛒 Productos de la Comanda</span>
+                    <span>🛒 Productos del pedido</span>
                     <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full font-bold">
                       {items.length}
                     </span>
@@ -755,7 +755,7 @@ export function NewDeliveryOrderModal({
                   </div>
                 ) : (
                   <p className="text-[11px] text-slate-400 italic text-center py-2">
-                    Aún no has agregado productos a esta comanda.
+                    Aún no has añadido productos a este pedido.
                   </p>
                 )}
 
@@ -937,7 +937,7 @@ export function NewDeliveryOrderModal({
           <div className="text-[11px] text-slate-500 font-medium hidden sm:block">
             {tab === "whatsapp"
               ? "Pega el WhatsApp o selecciona un ejemplo para autocompletar."
-              : `Comanda lista con ${items.length} producto(s).`}
+              : `Pedido listo con ${items.length} ${items.length === 1 ? "producto" : "productos"}.`}
           </div>
           <div className="flex items-center gap-2 ml-auto">
             <button

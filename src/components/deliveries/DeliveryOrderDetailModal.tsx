@@ -23,9 +23,9 @@ import type { DeliveryOrder, DeliveryStatus } from "../../types";
 
 const STATUS_STEPS: { key: DeliveryStatus; label: string; icon: string }[] = [
   { key: "NUEVO", label: "Nuevo", icon: "📥" },
-  { key: "PREPARACION", label: "En preparación", icon: "📦" },
-  { key: "LISTO", label: "Listo para salir", icon: "📦" },
-  { key: "EN_RUTA", label: "En Ruta", icon: "🛵" },
+  { key: "PREPARACION", label: "Preparar", icon: "📦" },
+  { key: "LISTO", label: "Listo", icon: "📦" },
+  { key: "EN_RUTA", label: "En ruta", icon: "🛵" },
   { key: "ENTREGADO", label: "Entregado", icon: "✅" },
 ];
 
@@ -157,7 +157,7 @@ export function DeliveryOrderDetailModal({
                       }`}
                     >
                       <span className="text-xs mb-0.5">{step.icon}</span>
-                      <span className="text-[9px] font-extrabold leading-tight truncate max-w-full">
+                      <span className="text-[9px] font-extrabold leading-tight break-words max-w-full">
                         {step.label}
                       </span>
                     </button>

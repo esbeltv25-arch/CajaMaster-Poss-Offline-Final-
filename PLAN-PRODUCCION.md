@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.69**: Ajustes debe mostrar «1.6.69». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.70**: Ajustes debe mostrar «1.6.70». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -70,6 +70,8 @@ Hazla en la **versión 1.6.69**: Ajustes debe mostrar «1.6.69». Si no, cierra 
 - [x] ✅ **Despacho**: mensaje listo para el repartidor o la agencia (WhatsApp, llamada si es fijo, o su web) y aviso al cliente. Textos en español y ejemplos neutros (no de comida).
 - [ ] En el teléfono: crear un pedido con un producto real (p. ej. Ratón), despacharlo, marcarlo «Entregado» y ver que el stock baja y el Cierre lo cuenta.
 - [x] ✅ **Agencias de demostración que volvían** (22/12, 1.6.68 en el teléfono): llegaban por la sincronización desde otro equipo sin actualizar. Desde la 1.6.69 se limpian también al sincronizar y al restaurar una copia antigua. *(Pruebas: 4/4.)*
+- [x] ✅ **Agencias reales en el teléfono** (23/12, 1.6.69): salen las 5, con su aviso, y Cubapack con «Llamar».
+- [x] ✅ **Lector de pedidos** (1.6.70): el pago en efectivo ya no sale como EnZona si el cliente se llama Pérez, Gómez…; los teléfonos extranjeros se leen completos. Textos sin «comandas» y ejemplos de Cuba. *(Pruebas: 5/5 y 19/19.)*
 - Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---

@@ -1,9 +1,9 @@
 {
-  "version": "1.6.69",
-  "versionCode": 1477,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.69.zip",
+  "version": "1.6.70",
+  "versionCode": 1478,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.70.zip",
   "mandatory": false,
-  "changelog": "Envíos: las agencias de demostración ya no vuelven cuando llegan desde otro equipo sin actualizar o desde una copia antigua; aparecen las 5 agencias reales. Textos de Repartidores y Pedidos más cortos y claros.",
-  "releaseDate": "2026-12-22",
+  "changelog": "Envíos: el lector de pedidos ya no confunde un pago en efectivo con EnZona cuando el cliente se apellida Pérez, Gómez o Rodríguez; lee completos los teléfonos extranjeros. Textos sin «comandas», ejemplos de Cuba y estados del pedido que ya no se cortan.",
+  "releaseDate": "2026-12-23",
   "minNativeVersionCode": 1000
 }

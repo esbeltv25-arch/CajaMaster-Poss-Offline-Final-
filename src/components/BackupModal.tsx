@@ -390,7 +390,7 @@ export function BackupModal({
                       <span>Respaldo Total del Sistema (JSON)</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      Incluye absolutamente todo: productos, ventas, movimientos de stock, cierres Z, comandas y configuración del negocio.
+                      Incluye absolutamente todo: productos, ventas, movimientos de stock, cierres Z, pedidos a domicilio y configuración del negocio.
                     </p>
                   </button>
 

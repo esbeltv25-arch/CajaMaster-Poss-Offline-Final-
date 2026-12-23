@@ -888,7 +888,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         images: [{ file: "envio-nuevo.jpg", caption: "Nuevo pedido a domicilio: «Pegar WhatsApp / Telegram» o el formulario con cliente, teléfono, dirección y productos." }],
         steps: [
           "Abre la pestaña «ENVÍOS» → «Nuevo pedido».",
-          "Opción rápida: «Pegar WhatsApp / Telegram», pega el texto de la comanda y toca «Autocompletar Formulario».",
+          "Opción rápida: «Pegar WhatsApp / Telegram», toca «📋 Pegar» (o pega el mensaje del cliente a mano) y toca «Autocompletar Formulario». Revisa siempre lo que ha leído, sobre todo la forma de pago.",
           "Revisa o escribe cliente, teléfono y dirección exacta (opcional: enlace GPS / Google Maps).",
           "Añade los productos.",
           "Escribe tarifa de envío, propina y tiempo estimado.",

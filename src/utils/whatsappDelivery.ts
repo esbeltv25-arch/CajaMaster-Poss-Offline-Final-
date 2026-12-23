@@ -269,6 +269,9 @@ export function extractPhoneFromText(text: string): string | null {
     const rawMatch = explicitPhoneMatch[1].trim();
     const digitsOnly = rawMatch.replace(/\D/g, "");
     if (digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+      // "+34 612 34 56 78" has more groups than the pattern above: keep the whole international number.
+      const intl = text.match(/(?:\+|00)\d{1,4}[-.\s()]*(?:\d[-.\s()]*){6,13}\d/);
+      if (intl && intl[0].replace(/\D/g, "").length > digitsOnly.length && intl[0].includes(rawMatch.slice(0, 4))) return intl[0].trim();
       return rawMatch;
     }
   }
@@ -503,6 +506,7 @@ export function parseWhatsAppOrderText(
   let customerPhone = "";
   let customerAddress = "";
   let customerLocationUrl: string | undefined = undefined;
+  let paymentExplicit = false;
   let notes = "";
   let deliveryFee = 0;
   let hasExplicitDeliveryFee = false;
@@ -701,9 +705,11 @@ export function parseWhatsAppOrderText(
         detectedKey === "abono"
       ) {
         const payStr = detectedVal.toLowerCase();
-        if (payStr.includes("transfermovil") || payStr.includes("transfermóvil") || payStr.includes("tm")) {
+        paymentExplicit = true;
+        // Whole words only: "tm"/"ez" inside names (Pérez, Gómez…) must not count.
+        if (payStr.includes("transfermovil") || payStr.includes("transfermóvil") || /(^|[^a-záéíóúñ])tm([^a-záéíóúñ]|$)/.test(payStr)) {
           paymentMethod = "transfermovil";
-        } else if (payStr.includes("enzona") || payStr.includes("ez")) {
+        } else if (payStr.includes("enzona") || payStr.includes("en zona") || /(^|[^a-záéíóúñ])ez([^a-záéíóúñ]|$)/.test(payStr)) {
           paymentMethod = "enzona";
         } else if (payStr.includes("transfer") || payStr.includes("banco") || payStr.includes("tarjeta") || payStr.includes("bpa") || payStr.includes("bandec") || payStr.includes("metropolitano")) {
           paymentMethod = "transfer";
@@ -836,6 +842,7 @@ export function parseWhatsAppOrderText(
       else if (normLine.includes("enzona")) paymentMethod = "enzona";
       else if (normLine.includes("transfer")) paymentMethod = "transfer";
       else paymentMethod = "cash";
+      paymentExplicit = true;
       continue;
     }
 
@@ -886,10 +893,10 @@ export function parseWhatsAppOrderText(
 
   // 4. Payment Method detection anywhere in the text if still default
   const lowerAll = rawText.toLowerCase();
-  if (paymentMethod === "cash") {
-    if (lowerAll.includes("transfermovil") || lowerAll.includes("transfermóvil") || lowerAll.includes("tm")) {
+  if (paymentMethod === "cash" && !paymentExplicit) {
+    if (lowerAll.includes("transfermovil") || lowerAll.includes("transfermóvil") || /(^|[^a-záéíóúñ])tm([^a-záéíóúñ]|$)/.test(lowerAll)) {
       paymentMethod = "transfermovil";
-    } else if (lowerAll.includes("enzona") || lowerAll.includes("en zona") || lowerAll.includes("ez")) {
+    } else if (lowerAll.includes("enzona") || lowerAll.includes("en zona") || /(^|[^a-záéíóúñ])ez([^a-záéíóúñ]|$)/.test(lowerAll)) {
       paymentMethod = "enzona";
     } else if (lowerAll.includes("transferencia") || lowerAll.includes("bpa") || lowerAll.includes("bandec") || lowerAll.includes("metropolitano")) {
       paymentMethod = "transfer";
@@ -1004,7 +1011,8 @@ function parseItemLine(line: string, catalog: Product[] = []): DeliveryOrderItem
       const plainTrailingNumMatch = remainingText.match(/^([a-zA-ZÁÉÍÓÚÑáéíóúñ\s\d.,/#+-]+[a-zA-ZÁÉÍÓÚÑáéíóúñ])\s+[\$]?\s*(\d{2,6}(?:[.,]\d{2})?)\s*$/);
       if (plainTrailingNumMatch) {
         const candidateNum = parsePriceNumber(plainTrailingNumMatch[2]);
-        const candidateName = plainTrailingNumMatch[1].trim();
+        // "Mochila escolar a 850" / "Cuaderno en 350": drop the connector word before the price.
+        const candidateName = plainTrailingNumMatch[1].trim().replace(/\s+(?:a|en|por)$/i, "").trim();
         if (candidateNum >= 20) {
           remainingText = candidateName;
           explicitPrice = candidateNum;
