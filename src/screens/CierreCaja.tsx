@@ -1034,7 +1034,7 @@ export function CierreCajaScreen() {
             <input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej. Todo conforme, incidencia con lote de panes..."
+              placeholder="Ej. Todo conforme, un producto dañado, faltó cambio..."
               className="w-full neu-inset rounded-2xl px-4 h-12 text-xs font-semibold outline-none text-[var(--color-ink)] bg-transparent"
             />
           </div>
