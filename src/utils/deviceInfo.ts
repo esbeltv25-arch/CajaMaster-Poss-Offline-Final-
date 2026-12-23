@@ -10,7 +10,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { getRunningVersion } from "../services/otaUpdateService";
-import { getStorageBackend, storageUsage } from "../services/stateStorage";
+import { getStorageBackend, storageUsage, readStorageLog, listAsideCopies } from "../services/stateStorage";
 import { httpGet, ELTOQUE_API_URL, CAJAMASTER_API_ELTOQUE } from "../services/eltoqueRates";
 
 const CAJAMASTER_API_HEALTH = CAJAMASTER_API_ELTOQUE.replace(/\/eltoque$/, "/health");
@@ -126,6 +126,8 @@ export async function collectDeviceInfo(state: {
   const [eltoqueOk, serverOk] = await Promise.all([canReachElToque(native), canReachCajaMaster()]);
   const saved = savedDataBytes();
   const backend = getStorageBackend();
+  const startLog = readStorageLog();
+  const asideCopies = await listAsideCopies().catch(() => []);
   const usage = await storageUsage();
   // Size of the business data itself (photos included); the browser's own figure is not reliable
   let dataBytes = 0;
@@ -225,6 +227,14 @@ export async function collectDeviceInfo(state: {
         },
         { label: "Fotos de productos", value: `${withPhoto} de ${products.length} productos · ${kb(photoBytes)}` },
         { label: "Ventas / cierres guardados", value: `${(state.sales || []).length} / ${(state.closings || []).length}` },
+        ...startLog.slice(0, 5).map((e, i) => ({
+          label: i === 0 ? "Arranques recientes" : "·",
+          value: `${new Date(e.at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} · ${e.event} · ${e.sales ?? "?"} ventas / ${e.closings ?? "?"} cierres`,
+          warn: e.event === "Normal" ? undefined : "revisa Copia de seguridad → Restaurar → «Copias apartadas automáticamente».",
+        })),
+        ...(asideCopies.length
+          ? [{ label: "Copias apartadas automáticamente", value: asideCopies.map((c) => `${new Date(c.at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })} (${c.sales} ventas, ${c.closings} cierres)`).join(" · ") }]
+          : []),
         {
           label: "Guardar en Documentos",
           value: docs === null ? "No aplica (navegador)" : docs ? "Sí" : "NO",
