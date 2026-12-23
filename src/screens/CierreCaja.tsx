@@ -186,8 +186,15 @@ export function CierreCajaScreen() {
   const cashSalesTotal = useMemo(() => {
     return roundCurrency(
       todaySales
-        .filter((s) => s.paymentMethod === "cash" || s.paymentMethod === "mixed")
+        // A cash sale still PENDIENTE is a delivery handed over unpaid: that money is not in the drawer yet
+        .filter((s) => (s.paymentMethod === "cash" && s.paymentStatus !== "PENDIENTE") || s.paymentMethod === "mixed")
         .reduce((a, b) => a + mixedCashPart(b), 0)
+    );
+  }, [todaySales]);
+
+  const pendingCashTotal = useMemo(() => {
+    return roundCurrency(
+      todaySales.filter((s) => s.paymentMethod === "cash" && s.paymentStatus === "PENDIENTE").reduce((a, b) => a + (b.total || 0), 0)
     );
   }, [todaySales]);
 
@@ -205,7 +212,7 @@ export function CierreCajaScreen() {
     );
   }, [todaySales]);
 
-  const totalSalesAmount = roundCurrency(cashSalesTotal + transferSalesTotal);
+  const totalSalesAmount = roundCurrency(cashSalesTotal + transferSalesTotal + pendingCashTotal);
   // Fórmula obligatoria: [Efectivo Esperado (Teórico)] = [Fondo Inicial] + [Ventas en Efectivo]
   // Expenses paid in CUP with money taken from the till during this shift
   const drawerExpensesCUP = useMemo(
@@ -226,7 +233,24 @@ export function CierreCajaScreen() {
   // Sales annulled during this shift; refunds of sales of earlier shifts come out of the drawer
   const annulments = useMemo(() => shiftAnnulments(state.sales, periodStart), [state.sales, periodStart]);
   const drawerRefundsCUP = annulmentsRefundTotal(annulments);
-  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal - drawerExpensesCUP - drawerRefundsCUP);
+  // Deliveries of earlier shifts handed over unpaid and collected during this shift: that cash is in the drawer now
+  const lateCashCollected = useMemo(
+    () =>
+      roundCurrency(
+        state.sales
+          .filter(
+            (s) =>
+              s.paymentMethod === "cash" &&
+              s.paymentStatus === "COMPLETADO" &&
+              typeof s.paidAt === "number" &&
+              !inShift(s.ts, periodStart, state.closings) &&
+              inShift(s.paidAt, periodStart, state.closings)
+          )
+          .reduce((a, s) => a + (s.total || 0), 0)
+      ),
+    [state.sales, state.closings, periodStart]
+  );
+  const expectedCashInDrawer = roundCurrency(openingCash + cashSalesTotal + lateCashCollected - drawerExpensesCUP - drawerRefundsCUP);
 
   // ---- Cash by currency: sales charged in USD/EUR/MLC leave that currency in the drawer
   const foreignCash = useMemo(() => {
@@ -323,6 +347,8 @@ export function CierreCajaScreen() {
         cashSales: cashSalesTotal,
         cashExpenses: drawerExpensesCUP || undefined,
         cashRefunds: drawerRefundsCUP || undefined,
+        lateCashCollections: lateCashCollected || undefined,
+        pendingCashSales: pendingCashTotal || undefined,
         transferSales: transferSalesTotal,
         totalSales: totalSalesAmount,
         totalTickets: todaySales.length,
@@ -361,7 +387,8 @@ export function CierreCajaScreen() {
     }));
   };
 
-  const handleRegisterClosing = () => {
+  /** Builds the Z of the open shift without saving anything (for the preview and for the real closing). */
+  const buildClosingData = () => {
     const finalCounted = anyCountEntered ? roundCurrency(realCountedNum) : defaultCountTotal;
     const finalDiscrepancy = roundCurrency(finalCounted - expectedCashInDrawer);
     const countedCUPOnly = countedCash === "" ? defaultCountCUP : roundCurrency(Math.max(0, countedCash));
@@ -390,10 +417,12 @@ export function CierreCajaScreen() {
       cashSales: roundCurrency(cashSalesTotal),
       cashExpenses: drawerExpensesCUP || undefined,
       cashRefunds: drawerRefundsCUP || undefined,
+      lateCashCollections: lateCashCollected || undefined,
       annulments: annulments.length ? annulments : undefined,
       periodStart: reportStart,
       date: closingDate,
       transferSales: roundCurrency(transferSalesTotal),
+      pendingCashSales: pendingCashTotal || undefined,
       totalSales: roundCurrency(totalSalesAmount),
       totalTickets: todaySales.length,
       expectedCash: roundCurrency(expectedCashInDrawer),
@@ -411,8 +440,20 @@ export function CierreCajaScreen() {
       notes: notes.trim() || undefined,
     });
 
-    const closing = actions.registerDailyClosing(sanitized);
-    setLastClosing(closing);
+    return sanitized;
+  };
+
+  // «Cerrar día» first shows the Z as a preview: nothing is closed until it is confirmed
+  const [previewClosing, setPreviewClosing] = useState<DailyClosing | null>(null);
+  const handleRegisterClosing = () => {
+    setPreviewClosing({ ...buildClosingData(), id: "preview", closedAt: Date.now() });
+  };
+
+  const confirmClosing = () => {
+    const { id: _id, closedAt: _at, ...data } = buildClosingData();
+    const closing = actions.registerDailyClosing(data);
+    setPreviewClosing(null);
+    setShiftClosedCard(closing);
 
     // Respaldo Automático Integral en JSON de toda la base de datos (inventario, ventas, almacén, caja)
     performAutomaticClosingBackup(state, closing)
@@ -595,6 +636,11 @@ export function CierreCajaScreen() {
               </div>
             </div>
           </div>
+          {pendingCashTotal > 0 && (
+            <p id="cierre-pending-cash" className="mt-2 text-[11px] font-semibold text-amber-200">
+              🛵 Incluye {formatCurrency(pendingCashTotal, "CUP", state.rates)} en efectivo de pedidos a domicilio aún sin cobrar: no cuentan en «debe haber en la caja». Cuando el repartidor te lo dé, márcalo como cobrado en el pedido o en el historial de tickets.
+            </p>
+          )}
         </div>
 
         {annulments.length > 0 && (
@@ -883,6 +929,16 @@ export function CierreCajaScreen() {
               <div className="text-base font-extrabold text-slate-900" id="expected-cash-in-drawer">
                 {formatCurrency(expectedCashInDrawer, "CUP", state.rates)}
               </div>
+              {lateCashCollected > 0 && (
+                <div className="text-[11px] text-emerald-700 font-bold" id="drawer-late-collections-note">
+                  + {formatCurrency(lateCashCollected, "CUP", state.rates)} cobrados de pedidos a domicilio de turnos anteriores
+                </div>
+              )}
+              {pendingCashTotal > 0 && (
+                <div className="text-[11px] text-amber-700 font-bold" id="drawer-pending-note">
+                  {formatCurrency(pendingCashTotal, "CUP", state.rates)} de pedidos a domicilio aún por cobrar (no cuentan aquí)
+                </div>
+              )}
               {drawerExpensesCUP > 0 && (
                 <div className="text-[11px] text-rose-700 font-bold" id="drawer-expenses-note">
                   − {formatCurrency(drawerExpensesCUP, "CUP", state.rates)} en gastos pagados con dinero de la caja
@@ -1216,6 +1272,16 @@ export function CierreCajaScreen() {
         )}
       </div>
 
+      {previewClosing && (
+        <ZReportModal
+          closing={previewClosing}
+          preview
+          onOpenAudit={(report) => setAuditModalReport(report)}
+          onConfirm={confirmClosing}
+          onClose={() => setPreviewClosing(null)}
+        />
+      )}
+
       {/* Printable and Digitally Shareable Z-Report Modal for Today or Historic Closing */}
       {(lastClosing || selectedHistoricalClosing) && (
         <ZReportModal
@@ -1298,8 +1364,12 @@ function ZReportModal({
   closing,
   onClose,
   onOpenAudit,
+  preview = false,
+  onConfirm,
 }: {
   closing: DailyClosing;
+  preview?: boolean;
+  onConfirm?: () => void;
   onClose: () => void;
   onOpenAudit?: (report: AuditReport) => void;
   onShareText?: (text: string) => void;
@@ -1450,11 +1520,16 @@ function ZReportModal({
           className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-black/10 flex flex-col max-h-[calc(88vh/var(--app-scale,1))] print:max-w-none print:shadow-none print:border-none print:rounded-none animate-pop my-auto"
           onClick={(e) => e.stopPropagation()}
         >
+          {preview && (
+            <div id="z-preview-banner" className="order-first px-3.5 py-2 bg-amber-100 text-amber-900 text-[11px] font-bold border-b border-amber-300 print:hidden">
+              👀 Vista previa: el turno <b>todavía no está cerrado</b>. Revisa el informe y toca «Confirmar y cerrar el turno». Con la ✕ o «Volver sin cerrar» no se cierra nada.
+            </div>
+          )}
           {/* Header with Title and Close Button */}
           <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between print:hidden shrink-0">
             <div className="flex items-center gap-2">
               <IconClipboardCheck size={18} className="text-amber-400" />
-              <span className="font-extrabold text-xs">Comprobante Z - Cierre Diario</span>
+              <span className="font-extrabold text-xs">{preview ? "Vista previa del Informe Z" : "Comprobante Z - Cierre Diario"}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -1810,6 +1885,24 @@ function ZReportModal({
         </div>
 
         {/* Bottom Actions Footer */}
+        {preview ? (
+        <div className="p-3 bg-white border-t border-slate-200 print:hidden flex items-center gap-2 shrink-0">
+          <button
+            id="btn-z-preview-back"
+            onClick={onClose}
+            className="flex-1 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-extrabold text-xs cursor-pointer transition active:scale-98"
+          >
+            Volver sin cerrar
+          </button>
+          <button
+            id="btn-z-confirm"
+            onClick={onConfirm}
+            className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer transition active:scale-98"
+          >
+            ✅ Confirmar y cerrar el turno
+          </button>
+        </div>
+        ) : (
         <div className="p-3 bg-white border-t border-slate-200 print:hidden flex items-center gap-2 shrink-0">
           <button
             onClick={() => handleExecutePrint()}
@@ -1826,6 +1919,7 @@ function ZReportModal({
             Cerrar
           </button>
         </div>
+        )}
       </div>
     </div>
 

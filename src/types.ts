@@ -85,6 +85,8 @@ export type Sale = {
   annulledAt?: number;
   annulledBy?: string;
   annulReason?: string;
+  /** When a PENDIENTE sale was marked paid (a delivery collected later). */
+  paidAt?: number;
   /** CUP given back to the customer from the drawer when annulling a sale of an earlier shift. */
   refundedCash?: number;
   /** Home-delivery order this sale comes from (created when the order is marked «Entregado»). */
@@ -175,6 +177,10 @@ export type DailyClosing = {
   /** Ventas anuladas durante el turno (de este turno o de turnos anteriores) */
   annulments?: ClosingAnnulment[];
   transferSales: number; // Ventas por transferencia
+  /** Cash sales not collected yet (delivery orders handed over unpaid): in the total, not in the drawer. */
+  pendingCashSales?: number;
+  /** Cash of delivery orders of earlier shifts collected in this one: it is in the drawer now. */
+  lateCashCollections?: number;
   totalSales: number;
   totalTickets: number;
   expectedCash?: number; // Efectivo Esperado (Teórico) = openingCash + cashSales

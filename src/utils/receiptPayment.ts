@@ -39,6 +39,8 @@ export function receiptPaymentLines(s: ReceiptSale): ReceiptPaymentLine[] {
       { label: "Por transferencia", amount: transfer, note: pending ? "pendiente" : undefined },
     ];
   }
+  // A cash sale still pending (delivery handed over unpaid) has not received any money yet
+  if (s.paymentMethod === "cash" && status(s) === "PENDIENTE") return [{ label: "Por cobrar al entregar", amount: total, strong: true }];
   if (s.paymentMethod === "cash" && typeof s.cashPaid === "number" && s.cashPaid > 0) {
     return [
       { label: "Efectivo entregado", amount: s.cashPaid },

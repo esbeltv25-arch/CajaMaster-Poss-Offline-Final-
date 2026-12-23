@@ -1027,11 +1027,12 @@ export function buildZReportText(
   }
   lines.push(divider("-", cols));
 
-  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales - (closing.cashExpenses || 0) - (closing.cashRefunds || 0));
+  const expectedCash = closing.expectedCash ?? roundCurrency(closing.openingCash + closing.cashSales + (closing.lateCashCollections || 0) - (closing.cashExpenses || 0) - (closing.cashRefunds || 0));
 
   lines.push(padLine("FONDO APERTURA:", formatCurrency(closing.openingCash, "CUP", rates), cols));
   lines.push(padLine("VENTAS EFECTIVO:", formatCurrency(closing.cashSales, "CUP", rates), cols));
   lines.push(padLine("VENTAS TRANSFER.:", formatCurrency(closing.transferSales, "CUP", rates), cols));
+  if (closing.pendingCashSales) lines.push(padLine("POR COBRAR ENVIOS:", formatCurrency(closing.pendingCashSales, "CUP", rates), cols));
   lines.push(divider("-", cols));
   lines.push(padLine("TOTAL VENTAS DÍA:", formatCurrency(closing.totalSales, "CUP", rates), cols));
   lines.push(padLine("TOTAL TICKETS:", String(closing.totalTickets), cols));
@@ -1040,6 +1041,7 @@ export function buildZReportText(
   lines.push("CAJA (EFECTIVO):");
   lines.push(padLine("FONDO INICIAL:", formatCurrency(closing.openingCash, "CUP", rates), cols));
   lines.push(padLine("+ VENTAS EFECTIVO:", formatCurrency(closing.cashSales, "CUP", rates), cols));
+  if (closing.lateCashCollections) lines.push(padLine("+ COBROS ENVIOS ANT.:", formatCurrency(closing.lateCashCollections, "CUP", rates), cols));
   if (closing.cashExpenses) lines.push(padLine("- GASTOS DE CAJA:", formatCurrency(closing.cashExpenses, "CUP", rates), cols));
   if (closing.cashRefunds) lines.push(padLine("- DEVOLUCIONES:", formatCurrency(closing.cashRefunds, "CUP", rates), cols));
   lines.push(padLine("= DEBE HABER:", formatCurrency(expectedCash, "CUP", rates), cols));

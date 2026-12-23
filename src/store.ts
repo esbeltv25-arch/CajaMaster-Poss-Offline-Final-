@@ -297,6 +297,21 @@ export const DEFAULT_AGENCIES: DeliveryAgency[] = [
   },
 ];
 
+/** Merges two lists by id; for the same id the one with the newest updatedAt/createdAt wins. */
+function mergeById<T extends { id: string; updatedAt?: number; createdAt?: number }>(local: T[], remote?: T[]): T[] {
+  if (!Array.isArray(remote)) return local;
+  const map = new Map<string, T>();
+  for (const x of local) if (x && x.id) map.set(x.id, x);
+  for (const r of remote) {
+    if (!r || !r.id) continue;
+    const l = map.get(r.id);
+    const lt = l ? l.updatedAt || l.createdAt || 0 : -1;
+    const rt = r.updatedAt || r.createdAt || 0;
+    if (!l || rt >= lt) map.set(r.id, r); // ties: remote, as before (drivers have no updatedAt)
+  }
+  return [...map.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
 /** The fictitious demo agencies of earlier versions (fake phones and «API» keys). */
 const OLD_DEMO_AGENCY_IDS = new Set(["ag_mandao", "ag_enzona", "ag_habana_express"]);
 
@@ -1475,6 +1490,21 @@ export const actions = {
     if (before.paymentStatus !== status) syncService.broadcastSalePayment(saleId, status, gatewayReference || before.gatewayReference);
   },
 
+  /** A cash sale handed over unpaid (home delivery) was collected: the sale and its order become paid. */
+  markSaleCollected(saleId: string) {
+    const sale = _state.sales.find((s) => s.id === saleId);
+    if (!sale || sale.paymentStatus === "CANCELADO") return;
+    actions.updateSalePaymentStatus(saleId, "COMPLETADO");
+    if (sale.paymentMethod === "cash") {
+      _state = { ..._state, sales: _state.sales.map((s) => (s.id === saleId ? { ...s, cashPaid: s.total, change: 0 } : s)) };
+    }
+    const order = (_state.deliveries || []).find((o) => o.linkedSaleId === saleId || o.id === sale.deliveryOrderId);
+    if (order && order.paymentStatus !== "COMPLETADO") {
+      _state = { ..._state, deliveries: (_state.deliveries || []).map((o) => (o.id === order.id ? { ...o, paymentStatus: "COMPLETADO", updatedAt: Date.now() } : o)) };
+    }
+    emit();
+  },
+
   /** Sets a sale's payment state (no broadcast). Never touches an annulled sale. */
   applySalePayment(saleId: string, status: PaymentStatus, gatewayReference?: string) {
     if (!_state.sales.some((s) => s.id === saleId && s.paymentStatus !== "CANCELADO")) return;
@@ -1486,6 +1516,7 @@ export const actions = {
           ...s,
           paymentStatus: status,
           estado_pago: status,
+          paidAt: status === "COMPLETADO" ? s.paidAt || (s.paymentStatus !== "COMPLETADO" ? Date.now() : undefined) : undefined,
           gatewayReference: gatewayReference || s.gatewayReference,
           gatewayPayload: s.gatewayPayload
             ? {
@@ -2020,8 +2051,11 @@ export const actions = {
       openAccounts: remoteState.openAccounts && remoteState.openAccounts.length > 0 ? remoteState.openAccounts : _state.openAccounts,
       business: remoteState.business ? { ..._state.business, ...remoteState.business } : _state.business,
       ticketSequence: remoteState.ticketSequence ? Math.max(_state.ticketSequence, remoteState.ticketSequence) : _state.ticketSequence,
-      deliveries: remoteState.deliveries || _state.deliveries,
-      drivers: remoteState.drivers || _state.drivers,
+      // Orders and drivers are merged by id (newest wins): a device that does not have them
+      // must never wipe the orders of this one.
+      deliveries: mergeById(_state.deliveries || [], remoteState.deliveries),
+      drivers: mergeById(_state.drivers || [], remoteState.drivers),
+      deliverySequence: Math.max(_state.deliverySequence || 100, remoteState.deliverySequence || 0),
       // A device on an older version still sends the demo agencies: clean them on arrival too.
       ...(remoteState.deliveryAgencies
         ? (() => {
@@ -2136,8 +2170,8 @@ export const actions = {
       total,
       paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus === "COMPLETADO" ? "COMPLETADO" : "PENDIENTE",
-      cashPaid: order.paymentMethod === "cash" ? total : undefined,
-      change: order.paymentMethod === "cash" ? 0 : undefined,
+      cashPaid: order.paymentMethod === "cash" && order.paymentStatus === "COMPLETADO" ? total : undefined,
+      change: order.paymentMethod === "cash" && order.paymentStatus === "COMPLETADO" ? 0 : undefined,
       currency: "CUP",
       notes: `Pedido a domicilio #${order.orderNumber} · ${order.customerName || "cliente"}${order.driverName ? ` · repartidor: ${order.driverName}` : order.agencyName ? ` · agencia: ${order.agencyName}` : ""}${tip > 0 ? ` · propina de ${tip} CUP para el repartidor (no incluida)` : ""}`,
       keepAccounts: true,
@@ -2250,7 +2284,14 @@ export const actions = {
     } else if (updates.paymentStatus) {
       const sale = _state.sales.find((s) => s.id === after.linkedSaleId);
       const st: PaymentStatus = updates.paymentStatus === "COMPLETADO" ? "COMPLETADO" : "PENDIENTE";
-      if (sale && sale.paymentStatus !== "CANCELADO" && sale.paymentStatus !== st) actions.updateSalePaymentStatus(sale.id, st);
+      if (sale && sale.paymentStatus !== "CANCELADO" && sale.paymentStatus !== st) {
+        if (st === "COMPLETADO") actions.markSaleCollected(sale.id);
+        else {
+          actions.updateSalePaymentStatus(sale.id, st);
+          _state = { ..._state, sales: _state.sales.map((x) => (x.id === sale.id ? { ...x, cashPaid: undefined, change: undefined } : x)) };
+          emit();
+        }
+      }
     }
   },
 

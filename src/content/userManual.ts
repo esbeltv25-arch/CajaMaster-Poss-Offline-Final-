@@ -208,6 +208,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: [
           "No hace falta internet en la caja: el pago lo hace el cliente desde su teléfono.",
           "Las ventas pendientes se ven en el Historial de Tickets con «⏳ Esperando el SMS». Cuando llegue, toca «Marcar pagado», escribe el número de transacción y confirma.",
+          "Un pedido a domicilio en efectivo entregado sin cobrar sale como «🛵 Por cobrar (pedido a domicilio)». Su ticket dice «Por cobrar al entregar» en vez de «Efectivo entregado». Cuando te den el dinero, toca «✓ Marcar cobrado»: la venta y el pedido quedan pagados.",
         ],
       },
       {
@@ -366,6 +367,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         tips: [
           "Consulta todos los movimientos en «Historial / Kardex» de la pestaña STOCK.",
           "Con varios equipos conectados, lo que cambia en otro equipo también queda en el Kardex de este: las ventas de la terminal salen como «Venta #N» y los cambios de existencia como «Ajuste» con el responsable «Sincronización» y el motivo «Existencia actualizada desde otro equipo». Así, en el PDF del Kardex, el «antes → después» de cada fila empieza donde terminó la anterior.",
+          "Los pedidos a domicilio y los repartidores se juntan entre equipos: un equipo que no tiene un pedido nunca lo borra del otro. Si los dos tienen el mismo pedido, se queda la versión cambiada más tarde.",
           "Ventas que la Caja Central reenvía a una terminal (las que no le llegaron al momento): en el Kardex de la terminal salen como «Venta #N» con la nota «Venta hecha en otro equipo», no como ajuste. Si la venta llega antes que la existencia, la fila queda un momento con el mismo «antes» y «después» y se completa sola cuando llega la existencia.",
           "Al abrir la versión 1.6.47 la app corrige sola las filas antiguas de ese tipo: los ajustes «Existencia actualizada desde otro equipo» que eran en realidad ventas pasan a «Venta #N». Los ajustes que hiciste a mano no se tocan.",
           "En el PDF del Kardex, la tarjeta «Ajustes de stock» muestra cuánto subió o bajó la existencia por ajustes (con su signo) y cuántos ajustes hubo.",
@@ -606,6 +608,9 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Compara «Efectivo teórico esperado» con lo contado: verde = caja cuadrada, azul = sobrante, rojo = faltante.",
           "Opcional: cuenta el inventario físico producto por producto para comparar con el stock del sistema.",
           "Escribe observaciones si hace falta y toca «CERRAR DÍA Y REGISTRAR BALANCE Z».",
+          "Primero se abre la «Vista previa del Informe Z». Arriba un cartel amarillo dice que el turno todavía no está cerrado. Revisa las cifras: puedes sacar el PDF, el Excel o mandarlo por WhatsApp sin cerrar nada.",
+          "Si algo no cuadra, toca «Volver sin cerrar», la ✕ de arriba o fuera del informe. El turno sigue abierto y puedes corregir el conteo.",
+          "Cuando esté todo bien, toca «✅ Confirmar y cerrar el turno». Solo entonces se guarda el cierre, se hace la copia de seguridad y aparece «✅ Turno cerrado».",
         ],
       },
       {
@@ -618,7 +623,9 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Excel de un solo cierre: abre el Informe Z y toca «Excel». Elige «Almacenamiento Interno» (se guarda en Documentos) o compartir. El archivo se llama «Cierre_Caja_Z_(fecha)_(negocio).xlsx» y lleva: negocio, cajero, fecha (o «Fecha del turno» y «Cerrado el» si se cerró otro día), datos fiscales, el balance de caja con el descuadre y las observaciones, y el inventario contado.",
           "Para abrirlo en Android: toca el archivo en «Archivos → Documentos» o en WhatsApp; se abre con Excel, Google Sheets o WPS Office.",
           "Si está activado, se guarda una copia de seguridad automática al cerrar (ver capítulo «Copias de seguridad»).",
-          "Al tocar «Cerrar» en el Informe Z aparece el cartel «✅ Turno cerrado» con el nombre de quien cerró, las horas del turno, los tickets, el total vendido y si la caja cuadra. Así el vendedor sabe que su turno terminó.",
+          "Pedidos a domicilio en efectivo que aún no te han pagado: cuentan en el total vendido, pero no en «debe haber en la caja», porque ese dinero lo trae el repartidor. En el Cierre y en el Informe Z salen en una línea aparte: «Efectivo por cobrar (pedidos a domicilio)».",
+          "Cuando el repartidor te dé el dinero, márcalo: en el pedido (Pago → Pagado) o en el Historial de Tickets con «✓ Marcar cobrado». Si lo cobras en un turno posterior, ese Cierre lo suma a la caja con la línea «+ Cobros de pedidos a domicilio de turnos anteriores».",
+          "Al cerrar un Informe Z ya registrado (desde el historial) aparece el cartel «✅ Turno cerrado» con el nombre de quien cerró, las horas del turno, los tickets, el total vendido y si la caja cuadra. Así el vendedor sabe que su turno terminó.",
           "Con usuarios y PIN, toca «Pasar al turno siguiente (pedir PIN)»: se abre «¿Quién trabaja ahora?» y la siguiente persona entra con su PIN. Sin usuarios, el botón dice «Empezar el turno siguiente».",
         ],
         tips: ["Puedes hacer varios cierres en el mismo día (uno por turno): cada uno cuenta solo las ventas desde el anterior."],

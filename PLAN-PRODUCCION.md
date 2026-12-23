@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.70**: Ajustes debe mostrar «1.6.70». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.71**: Ajustes debe mostrar «1.6.71». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -72,6 +72,7 @@ Hazla en la **versión 1.6.70**: Ajustes debe mostrar «1.6.70». Si no, cierra 
 - [x] ✅ **Agencias de demostración que volvían** (22/12, 1.6.68 en el teléfono): llegaban por la sincronización desde otro equipo sin actualizar. Desde la 1.6.69 se limpian también al sincronizar y al restaurar una copia antigua. *(Pruebas: 4/4.)*
 - [x] ✅ **Agencias reales en el teléfono** (23/12, 1.6.69): salen las 5, con su aviso, y Cubapack con «Llamar».
 - [x] ✅ **Lector de pedidos** (1.6.70): el pago en efectivo ya no sale como EnZona si el cliente se llama Pérez, Gómez…; los teléfonos extranjeros se leen completos; saca el nombre de «Hola, soy Juan Pérez». Textos sin «comandas» y ejemplos de Cuba. *(Pruebas: 5/5, 4/4, 19/19 y pegar WhatsApp → entregado → Cierre: 6/6.)*
+- [x] ✅ **Cierre: vista previa y pedidos sin cobrar** (1.6.71): «CERRAR DÍA» abre primero la vista previa del Informe Z; la ✕ o «Volver sin cerrar» no cierran nada, solo «Confirmar y cerrar el turno». El efectivo de pedidos a domicilio entregados sin cobrar no cuenta en «debe haber en la caja» (línea «Efectivo por cobrar»); «✓ Marcar cobrado» en el historial, y si se cobra en otro turno se suma a esa caja. El ticket ya no dice «Efectivo entregado» si no se cobró. Al sincronizar, los pedidos y repartidores se juntan por id y no se borran. *(Pruebas: vista previa → cobro en el turno siguiente 15/15, sincronización 4/4, Envíos 19/19 y 6/6.)*
 - Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---
