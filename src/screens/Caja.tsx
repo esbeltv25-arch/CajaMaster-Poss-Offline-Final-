@@ -1750,10 +1750,25 @@ export function CajaScreen({
                         {/* Quick actions for Pending Online Gateway Sales */}
                         {isPending && (
                           <div className="pt-2 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[10px] text-amber-900 font-bold shrink-0">⏳ Esperando el SMS</span>
-                            <MarkPaidInline
-                              onConfirm={(tx) => actions.updateSalePaymentStatus(sale.id, "COMPLETADO", tx)}
-                            />
+                            {sale.paymentMethod === "cash" ? (
+                              <>
+                                <span className="text-[10px] text-amber-900 font-bold shrink-0">🛵 Por cobrar{sale.deliveryOrderId ? " (pedido a domicilio)" : ""}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => actions.markSaleCollected(sale.id)}
+                                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer"
+                                >
+                                  ✓ Marcar cobrado
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-[10px] text-amber-900 font-bold shrink-0">⏳ Esperando el SMS</span>
+                                <MarkPaidInline
+                                  onConfirm={(tx) => actions.updateSalePaymentStatus(sale.id, "COMPLETADO", tx)}
+                                />
+                              </>
+                            )}
                           </div>
                         )}
                       </div>

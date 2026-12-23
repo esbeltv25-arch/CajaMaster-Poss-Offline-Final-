@@ -1,9 +1,9 @@
 {
-  "version": "1.6.70",
-  "versionCode": 1478,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.70.zip",
+  "version": "1.6.71",
+  "versionCode": 1479,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.71.zip",
   "mandatory": false,
-  "changelog": "Envíos: el lector de pedidos ya no confunde un pago en efectivo con EnZona cuando el cliente se apellida Pérez, Gómez o Rodríguez; saca el nombre de mensajes informales («Hola, soy Juan Pérez»); lee completos los teléfonos extranjeros. Textos sin «comandas», ejemplos de Cuba y estados del pedido que ya no se cortan.",
+  "changelog": "1.6.71: el Informe Z se revisa antes de cerrar (vista previa con «Confirmar y cerrar el turno»; la ✕ ya no cierra). Los pedidos a domicilio en efectivo sin cobrar no cuentan en la caja y salen como «Efectivo por cobrar». «Marcar cobrado» en el historial. Los pedidos ya no se borran al sincronizar con otro equipo.",
   "releaseDate": "2026-12-23",
   "minNativeVersionCode": 1000
 }

@@ -11,7 +11,7 @@ import { inventoryFlowTextLines } from "./inventoryFlow";
 import { annulmentLine } from "./annulments";
 
 export function zExpectedCash(c: DailyClosing): number {
-  return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales - (c.cashExpenses || 0) - (c.cashRefunds || 0));
+  return c.expectedCash ?? roundCurrency(c.openingCash + c.cashSales + (c.lateCashCollections || 0) - (c.cashExpenses || 0) - (c.cashRefunds || 0));
 }
 
 /**
@@ -75,6 +75,7 @@ export function zSalesRows(c: DailyClosing, rates?: ExchangeRates): ZRow[] {
   return [
     { label: "Ventas en efectivo", value: f(c.cashSales) },
     { label: "Ventas por transferencia", value: f(c.transferSales) },
+    ...(c.pendingCashSales ? [{ label: "Efectivo por cobrar (pedidos a domicilio)", value: f(c.pendingCashSales) }] : []),
     { label: "TOTAL VENDIDO", value: f(c.totalSales), strong: true },
     { label: "Tickets emitidos", value: String(c.totalTickets) },
   ];
@@ -87,6 +88,7 @@ export function zCashRows(c: DailyClosing, rates?: ExchangeRates): ZRow[] {
     { label: "Fondo inicial (había al abrir)", value: f(c.openingCash) },
     { label: "+ Ventas en efectivo", value: f(c.cashSales) },
   ];
+  if (c.lateCashCollections) rows.push({ label: "+ Cobros de pedidos a domicilio de turnos anteriores", value: f(c.lateCashCollections) });
   if (c.cashExpenses) rows.push({ label: "- Gastos pagados de la caja", value: f(c.cashExpenses) });
   if (c.cashRefunds) rows.push({ label: "- Devoluciones pagadas de la caja", value: f(c.cashRefunds) });
   rows.push({ label: "= Debe haber en la caja", value: f(zExpectedCash(c)), strong: true });
