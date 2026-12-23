@@ -71,7 +71,7 @@ Hazla en la **versión 1.6.70**: Ajustes debe mostrar «1.6.70». Si no, cierra 
 - [ ] En el teléfono: crear un pedido con un producto real (p. ej. Ratón), despacharlo, marcarlo «Entregado» y ver que el stock baja y el Cierre lo cuenta.
 - [x] ✅ **Agencias de demostración que volvían** (22/12, 1.6.68 en el teléfono): llegaban por la sincronización desde otro equipo sin actualizar. Desde la 1.6.69 se limpian también al sincronizar y al restaurar una copia antigua. *(Pruebas: 4/4.)*
 - [x] ✅ **Agencias reales en el teléfono** (23/12, 1.6.69): salen las 5, con su aviso, y Cubapack con «Llamar».
-- [x] ✅ **Lector de pedidos** (1.6.70): el pago en efectivo ya no sale como EnZona si el cliente se llama Pérez, Gómez…; los teléfonos extranjeros se leen completos. Textos sin «comandas» y ejemplos de Cuba. *(Pruebas: 5/5 y 19/19.)*
+- [x] ✅ **Lector de pedidos** (1.6.70): el pago en efectivo ya no sale como EnZona si el cliente se llama Pérez, Gómez…; los teléfonos extranjeros se leen completos; saca el nombre de «Hola, soy Juan Pérez». Textos sin «comandas» y ejemplos de Cuba. *(Pruebas: 5/5, 4/4, 19/19 y pegar WhatsApp → entregado → Cierre: 6/6.)*
 - Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---

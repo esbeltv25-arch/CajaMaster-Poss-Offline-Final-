@@ -880,6 +880,11 @@ export function parseWhatsAppOrderText(
 
   // 2. Name fallback: look for greetings with a name like "Hola soy Alejandro" or "A nombre de Alejandro"
   if (!customerName) {
+    // "Hola buenas, soy Juan Pérez", "me llamo Ana", "mi nombre es Luis Gómez": capitalised words only.
+    const introMatch = rawText.match(/(?:\bsoy|\bme\s+llamo|\bmi\s+nombre\s+es|\ba\s+nombre\s+de)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]+(?:[ \t]+(?:de[ \t]+(?:la[ \t]+)?)?[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+){0,3})/);
+    if (introMatch) customerName = introMatch[1].trim();
+  }
+  if (!customerName) {
     const greetingNameMatch = rawText.match(/(?:hola\s+(?:soy|es)|a\s+nombre\s+de|para)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ\s]{3,30})/i);
     if (greetingNameMatch) {
       customerName = greetingNameMatch[1].trim();
