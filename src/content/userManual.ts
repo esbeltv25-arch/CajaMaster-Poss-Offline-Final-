@@ -611,6 +611,8 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Primero se abre la «Vista previa del Informe Z». Arriba un cartel amarillo dice que el turno todavía no está cerrado. Revisa las cifras: puedes sacar el PDF, el Excel o mandarlo por WhatsApp sin cerrar nada.",
           "Si algo no cuadra, toca «Volver sin cerrar», la ✕ de arriba o fuera del informe. El turno sigue abierto y puedes corregir el conteo.",
           "Cuando esté todo bien, toca «✅ Confirmar y cerrar el turno». Solo entonces se guarda el cierre, se hace la copia de seguridad y aparece «✅ Turno cerrado».",
+          "Si al abrir la app sale «No se pudieron leer los datos guardados», ciérrala del todo (quítala de las apps recientes) y ábrela otra vez antes de vender o cerrar caja.",
+          "Si te faltan cierres o ventas: Ajustes → Copia de seguridad → «📤 Restaurar». Si arriba sale «🗂️ Copias apartadas automáticamente», toca «Revisar» en la que tenga más cierres: verás qué contiene y solo se restaura si tocas «Confirmar y Restaurar». En Ajustes → Diagnóstico, «Arranques recientes» dice si hubo algún problema al abrir la app.",
           "La copia de seguridad automática del cierre ya lleva ese cierre dentro. Si algún día la restauras, el turno sigue cerrado y no vuelven a salir sus ventas.",
         ],
       },

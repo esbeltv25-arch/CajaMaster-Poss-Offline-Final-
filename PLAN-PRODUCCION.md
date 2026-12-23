@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.72**: Ajustes debe mostrar «1.6.72». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.73**: Ajustes debe mostrar «1.6.73». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -74,6 +74,7 @@ Hazla en la **versión 1.6.72**: Ajustes debe mostrar «1.6.72». Si no, cierra 
 - [x] ✅ **Lector de pedidos** (1.6.70): el pago en efectivo ya no sale como EnZona si el cliente se llama Pérez, Gómez…; los teléfonos extranjeros se leen completos; saca el nombre de «Hola, soy Juan Pérez». Textos sin «comandas» y ejemplos de Cuba. *(Pruebas: 5/5, 4/4, 19/19 y pegar WhatsApp → entregado → Cierre: 6/6.)*
 - [x] ✅ **Cierre: vista previa y pedidos sin cobrar** (1.6.71): «CERRAR DÍA» abre primero la vista previa del Informe Z; la ✕ o «Volver sin cerrar» no cierran nada, solo «Confirmar y cerrar el turno». El efectivo de pedidos a domicilio entregados sin cobrar no cuenta en «debe haber en la caja» (línea «Efectivo por cobrar»); «✓ Marcar cobrado» en el historial, y si se cobra en otro turno se suma a esa caja. El ticket ya no dice «Efectivo entregado» si no se cobró. Al sincronizar, los pedidos y repartidores se juntan por id y no se borran. *(Pruebas: vista previa → cobro en el turno siguiente 15/15, sincronización 4/4, Envíos 19/19 y 6/6.)* *(Probado en el teléfono: vista previa sin cerrar, «Efectivo por cobrar» 31,300, «Marcar cobrado» en #61 y #62.)*
 - [x] ✅ **Ajustes tras la prueba** (1.6.72): la copia automática del cierre guarda ya ese cierre (antes se guardaba el estado de justo antes); los pedidos no repiten número aunque se pierdan (mira también el «pedido #N» de las ventas); el paso «Entregado» cabe en una línea; la auditoría menciona el efectivo por cobrar.
+- [x] ✅ **Datos a salvo al actualizar** (1.6.73): tras actualizar se perdieron los cierres de las 13:23 y 14:00. Causa posible: si al reiniciar el almacén no responde en 4 s, la app usa una copia de reserva, y en el siguiente arranque esa copia (más nueva, pero más pobre) pisaba los datos sin guardarlos. Ahora: 3 intentos antes de usar la reserva; aviso para cerrar y abrir la app; una copia con menos cierres o ventas nunca pisa los datos; lo descartado queda en «Copias apartadas automáticamente» (Copia de seguridad → Restaurar → Revisar); el diagnóstico muestra los últimos arranques. *(Pruebas: 7/7 y recarga con cierres 2→2.)*
 - Pendiente para más adelante: los pedidos a domicilio aún no se sincronizan entre equipos (las ventas que generan sí).
 
 ---

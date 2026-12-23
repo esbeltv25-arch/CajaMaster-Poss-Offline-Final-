@@ -1,9 +1,9 @@
 {
-  "version": "1.6.72",
-  "versionCode": 1480,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.72.zip",
+  "version": "1.6.73",
+  "versionCode": 1481,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.73.zip",
   "mandatory": false,
-  "changelog": "1.6.72: la copia automática del cierre ya incluye ese cierre; los pedidos nunca repiten número; «Entregado» ya no se parte en dos líneas; la auditoría explica el efectivo por cobrar.",
+  "changelog": "1.6.73: los datos guardados ya no se pueden pisar con una copia de reserva más pobre al reiniciar tras una actualización; la versión descartada se guarda aparte y se puede revisar en Copia de seguridad → Restaurar; el diagnóstico muestra los últimos arranques.",
   "releaseDate": "2026-12-23",
   "minNativeVersionCode": 1000
 }

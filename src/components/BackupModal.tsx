@@ -19,6 +19,7 @@ import {
   buildAllClosingsCsvPayload,
 } from "../utils/csvExport";
 import { StorageDestinationModal } from "./StorageDestinationModal";
+import { listAsideCopies, readAsideCopy, type AsideCopy } from "../services/stateStorage";
 import type { FileExportPayload } from "../utils/fileStorage";
 import {
   buildBackupPayload,
@@ -69,6 +70,12 @@ export function BackupModal({
       setHistoryList(getBackupHistory());
     }
   }, [isOpen]);
+
+  const [asideCopies, setAsideCopies] = useState<AsideCopy[]>([]);
+  useEffect(() => {
+    if (!isOpen || activeTab !== "import") return;
+    listAsideCopies().then(setAsideCopies).catch(() => setAsideCopies([]));
+  }, [isOpen, activeTab]);
 
   if (!isOpen) return null;
 
@@ -201,6 +208,18 @@ export function BackupModal({
    * settings (users, PINs, audit log, printers…), 3) replaces the data, 4) writes it to disk
    * and 5) restarts the app so every screen and service reads the restored settings.
    */
+  // Copies kept apart by the app itself (a start that found two different copies of the data)
+  const reviewAsideCopy = async (c: AsideCopy) => {
+    setImportError(null);
+    const snapshot = await readAsideCopy(c.key).catch(() => null);
+    if (!snapshot) return setImportError("No se pudo leer esa copia apartada.");
+    const res = parseBackupFile(JSON.stringify({ snapshot, metadata: { timestamp: c.at, appVersion: "" } }));
+    if (res.ok) {
+      setImportedData(res.backup);
+      setTimeout(() => document.getElementById("restore-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    } else setImportError((res as { ok: false; error: string }).error);
+  };
+
   const performRestore = async (backup: ParsedBackup, doneMsg: string) => {
     setRestoring(true);
     setImportError(null);
@@ -610,6 +629,31 @@ export function BackupModal({
             {/* TAB 4: RESTAURAR DESDE ARCHIVO JSON */}
             {activeTab === "import" && (
               <div className="space-y-3.5">
+                {asideCopies.length > 0 && (
+                  <div id="aside-copies" className="p-3.5 bg-sky-50 rounded-2xl border border-sky-200 text-xs text-sky-950 space-y-2">
+                    <div className="font-extrabold">🗂️ Copias apartadas automáticamente ({asideCopies.length})</div>
+                    <p className="leading-relaxed">
+                      Al arrancar, la app encontró dos versiones distintas de los datos y guardó aparte la que no usó. Si te faltan cierres o ventas, revisa aquí si están. Nada se cambia hasta que confirmes.
+                    </p>
+                    {asideCopies.map((c) => (
+                      <div key={c.key} className="flex items-center justify-between gap-2 bg-white rounded-xl border border-sky-100 p-2">
+                        <div className="min-w-0">
+                          <div className="font-bold">{new Date(c.at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}</div>
+                          <div className="text-[11px] text-slate-600">
+                            {c.sales} ventas · {c.closings} cierres · {c.products} productos — {c.reason}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void reviewAsideCopy(c)}
+                          className="shrink-0 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-[11px] cursor-pointer"
+                        >
+                          Revisar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 space-y-1.5">
                   <div className="font-extrabold flex items-center gap-1.5">
                     <IconAlert size={15} className="text-amber-600" />

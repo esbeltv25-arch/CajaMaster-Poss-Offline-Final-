@@ -60,6 +60,87 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
+/** Right after an update the WebView restarts while the old page may still be writing: try a few times. */
+async function openDbWithRetry(tries = 3): Promise<IDBDatabase> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await openDb();
+    } catch (e) {
+      last = e;
+      if (typeof indexedDB === "undefined") break;
+      await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+// ---------------------------------------------------------------------------
+// Start-up log: what happened at each start (kept in localStorage, last 15), for the diagnostics
+// ---------------------------------------------------------------------------
+export const STORAGE_LOG_KEY = "cajamaster_storage_log";
+export type StorageLogEntry = { at: number; backend: StorageBackend; event: string; sales?: number; closings?: number };
+function logStart(entry: StorageLogEntry) {
+  try {
+    const prev = JSON.parse(localStorage.getItem(STORAGE_LOG_KEY) || "[]");
+    const list = Array.isArray(prev) ? prev : [];
+    localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify([entry, ...list].slice(0, 15)));
+  } catch {
+    /* ignore */
+  }
+}
+export function readStorageLog(): StorageLogEntry[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORAGE_LOG_KEY) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+const ASIDE_PREFIX = "aside_";
+const MAX_ASIDE = 5;
+/** Keeps a full copy of the data apart (never shown as current data); only the newest 5 stay. */
+async function keepAside(d: IDBDatabase, data: any, reason: string): Promise<void> {
+  const tx = d.transaction([KV], "readwrite");
+  const store = tx.objectStore(KV);
+  store.put({ ...data, _keptAsideAt: Date.now(), _asideReason: reason }, `${ASIDE_PREFIX}${Date.now()}`);
+  const keys = (await req(store.getAllKeys())).map(String).filter((k) => k.startsWith(ASIDE_PREFIX)).sort();
+  keys.slice(0, Math.max(0, keys.length - MAX_ASIDE)).forEach((k) => store.delete(k));
+  await done(tx);
+}
+
+export type AsideCopy = { key: string; at: number; reason: string; sales: number; closings: number; products: number };
+/** Copies kept apart automatically (a start that found two different copies of the data). */
+export async function listAsideCopies(): Promise<AsideCopy[]> {
+  if (!db) return [];
+  const tx = db.transaction([KV], "readonly");
+  const store = tx.objectStore(KV);
+  const keys = (await req(store.getAllKeys())).map(String).filter((k) => k.startsWith(ASIDE_PREFIX));
+  const out: AsideCopy[] = [];
+  for (const key of keys) {
+    const v: any = await req(store.get(key));
+    if (!v || typeof v !== "object") continue;
+    out.push({
+      key,
+      at: Number(v._keptAsideAt) || Number(key.slice(ASIDE_PREFIX.length)) || 0,
+      reason: String(v._asideReason || "Copia antigua guardada aparte"),
+      sales: count(v, "sales"),
+      closings: count(v, "closings"),
+      products: count(v, "products"),
+    });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+/** The data of one copy kept apart, without its internal marks. */
+export async function readAsideCopy(key: string): Promise<any | null> {
+  if (!db || !key.startsWith(ASIDE_PREFIX)) return null;
+  const v: any = await req(db.transaction([KV], "readonly").objectStore(KV).get(key));
+  if (!v || typeof v !== "object") return null;
+  const { _keptAsideAt, _asideReason, _savedAt, ...rest } = v;
+  return rest;
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") return reject(new Error("IndexedDB no disponible"));
@@ -204,7 +285,7 @@ const count = (s: any, k: string) => (Array.isArray(s?.[k]) ? s[k].length : 0);
 export async function hydrateStateStorage(): Promise<void> {
   const legacy = readLegacy();
   try {
-    db = await openDb();
+    db = await openDbWithRetry();
     const { lean, images } = await readAll(db);
     images.forEach((v, k) => storedImages.set(k, v));
     const fromDb = lean ? join(lean, images) : null;
@@ -216,15 +297,17 @@ export async function hydrateStateStorage(): Promise<void> {
     //   downgrade, so it only wins if it holds at least as many records; otherwise it is kept
     //   aside in IndexedDB (never thrown away) and the IndexedDB data stays.
     const records = (s: any) => count(s, "sales") + count(s, "closings") + count(s, "products") + count(s, "movements");
+    // A copy that has fewer closings or sales than IndexedDB never replaces it, however new it is:
+    // a start that could not open IndexedDB (e.g. right after an update) may have saved a poorer copy.
+    const losesRecords = (a: any, b: any) => count(a, "closings") < count(b, "closings") || count(a, "sales") < count(b, "sales");
     let legacyWins = false;
     if (legacy) {
       if (!lean) legacyWins = true;
+      else if (losesRecords(legacy, fromDb)) legacyWins = false;
       else if (typeof legacy._savedAt === "number") legacyWins = legacy._savedAt > (lean._savedAt || 0);
       else legacyWins = records(legacy) >= records(fromDb);
       if (!legacyWins) {
-        const tx = db.transaction([KV], "readwrite");
-        tx.objectStore(KV).put({ ...legacy, _keptAsideAt: Date.now() }, `aside_${Date.now()}`);
-        await done(tx).catch(() => {});
+        await keepAside(db, legacy, "Copia de reserva (localStorage) que tenía menos datos").catch(() => {});
         try {
           localStorage.removeItem(LEGACY_STATE_KEY);
         } catch {
@@ -237,6 +320,8 @@ export async function hydrateStateStorage(): Promise<void> {
     if (legacy && legacyWins) {
       // Data in localStorage is newer (first start of this version, or written by an older
       // version / a start without IndexedDB). Keep the photos IndexedDB already has.
+      // The IndexedDB data is kept apart first, so nothing is ever lost.
+      if (fromDb) await keepAside(db, fromDb, "Datos que había antes de usar la copia de reserva").catch(() => {});
       const merged = {
         ...legacy,
         products: Array.isArray(legacy.products)
@@ -269,6 +354,7 @@ export async function hydrateStateStorage(): Promise<void> {
       cached = fromDb;
     }
     backend = "indexeddb";
+    logStart({ at: Date.now(), backend, event: legacy ? (legacyWins ? "Copia de reserva usada" : "Copia de reserva apartada") : "Normal", sales: count(cached, "sales"), closings: count(cached, "closings") });
     // Ask the browser not to clear this data when the phone is short of space
     try {
       void navigator.storage?.persist?.();
@@ -280,6 +366,19 @@ export async function hydrateStateStorage(): Promise<void> {
     db = null;
     backend = "localStorage";
     cached = legacy;
+    logStart({ at: Date.now(), backend, event: "No se pudo abrir IndexedDB: " + String((err as any)?.message || err), sales: count(legacy, "sales"), closings: count(legacy, "closings") });
+    if (typeof window !== "undefined" && typeof indexedDB !== "undefined") {
+      setTimeout(() => {
+        try {
+          window.alert(
+            "⚠️ No se pudieron leer los datos guardados de este teléfono.\n\n" +
+              "Cierra CajaMaster del todo (quítala de las apps recientes) y ábrela de nuevo ANTES de vender o cerrar caja."
+          );
+        } catch {
+          /* ignore */
+        }
+      }, 0);
+    }
   }
 }
 
