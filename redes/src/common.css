@@ -1,0 +1,9 @@
+@font-face{font-family:J;src:url(/home/user/CajaMaster-Poss-Offline-Final-/web/fonts/plus-jakarta-sans-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:J;src:url(/home/user/CajaMaster-Poss-Offline-Final-/web/fonts/plus-jakarta-sans-latin-800-normal.woff2);font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{font-family:J,sans-serif;color:#fff;overflow:hidden}
+.bg{background:radial-gradient(120% 140% at 80% 10%,#0f5a43 0%,#0b2a22 45%,#061611 100%)}
+.gold{color:#fbbf24}
+.phone{border-radius:44px;border:10px solid #0b0f0d;box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 2px #2a3a34;overflow:hidden;background:#000}
+.phone img{display:block;width:100%}
+.chip{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#0b1a16;font-weight:800;border-radius:16px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
