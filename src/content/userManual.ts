@@ -1366,7 +1366,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         steps: [
           "En el teléfono de la tienda: Ajustes → «Dueño a distancia» → «Activar en este negocio». Aparece un código que empieza por CMD-.",
           "Toca «Enviar al dueño» y mándaselo por WhatsApp o Telegram: lleva un enlace y el código.",
-          "El dueño abre el enlace en el navegador, o en la app toca «Soy el dueño: ver mi negocio a distancia» (en la pantalla de activación) o Ajustes → «Ver un negocio como dueño» y escribe el código.",
+          "El dueño abre el enlace en el navegador (desde la 1.6.75 empieza por app.cajamasterpos.com; los enlaces antiguos siguen funcionando mientras tanto), o en la app toca «Soy el dueño: ver mi negocio a distancia» (en la pantalla de activación) o Ajustes → «Ver un negocio como dueño» y escribe el código.",
         ],
         bullets: [
           "Ve: ventas de hoy, la semana y el mes, ganancia, efectivo y transferencias, gastos, resultado e impuestos estimados del mes, gráfico de 14 días, lo más vendido, vendedores, productos por acabarse, último cierre con descuadre e inventario valorado.",
