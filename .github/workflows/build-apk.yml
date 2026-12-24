@@ -143,11 +143,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="apk-v${{ steps.ver.outputs.version }}-${{ github.run_number }}"
-          gh release create "$TAG" "out/${{ steps.out.outputs.name }}" \
-            --title "APK CajaMaster ${{ steps.ver.outputs.version }} (compilación ${{ github.run_number }})" \
-            --notes "APK de ${{ steps.sign.outputs.mode }} generado automáticamente desde ${{ github.sha }}. Huella de la firma: ${{ steps.out.outputs.fingerprint }}. Descárgalo desde el teléfono y ábrelo para instalarlo." \
-            --prerelease \
-            --target "${{ github.sha }}"
+          NOTES="APK de ${{ steps.sign.outputs.mode }} generado automáticamente desde ${{ github.sha }}. Huella de la firma: ${{ steps.out.outputs.fingerprint }}. Descárgalo desde el teléfono y ábrelo para instalarlo."
+          if [ "${{ steps.sign.outputs.mode }}" = "produccion" ] && [ "${{ github.ref_name }}" = "main" ]; then
+            # Production build from main: a normal release marked «latest», with a copy named CajaMaster.apk.
+            # Fixed download link for the web, the e-mail replies, the Telegram bot and WhatsApp:
+            # https://github.com/${{ github.repository }}/releases/latest/download/CajaMaster.apk
+            cp "out/${{ steps.out.outputs.name }}" out/CajaMaster.apk
+            gh release create "$TAG" "out/${{ steps.out.outputs.name }}" out/CajaMaster.apk \
+              --title "CajaMaster ${{ steps.ver.outputs.version }}" \
+              --notes "$NOTES" \
+              --latest \
+              --target "${{ github.sha }}"
+          else
+            gh release create "$TAG" "out/${{ steps.out.outputs.name }}" \
+              --title "APK CajaMaster ${{ steps.ver.outputs.version }} (compilación ${{ github.run_number }})" \
+              --notes "$NOTES" \
+              --prerelease \
+              --target "${{ github.sha }}"
+          fi
 
       - name: Resumen
         run: |

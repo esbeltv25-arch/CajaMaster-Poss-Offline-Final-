@@ -1,9 +1,9 @@
 {
-  "version": "1.6.73",
-  "versionCode": 1481,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.73.zip",
+  "version": "1.6.74",
+  "versionCode": 1482,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.74.zip",
   "mandatory": false,
-  "changelog": "1.6.73: los datos guardados ya no se pueden pisar con una copia de reserva más pobre al reiniciar tras una actualización; la versión descartada se guarda aparte y se puede revisar en Copia de seguridad → Restaurar; el diagnóstico muestra los últimos arranques.",
-  "releaseDate": "2026-12-23",
+  "changelog": "1.6.74: las copias de seguridad, PDF y Excel se guardan en Documentos → CajaMaster (antes Documentos → Documents). Enlace fijo de descarga del APK de producción.",
+  "releaseDate": "2026-12-24",
   "minNativeVersionCode": 1000
 }

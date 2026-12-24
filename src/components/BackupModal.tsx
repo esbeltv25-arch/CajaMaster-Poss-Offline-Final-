@@ -497,7 +497,7 @@ export function BackupModal({
                     <li>El desglose financiero de efectivo, transferencias y descuadres.</li>
                   </ul>
                   <p className="text-[11px] text-emerald-800 pt-1">
-                    El archivo se guarda en la memoria interna del equipo (carpeta <code>Documents/</code> o <code>Descargas</code>) y queda registrado en el historial para auditoría inmediata.
+                    El archivo se guarda en la memoria interna del equipo (carpeta <code>Documents/CajaMaster</code>; en el navegador, <code>Descargas</code>) y queda registrado en el historial para auditoría inmediata.
                   </p>
                 </div>
 

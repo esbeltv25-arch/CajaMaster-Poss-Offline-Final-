@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.73**: Ajustes debe mostrar «1.6.73». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.74**: Ajustes debe mostrar «1.6.74». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -87,10 +87,19 @@ Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
 
 ## Fase 2 — APK de producción (juntos)
 
-1. **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat. Como el repositorio es **público**, la llave (`cajamaster-release.p12`) quedará a la vista protegida solo por esa contraseña: que sea **larga y aleatoria** (20 caracteres o más, generada por el gestor de contraseñas). La llave se crea una sola vez y solo desde `main` (al fusionar o con «Run workflow» en Actions).
-2. **Generar la primera APK de producción** (GitHub Actions) y comprobar que se instala bien y qué dice Play Protect.
-3. **Pasar tus teléfonos de prueba a producción:** copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
-4. **Enlace de descarga** de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
+> **Comprobado el 23/12/2026:** el límite de GitHub que se llenó en diciembre era el **almacenamiento de Actions** (0,5 GB, se reinicia el 1/1/2027), **no** las compilaciones. Desde la PR #80 las compilaciones no guardan nada ahí (0 copias), el repositorio es público (minutos gratis) y el APK se publica en **Releases**, que no cuenta en ese límite. Las compilaciones de hoy terminaron bien, así que **no hace falta esperar a enero**.
+>
+> **Orden para el 24/12:**
+> 1. Copia de seguridad total en cada teléfono de prueba (Ajustes → Copia de seguridad → Respaldo total) y mandarla fuera del teléfono (correo o Drive).
+> 2. Crear la contraseña (gestor de contraseñas, 20+ caracteres) y guardarla en GitHub → Settings → Secrets and variables → Actions → `ANDROID_KEYSTORE_PASSWORD`. Nunca en el chat.
+> 3. Actions → «Compilar APK Android» → «Run workflow» en `main`. Crea la llave (un commit del bot en `main`) y publica `CajaMaster-<versión>-produccion.apk` en Releases. Anotar la huella SHA-256 del resumen.
+> 4. En un teléfono: desinstalar la app de prueba (Android no deja instalar encima una APK con otra firma), instalar la de producción, restaurar la copia y mirar Play Protect, el ID del equipo y la licencia.
+> 5. Si el ID cambia: licencia nueva para ese ID con el generador.
+
+1. ✅ **Contraseña de la llave de firma.** Tú la inventas y la guardas en un sitio seguro (gestor de contraseñas y una copia en papel), y la pones en GitHub → Settings → Secrets → Actions con el nombre `ANDROID_KEYSTORE_PASSWORD`. **No se puede perder nunca**: sin ella no se pueden publicar actualizaciones. Nunca la escribas en el chat. Como el repositorio es **público**, la llave (`cajamaster-release.p12`) quedará a la vista protegida solo por esa contraseña: que sea **larga y aleatoria** (20 caracteres o más, generada por el gestor de contraseñas). La llave se crea una sola vez y solo desde `main` (al fusionar o con «Run workflow» en Actions).
+2. ✅ **Generar la primera APK de producción** (24/12/2026): `CajaMaster-1.6.73-produccion.apk`, release `apk-v1.6.73-348`, huella SHA-256 `C0:48:88:8A:CD:06:91:63:52:D3:0D:6A:CE:AD:2E:9B:E2:1F:AC:FF:4E:21:DB:E5:9B:5E:64:17:C0:4F:68:1B`. Play Protect no mostró ningún aviso. La contraseña la creó el Claude del Mac sin mostrarla (llavero del Mac + secreto de GitHub + copia del usuario).
+3. ✅ **Pasar tus teléfonos de prueba a producción** (teléfono principal hecho el 24/12: 55 ventas, 1 cierre y 5 productos restaurados; el ID cambió y se generó licencia nueva). Ojo: `adb install` instala también en Dual Messenger (sale un segundo icono con burbuja azul); usar `adb install --user 0`. Los pasos: copia de seguridad → desinstalar la app de prueba → instalar la de producción → restaurar la copia. Comprobar si el ID del equipo cambia; si cambia, generar una licencia nueva para ese ID.
+4. **Enlace de descarga** (fijo desde la 1.6.74: `https://github.com/esbeltv25-arch/CajaMaster-Poss-Offline-Final-/releases/latest/download/CajaMaster.apk`, siempre la última de producción) de la APK en la web («Descargar»), en las respuestas automáticas del correo, en el bot de Telegram y en la respuesta rápida `/prueba` de WhatsApp.
 5. **Mover de Vercel a Cloudflare** (Vercel no permite uso comercial en el plan gratuito):
    - ✅ **Tasas de elTOQUE:** ya en Cloudflare (`api-worker/`, `api.cajamasterpos.com`, 1.6.7). La app usa primero elTOQUE directo y, si falla, este servidor; la ruta `/api/eltoque` de Vercel queda como respaldo hasta la mudanza.
    - ✅ **CajaMaster IA y dueño a distancia:** preparados en el mismo Worker (1.6.9): `/api/ai/chat` (consultas contadas en la base de datos gratuita D1) y `/api/owner`. La app usa primero `api.cajamasterpos.com` y, si no responde, Vercel. Publicado el 6/12/2026 (base de datos `cajamaster-api-db` y clave de Z.ai como secreto `AI_UPSTREAM_API_KEY`). Probado con un código CMIA real: «20 de 20» y, tras una pregunta, «19 de 20».

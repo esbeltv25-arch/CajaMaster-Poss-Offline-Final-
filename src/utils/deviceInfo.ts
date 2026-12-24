@@ -71,7 +71,7 @@ export function savedDataBytes(): { total: number; state: number } {
 /** Can the app write to the Documents folder? (closing backups, PDF and Excel go there) */
 async function canWriteDocuments(): Promise<boolean | null> {
   if (!Capacitor.isNativePlatform()) return null;
-  const path = `Documents/.cajamaster-prueba-${Date.now()}.txt`;
+  const path = `CajaMaster/.cajamaster-prueba-${Date.now()}.txt`;
   try {
     await Filesystem.writeFile({ path, data: "ok", directory: Directory.Documents, recursive: true, encoding: Encoding.UTF8 });
     await Filesystem.deleteFile({ path, directory: Directory.Documents }).catch(() => {});

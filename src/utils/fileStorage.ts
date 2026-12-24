@@ -213,7 +213,8 @@ export async function saveToInternalOrDownload(
     try {
       const base64Data = await blobToBase64(blob);
       await Filesystem.writeFile({
-        path: `Documents/${filename}`,
+        // Documents/CajaMaster/<file> (before 1.6.74 it was Documents/Documents/<file>)
+        path: `CajaMaster/${filename}`,
         data: base64Data,
         directory: Directory.Documents,
         recursive: true,
