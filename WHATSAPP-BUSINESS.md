@@ -61,7 +61,7 @@ Pago por Transfermóvil, EnZona o transferencia bancaria a cuenta en Cuba. ¿Cu�
 ```
 ¡Gracias por elegir CajaMaster! Para contratar tu plan:
 
-1️⃣ Envíanos el ID de tu equipo (aparece al abrir la app y empieza por CM-). Si aún no tienes la app, te mandamos el enlace.
+1️⃣ Envíanos el ID de tu equipo (aparece al abrir la app y empieza por CM-). Si aún no tienes la app, descárgala en https://cajamasterpos.com/descargar
 2️⃣ Te pasamos en privado los datos para pagar por Transfermóvil, EnZona o transferencia bancaria.
 3️⃣ En cuanto recibimos el pago, te enviamos tu clave.
 ```
