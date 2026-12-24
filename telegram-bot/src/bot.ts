@@ -49,7 +49,7 @@ export function answerFor(topic: Topic, opts: { plan?: PlanId; deviceId?: string
       text = [
         `${hi} ¡Genial! La <b>prueba gratis</b> dura 15 días, con todas las funciones:`,
         "",
-        "1️⃣ Instala la app (te enviamos el enlace por aquí).",
+        "1️⃣ Instala la app desde tu teléfono Android: https://cajamasterpos.com/descargar",
         "2️⃣ Al abrirla verás el <b>ID de tu equipo</b> (empieza por CM-). Envíanoslo con el botón «Enviar por Telegram» de la app, o escríbelo aquí.",
         "3️⃣ Te mandamos tu clave, la pegas en «Pegar clave» y a vender.",
         "",
@@ -71,7 +71,7 @@ export function answerFor(topic: Topic, opts: { plan?: PlanId; deviceId?: string
         `${hi} Gracias por elegir el plan <b>${p}</b>.`,
         "",
         "Incluye todas las funciones, las actualizaciones y nuestro soporte. Para contratarlo:",
-        "1️⃣ Envíanos el <b>ID de tu equipo</b> (aparece al abrir la app y empieza por CM-). Si aún no tienes la app, te mandamos el enlace.",
+        "1️⃣ Envíanos el <b>ID de tu equipo</b> (aparece al abrir la app y empieza por CM-). Si aún no tienes la app, descárgala en https://cajamasterpos.com/descargar",
         "2️⃣ Te pasamos en privado los datos para pagar por Transfermóvil, EnZona o transferencia bancaria.",
         "3️⃣ En cuanto recibimos el pago, te enviamos tu clave.",
       ].join("\n");

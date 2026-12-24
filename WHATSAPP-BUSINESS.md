@@ -35,7 +35,7 @@ En un chat, escribe `/` y elige la respuesta, o escribe `/prueba` y tócala.
 ```
 ¡Genial! La prueba gratis dura 15 días, con todas las funciones:
 
-1️⃣ Instala la app (te enviamos el enlace por aquí).
+1️⃣ Instala la app desde tu teléfono Android: https://cajamasterpos.com/descargar
 2️⃣ Al abrirla verás el ID de tu equipo (empieza por CM-). Envíanoslo con el botón «Enviar por WhatsApp» de la app, o escríbelo aquí.
 3️⃣ Te mandamos tu clave, la pegas en «Pegar clave» y a vender.
 
