@@ -6,7 +6,7 @@ Marca cada punto con `[x]` cuando esté comprobado. Si algo falla, anota qué pa
 
 ## Fase 1 — Revisión completa en el teléfono (tú)
 
-Hazla en la **versión 1.6.74**: Ajustes debe mostrar «1.6.74». Si no, cierra la app del todo y ábrela para que se actualice.
+Hazla en la **versión 1.6.75**: Ajustes debe mostrar «1.6.75». Si no, cierra la app del todo y ábrela para que se actualice.
 
 ### Ventas y caja
 - [x] **Venta en efectivo** con cambio; el recibo se ve bien. ✅ 14/12 (ticket #36: 2.000, entregó 15.000, cambio 13.000)
@@ -104,7 +104,7 @@ Revisado y dejado a punto en la app; solo falta probarlo con el aparato real.
    - ✅ **Tasas de elTOQUE:** ya en Cloudflare (`api-worker/`, `api.cajamasterpos.com`, 1.6.7). La app usa primero elTOQUE directo y, si falla, este servidor; la ruta `/api/eltoque` de Vercel queda como respaldo hasta la mudanza.
    - ✅ **CajaMaster IA y dueño a distancia:** preparados en el mismo Worker (1.6.9): `/api/ai/chat` (consultas contadas en la base de datos gratuita D1) y `/api/owner`. La app usa primero `api.cajamasterpos.com` y, si no responde, Vercel. Publicado el 6/12/2026 (base de datos `cajamaster-api-db` y clave de Z.ai como secreto `AI_UPSTREAM_API_KEY`). Probado con un código CMIA real: «20 de 20» y, tras una pregunta, «19 de 20».
    - **Coste: 0 €.** Todo cabe en el plan gratuito de Cloudflare (100 000 peticiones al día; D1: 100 000 escrituras al día, y cada consulta de IA usa 2). No hace falta el plan de 5 $/mes. Los modelos de Z.ai que usamos (`glm-4.7-flash`, `glm-4.5-flash`) son gratuitos.
-   - La **versión de escritorio** (la web de la app), por ejemplo a `app.cajamasterpos.com`.
+   - 🔶 La **versión de escritorio** (la web de la app) a **`app.cajamasterpos.com`** (1.6.75): Worker `cajamaster-app` con `app-site/wrangler.jsonc` (sirve `dist/`, sin `server.cjs`). El enlace del dueño a distancia ya apunta ahí. Falta: primera publicación (Claude del Mac, desde la rama antes de fusionar), publicación automática en cada cambio de `main` (Workers Builds) y, al final, apagar Vercel.
    - **Clave de elTOQUE del servidor:** en Vercel está guardada como secreto `ELTOQUE_TOKEN`; en Cloudflare hay que guardarla igual (como secreto, nunca en el chat ni en el código).
    - **Ojo con los datos del escritorio:** el navegador guarda los datos por dirección web. En la dirección nueva la app empezará vacía. Antes de cambiar: **copia de seguridad en la versión de Vercel → restaurarla en la nueva**. Los teléfonos no se ven afectados.
 6. ~~**Guardar los datos en un almacén más grande.**~~ Hecho en la 1.6.4: datos y fotos en la base de datos interna del teléfono (sin el límite de 5 MB).

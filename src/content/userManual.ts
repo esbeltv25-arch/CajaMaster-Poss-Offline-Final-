@@ -741,6 +741,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         intro: "Resumen del mes listo para tu contabilidad y para la ONAT. En CIERRE toca «📒 Registro del mes», o la pestaña «📒 Registro (RIG)» dentro de Gastos.",
         bullets: [
+          "Importante: la app te ayuda a llevar el registro, pero no es un sistema homologado por la ONAT. Revisa el registro y los tributos con tu contador antes de declarar.",
           "Muestra día a día lo que vendiste, lo que gastaste y el resultado. «Ver todos los días» muestra también los días sin movimiento.",
           "Ingresos: las ventas del mes (las anuladas no cuentan). Debajo de la tabla ves cuánto cobraste en efectivo y cuánto por transferencia.",
           "Gastos: los gastos que anotaste y, si está activado en «Ajustar», las compras de mercancía registradas en Stock con costo.",
@@ -1366,7 +1367,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         steps: [
           "En el teléfono de la tienda: Ajustes → «Dueño a distancia» → «Activar en este negocio». Aparece un código que empieza por CMD-.",
           "Toca «Enviar al dueño» y mándaselo por WhatsApp o Telegram: lleva un enlace y el código.",
-          "El dueño abre el enlace en el navegador, o en la app toca «Soy el dueño: ver mi negocio a distancia» (en la pantalla de activación) o Ajustes → «Ver un negocio como dueño» y escribe el código.",
+          "El dueño abre el enlace en el navegador (desde la 1.6.75 empieza por app.cajamasterpos.com; los enlaces antiguos siguen funcionando mientras tanto), o en la app toca «Soy el dueño: ver mi negocio a distancia» (en la pantalla de activación) o Ajustes → «Ver un negocio como dueño» y escribe el código.",
         ],
         bullets: [
           "Ve: ventas de hoy, la semana y el mes, ganancia, efectivo y transferencias, gastos, resultado e impuestos estimados del mes, gráfico de 14 días, lo más vendido, vendedores, productos por acabarse, último cierre con descuadre e inventario valorado.",
@@ -1447,6 +1448,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "El otro teléfono no se conecta: en Wi-Fi local deben estar en el mismo Wi-Fi (router o Zona Wi-Fi de un teléfono) y escanear el QR de nuevo si la caja cambió de red; prueba el modo Nube / P2P o revisa «Diagnóstico».",
           "La app pide PIN muy seguido: un administrador puede aumentar los minutos del bloqueo automático o desactivar «Pedir PIN al abrir la app».",
           "No veo el aviso de actualización: comprueba la conexión y toca «Comprobar GitHub» en Ajustes.",
+          "¿La app es un sistema fiscal oficial? No. CajaMaster es una herramienta de gestión y control del negocio: no es un sistema homologado ni certificado por la ONAT ni por el Ministerio de Finanzas y Precios, y sus tickets no sustituyen a las facturas ni a los documentos oficiales que te exija la ley. Los tributos que calcula son una estimación: revísalos con tu contador antes de declarar.",
         ],
       },
     ],

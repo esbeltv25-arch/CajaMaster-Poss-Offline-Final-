@@ -1,0 +1,14 @@
+// Cloudflare Workers (static assets): the desktop/web version of the POS app at app.cajamasterpos.com.
+// It replaces the Vercel deployment (Vercel's free plan does not allow commercial use).
+// Build first at the repository root (npm ci && npm run build), then: npx wrangler deploy -c app-site/wrangler.jsonc
+{
+  "name": "cajamaster-app",
+  "compatibility_date": "2026-11-01",
+  "preview_urls": false,
+  "routes": [{ "pattern": "app.cajamasterpos.com", "custom_domain": true }],
+  "assets": {
+    "directory": "../dist",
+    // A single-page app: any unknown path (e.g. /?dueno) serves index.html
+    "not_found_handling": "single-page-application"
+  }
+}

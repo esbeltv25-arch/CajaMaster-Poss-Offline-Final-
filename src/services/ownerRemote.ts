@@ -66,7 +66,7 @@ function saveSettings(s: OwnerRemoteSettings) {
 }
 
 /** Link for the owner: the code goes after «#», so it is never sent to any server. */
-export function ownerLink(code: string, base = "https://cajamaster-poss-offline-final.vercel.app/"): string {
+export function ownerLink(code: string, base = "https://app.cajamasterpos.com/"): string {
   return `${base}?dueno#${normalizeOwnerCode(code)}`;
 }
 
