@@ -3,7 +3,7 @@
   "versionCode": 1483,
   "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.75.zip",
   "mandatory": false,
-  "changelog": "1.6.75: la versión de ordenador pasa a app.cajamasterpos.com (Cloudflare) y el enlace del «dueño a distancia» apunta ahí.",
+  "changelog": "1.6.75: la versión de ordenador pasa a app.cajamasterpos.com (Cloudflare) y el enlace del «dueño a distancia» apunta ahí. El manual aclara que la app no es un sistema fiscal homologado por la ONAT.",
   "releaseDate": "2026-12-24",
   "minNativeVersionCode": 1000
 }
