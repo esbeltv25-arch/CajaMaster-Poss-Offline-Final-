@@ -1270,7 +1270,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         title: "Copia automática al cerrar caja",
         steps: [
           "En el Gestor, pestaña «Respaldo Automático», activa «Respaldo Automático al Cerrar Caja».",
-          "En cada cierre Z se guarda en silencio una copia total «…_CierreZ.json» en la carpeta Documentos del teléfono (app «Archivos»).",
+          "En cada cierre Z se guarda en silencio una copia total «…_CierreZ.json» en la carpeta Documentos → CajaMaster del teléfono (app «Archivos»). Las copias hechas antes de la versión 1.6.74 están en Documentos → Documents.",
         ],
         tips: ["Una vez por semana, envía la última copia de Documentos fuera del teléfono (WhatsApp, Telegram o correo)."],
       },
