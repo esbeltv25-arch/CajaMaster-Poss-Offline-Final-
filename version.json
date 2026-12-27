@@ -1,9 +1,9 @@
 {
-  "version": "1.6.76",
-  "versionCode": 1484,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.76.zip",
+  "version": "1.6.77",
+  "versionCode": 1485,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.77.zip",
   "mandatory": false,
-  "changelog": "1.6.76: al pegar la clave (o el código CMIA de la IA) se puede pegar el mensaje entero de WhatsApp: la app toma solo la clave.",
+  "changelog": "1.6.77: en una instalación nueva, la primera tasa de elTOQUE ya no se rechaza por estar lejos de la tasa de fábrica (350 CUP).",
   "releaseDate": "2026-12-27",
   "minNativeVersionCode": 1000
 }
