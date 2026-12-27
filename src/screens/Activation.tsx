@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { extractLicenseKeys } from "../utils/licenseFormat";
 import { IconKey, IconCheck, IconLock, IconCopy, IconAlert, IconShield, IconWhatsApp, IconTelegram } from "../components/Icons";
 import { AppLogo } from "../components/AppLogo";
 import { openTelegramShare } from "../utils/telegramSharing";
@@ -66,7 +67,9 @@ export function ActivationScreen({
       if (navigator.clipboard?.readText) {
         const text = await navigator.clipboard.readText();
         if (text) {
-          setLicenseKey(text.trim().toUpperCase().replace(/\s+/g, ""));
+          // The whole WhatsApp message may come in: keep only the licence when there is exactly one
+          const keys = extractLicenseKeys(text);
+          setLicenseKey(keys.length === 1 ? keys[0] : text.trim().toUpperCase());
           setError(null);
         }
       }
@@ -199,7 +202,7 @@ export function ActivationScreen({
           </div>
 
           <p className="text-[11.5px] text-white/75 leading-relaxed mb-3">
-            Pegue la licencia completa que le envió su proveedor (empieza por <span className="font-mono font-bold text-amber-300">CM1-</span>). Es larga: use «Pegar clave» en lugar de escribirla.
+            Pegue la licencia completa que le envió su proveedor (empieza por <span className="font-mono font-bold text-amber-300">CM1-</span>). Es larga: use «Pegar clave» en lugar de escribirla. Si copió el mensaje entero, no pasa nada: la app toma solo la clave.
           </p>
 
           <div className="bg-black/40 border border-white/15 rounded-xl flex items-start gap-2 px-3 py-2.5 mb-3 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-400/30 transition">

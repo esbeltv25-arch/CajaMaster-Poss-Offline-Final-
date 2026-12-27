@@ -5,6 +5,7 @@ import {
   verifyLicenseWithKey,
   publicKeyFromPrivate,
   normalizeDeviceId,
+  extractDeviceIds,
   formatLicenseExpiry,
   createAiCode,
   verifyAiCodeWithKey,
@@ -259,7 +260,10 @@ let copyText = "";
 
 /** Device IDs typed or pasted in the box: one or several (one per line, or separated by commas/spaces). */
 function readDeviceIds(): { ids: string[]; bad: string[]; dupes: number } {
-  const raw = ($("device") as HTMLTextAreaElement).value.split(/[\s,;]+/).filter(Boolean);
+  const text = ($("device") as HTMLTextAreaElement).value;
+  // The customer's whole WhatsApp message may be pasted: take only the CM-XXXX-XXXX-XXXX IDs in it
+  const found = extractDeviceIds(text);
+  const raw = found.length ? found : text.split(/[\s,;]+/).filter(Boolean);
   const ids: string[] = [];
   const bad: string[] = [];
   let dupes = 0;
