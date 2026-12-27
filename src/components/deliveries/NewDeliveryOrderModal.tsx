@@ -714,6 +714,15 @@ export function NewDeliveryOrderModal({
                             <p className="text-[10px] text-slate-500 font-medium">
                               {formatCurrency(item.price, state.selectedCurrency, state.rates)} c/u
                             </p>
+                            {(() => {
+                              const prod = item.productId ? state.products.find((x) => x.id === item.productId) : undefined;
+                              if (!prod || item.qty <= prod.stock) return null;
+                              return (
+                                <p className="delivery-stock-warning text-[10px] text-amber-700 font-bold leading-tight">
+                                  ⚠️ Solo hay {prod.stock} {prod.unit || "u"} en stock: da entrada a la mercancía antes de vender más.
+                                </p>
+                              );
+                            })()}
                           </div>
                         </div>
 

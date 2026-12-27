@@ -101,6 +101,17 @@ export function generateIPVReport(
         started = true;
       }
       if (e.kind === "in") {
+        // Sold more than was on record (negative here) but the live stock stopped at 0, and this entry
+        // was added to 0. Do the same, or the IPV final stays below the real stock forever: the units
+        // sold without stock count as an unrecorded entry. Until an entry arrives the negative stays
+        // visible (red warning «vendido sin entrada registrada»).
+        if (stock < 0) {
+          if (started) {
+            entradasCant += -stock;
+            entradasValorAcc += -stock * cost;
+          }
+          stock = 0;
+        }
         stock += e.qty;
         if (started) {
           entradasCant += e.qty;

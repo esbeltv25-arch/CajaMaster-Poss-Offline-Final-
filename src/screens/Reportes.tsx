@@ -420,6 +420,11 @@ export function ReportesScreen() {
         .slice(0, 5)
         .map((p) => ({ name: p.name, qty: p.vendidoCant, total: p.importeVendido }));
 
+      const liveStock = (id: string, fallback: number) => {
+        const p = state.products.find((x) => x.id === id);
+        return p && Number.isFinite(Number(p.stock)) ? Number(p.stock) : fallback;
+      };
+
       const lowStockProducts = state.products
         .filter((p) => p.stock <= p.lowStockAlert)
         .map((p) => ({ name: p.name, stock: p.stock, unit: p.unit }));
@@ -441,7 +446,9 @@ export function ReportesScreen() {
             revenue: r.importeVendido,
             profit: r.gananciaBruta,
             marginPct: r.margenPct,
-            stock: r.invFinalCant,
+            // The real stock in the warehouse now (the same as the STOCK tab), not the IPV's computed final
+            stock: liveStock(r.productId, r.invFinalCant),
+            ...(Math.abs(liveStock(r.productId, r.invFinalCant) - r.invFinalCant) > 0.001 ? { ipvFinal: r.invFinalCant } : {}),
             price: r.precioVenta,
             cost: r.costoUnitario,
           })),
