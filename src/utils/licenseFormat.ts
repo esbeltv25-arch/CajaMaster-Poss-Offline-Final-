@@ -64,6 +64,57 @@ export function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Number of base32 characters of a licence body (67 bytes) and of a CMIA code body (69 bytes). */
+const LICENSE_BODY_CHARS = Math.ceil((67 * 8) / 5);
+const AI_CODE_BODY_CHARS = Math.ceil((69 * 8) / 5);
+
+/**
+ * Finds every code that starts with `prefix` inside a longer text (for example the whole
+ * WhatsApp message that carried it): after the prefix it collects `bodyChars` base32 characters,
+ * skipping dashes, spaces, line breaks and WhatsApp formatting marks (* _ ~ `).
+ */
+function extractCodes(text: string, prefix: string, bodyChars: number): string[] {
+  const up = (text || "").toUpperCase();
+  const found: string[] = [];
+  let from = 0;
+  for (;;) {
+    const at = up.indexOf(prefix, from);
+    if (at < 0) break;
+    let body = "";
+    let i = at + prefix.length;
+    for (; i < up.length && body.length < bodyChars; i++) {
+      const c = up[i];
+      if (B32.includes(c) || c === "O" || c === "I" || c === "L") body += c;
+      else if (!/[\s\-*_~`]/.test(c)) break;
+    }
+    if (body.length === bodyChars) {
+      const code = prefix + "-" + (body.match(/.{1,6}/g) || []).join("-");
+      if (!found.includes(code)) found.push(code);
+    }
+    from = at + prefix.length;
+  }
+  return found;
+}
+
+/** CM1-… licences found in a pasted text (usually one; several in a batch message). */
+export function extractLicenseKeys(text: string): string[] {
+  return extractCodes(text, "CM1", LICENSE_BODY_CHARS);
+}
+
+/** CMIA-… codes found in a pasted text. */
+export function extractAiCodes(text: string): string[] {
+  return extractCodes(text, "CMIA", AI_CODE_BODY_CHARS);
+}
+
+/** Device IDs (CM-XXXX-XXXX-XXXX) found in a pasted text, e.g. the customer's whole WhatsApp message. */
+export function extractDeviceIds(text: string): string[] {
+  const out: string[] = [];
+  for (const m of (text || "").toUpperCase().matchAll(/\bCM-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}\b/g)) {
+    if (!out.includes(m[0])) out.push(m[0]);
+  }
+  return out;
+}
+
 export function normalizeDeviceId(deviceId: string): string {
   return (deviceId || "").trim().toUpperCase();
 }
@@ -121,6 +172,8 @@ export interface LicenseCheck {
   valid: boolean;
   reason?: "empty" | "format" | "signature" | "expired" | "no_public_key";
   expiresAt?: Date | null;
+  /** The clean licence that passed (when it was taken out of a longer pasted text). */
+  key?: string;
 }
 
 export function verifyLicenseWithKey(
@@ -129,6 +182,21 @@ export function verifyLicenseWithKey(
   licenseText: string,
   now = Date.now()
 ): LicenseCheck {
+  // The whole message may have been pasted: try every licence inside it (a batch message has several)
+  const keys = extractLicenseKeys(licenseText || "");
+  if (keys.length) {
+    let first: LicenseCheck | null = null;
+    for (const k of keys) {
+      const c = verifySingleLicense(publicKeyHex, deviceId, k, now);
+      if (c.valid) return { ...c, key: k };
+      if (!first) first = c;
+    }
+    return first!;
+  }
+  return verifySingleLicense(publicKeyHex, deviceId, licenseText, now);
+}
+
+function verifySingleLicense(publicKeyHex: string, deviceId: string, licenseText: string, now: number): LicenseCheck {
   if (!licenseText || !licenseText.trim()) return { valid: false, reason: "empty" };
   if (!/^[0-9a-fA-F]{64}$/.test(publicKeyHex || "")) return { valid: false, reason: "no_public_key" };
 
@@ -191,6 +259,8 @@ export interface AiCodeCheck extends LicenseCheck {
 }
 
 export function verifyAiCodeWithKey(publicKeyHex: string, deviceId: string, codeText: string, now = Date.now()): AiCodeCheck {
+  const found = extractAiCodes(codeText || "");
+  if (found.length) codeText = found[0];
   if (!codeText || !codeText.trim()) return { valid: false, reason: "empty" };
   if (!/^[0-9a-fA-F]{64}$/.test(publicKeyHex || "")) return { valid: false, reason: "no_public_key" };
   let body = codeText.toUpperCase().replace(/[\s-]+/g, "");

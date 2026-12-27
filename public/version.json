@@ -1,9 +1,9 @@
 {
-  "version": "1.6.75",
-  "versionCode": 1483,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.75.zip",
+  "version": "1.6.76",
+  "versionCode": 1484,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.76.zip",
   "mandatory": false,
-  "changelog": "1.6.75: la versión de ordenador pasa a app.cajamasterpos.com (Cloudflare) y el enlace del «dueño a distancia» apunta ahí. El manual aclara que la app no es un sistema fiscal homologado por la ONAT.",
-  "releaseDate": "2026-12-24",
+  "changelog": "1.6.76: al pegar la clave (o el código CMIA de la IA) se puede pegar el mensaje entero de WhatsApp: la app toma solo la clave.",
+  "releaseDate": "2026-12-27",
   "minNativeVersionCode": 1000
 }

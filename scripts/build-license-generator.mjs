@@ -124,7 +124,7 @@ const html = `<!doctype html>
       <option value="lic">Licencia de la app</option>
       <option value="ia">Suscripción «CajaMaster IA» (extra de inteligencia artificial)</option>
     </select>
-    <label for="device">ID del dispositivo del cliente</label>
+    <label for="device">ID del dispositivo del cliente <small style="font-weight:400;opacity:.75">(puedes pegar el mensaje entero del cliente: se toma solo el ID)</small></label>
     <textarea id="device" rows="2" style="min-height:44px" placeholder="CM-AB12-CD34-EF56" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea>
     <div class="muted" id="device-hint">¿Plan Negocio (varios equipos)? Pega varios ID, uno por línea: se crean todas las licencias con la misma fecha de caducidad.</div>
     <label>Plan</label>

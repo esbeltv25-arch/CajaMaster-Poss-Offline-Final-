@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { IconSparkles } from "./Icons";
+import { extractAiCodes } from "../utils/licenseFormat";
 import { getStoredApiKey, setStoredApiKey, testGeminiApiKey, hasGeminiApiKey } from "../services/geminiService";
 import {
   AI_PRESETS,
@@ -117,7 +118,11 @@ export function AiSettingsCard({ isPhone }: { isPhone: boolean }) {
 
   const setKey = (v: string) => {
     if (p === "gemini") setGeminiKey(v);
-    else if (p === "cajamaster") setSettings({ ...settings, subscriptionCode: v });
+    else if (p === "cajamaster") {
+      // Pasting the whole WhatsApp message keeps only the CMIA code
+      const codes = extractAiCodes(v);
+      setSettings({ ...settings, subscriptionCode: codes.length === 1 ? codes[0] : v });
+    }
     else setSettings({ ...settings, keys: { ...settings.keys, [p]: v } });
   };
 

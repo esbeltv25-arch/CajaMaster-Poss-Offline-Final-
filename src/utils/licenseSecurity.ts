@@ -166,7 +166,7 @@ export function saveLicenseActivation(licenseKey: string): LicenseCheck {
   if (!check.valid) return check;
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVATED, "1");
-    localStorage.setItem(STORAGE_KEYS.LICENSE_KEY, licenseKey.trim().toUpperCase().replace(/\s+/g, ""));
+    localStorage.setItem(STORAGE_KEYS.LICENSE_KEY, check.key || licenseKey.trim().toUpperCase().replace(/\s+/g, ""));
     localStorage.setItem(STORAGE_KEYS.ACTIVATED_AT, new Date().toISOString());
   } catch (err) {
     console.error("Error saving license activation:", err);
