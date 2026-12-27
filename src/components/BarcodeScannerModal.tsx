@@ -205,7 +205,11 @@ export function BarcodeScannerModal({
   if (!isOpen) return null;
   return (
     <div id="barcode-scanner" className="fixed inset-0 z-[70] bg-black flex flex-col text-white">
-      <div className="flex items-center justify-between gap-2 px-4 py-3 bg-black/80">
+      <div
+        className="flex items-center justify-between gap-2 px-4 pb-3 bg-black/80"
+        // Same margins as the rest of the app: status bar / camera hole + Ajustes → «Tamaño y márgenes»
+        style={{ paddingTop: "max(calc(env(safe-area-inset-top, 0px) + var(--app-safe-top, 0px) + 0.65rem), 2.85rem)" }}
+      >
         <h2 className="font-bold text-sm">{title}</h2>
         <button id="btn-barcode-close" onClick={close} className="px-3 py-1.5 rounded-xl bg-white/15 text-sm font-bold cursor-pointer">
           {continuous ? "Listo" : "Cerrar"}
@@ -239,7 +243,12 @@ export function BarcodeScannerModal({
           </button>
         )}
       </div>
-      <form onSubmit={submitManual} className="flex gap-2 p-3 bg-black/80">
+      <form
+        onSubmit={submitManual}
+        className="flex gap-2 px-3 pt-3 bg-black/80"
+        // Above the phone's navigation buttons, as in the rest of the app
+        style={{ paddingBottom: "max(calc(env(safe-area-inset-bottom, 0px) + var(--app-safe-bottom, 0px) + 0.75rem), 1rem)" }}
+      >
         <input
           id="barcode-manual"
           value={manual}

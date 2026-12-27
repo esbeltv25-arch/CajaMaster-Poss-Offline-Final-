@@ -1,9 +1,9 @@
 {
-  "version": "1.6.78",
-  "versionCode": 1486,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.78.zip",
+  "version": "1.6.79",
+  "versionCode": 1487,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.79.zip",
   "mandatory": false,
-  "changelog": "1.6.78: el Analista con IA usa la existencia real de STOCK; el IPV vuelve a cuadrar con STOCK cuando se vendió sin existencias y luego entró mercancía; aviso de stock insuficiente en los pedidos de Envíos.",
+  "changelog": "1.6.79: la pantalla del escáner de códigos de barras respeta los márgenes de la pantalla (barra de estado y botones del teléfono).",
   "releaseDate": "2026-12-28",
   "minNativeVersionCode": 1000
 }
