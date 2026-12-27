@@ -71,6 +71,8 @@ export type RejectedRate = { currency: RateCurrency; value: number; kept?: numbe
 export const MIN_PLAUSIBLE_RATE = 50;
 /** A real rate does not halve or double between two updates: a bigger jump is a data error. */
 const MAX_JUMP = 2;
+/** A previous elTOQUE value older than this is not used for the jump check. */
+const MAX_REFERENCE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const isPlausibleRate = (n: number | undefined): n is number =>
   typeof n === "number" && isFinite(n) && n >= MIN_PLAUSIBLE_RATE;
@@ -91,7 +93,9 @@ export function screenRates(
   for (const c of RATE_CURRENCIES) {
     const v = values[c];
     if (v === undefined) continue;
-    const ref = plausible(previous[c]) ? previous[c] : plausible(current[c]) ? current[c] : undefined;
+    // Compare only with a previous elTOQUE value. The rate in use may be the factory default or a
+    // manual one, far from today's market (a new install started at 350 CUP while elTOQUE said 970).
+    const ref = plausible(previous[c]) ? previous[c] : undefined;
     const ok = plausible(v) && (ref === undefined || (v >= ref / MAX_JUMP && v <= ref * MAX_JUMP));
     if (ok) accepted[c] = v;
     else rejected.push({ currency: c, value: v, ...(plausible(current[c]) ? { kept: current[c] } : {}) });
@@ -397,7 +401,9 @@ export async function updateRatesFromElToque(
   const res = await fetchElToqueRates(getEffectiveToken(settings));
   if (!res.ok || !res.values) return res;
   const prevValues = settings.last?.values || {};
-  const { accepted, rejected } = screenRates(res.values, prevValues, currentRates as any);
+  // An old elTOQUE value (app not opened for a month) is no reference for today's jump check
+  const recent = !!settings.last && Date.now() - settings.last.fetchedAt < MAX_REFERENCE_AGE_MS;
+  const { accepted, rejected } = screenRates(res.values, recent ? prevValues : {}, currentRates as any);
   // Rejected currencies keep their previous good elTOQUE value (an implausible old one is dropped)
   const kept: Partial<Record<RateCurrency, number>> = {};
   for (const c of ELTOQUE_AUTO) if (plausible(prevValues[c])) kept[c] = prevValues[c];
