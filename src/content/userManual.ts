@@ -130,6 +130,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         ],
         bullets: [
           "«✓ Café añadido (2)»: se sumó una unidad; entre paréntesis, las que lleva el ticket.",
+          "La pantalla de la cámara respeta los mismos márgenes que el resto de la app (Ajustes → Tema & Modo Visual → «Tamaño y márgenes»): el título y «Cerrar» no quedan bajo la barra de estado, ni la casilla «O escribe el código…» bajo los botones del teléfono (desde la 1.6.79).",
           "«⚠️ está agotado» o «No hay más en stock»: no se añade; registra una entrada en STOCK si realmente hay mercancía.",
           "«Código … no registrado»: ningún producto tiene ese código. Toca «Crear producto» y se abre la ficha nueva con el código ya escrito.",
         ],
