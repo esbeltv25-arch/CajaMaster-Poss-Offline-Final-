@@ -378,6 +378,8 @@ export interface AnalystProductRow {
   profit: number;
   marginPct: number;
   stock: number;
+  /** IPV final of the period, sent only when it differs from the real stock. */
+  ipvFinal?: number;
   price: number;
   /** Cost of one unit (CUP), when known */
   cost?: number;
@@ -417,7 +419,7 @@ export async function analyzeStockAndSales(
     ? rows
         .map(
           (r) =>
-            `- ${r.name}: vendidos ${r.sold} ${r.unit} · importe CUP ${fmt(r.revenue)} · ganancia CUP ${fmt(r.profit)} · margen ${r.marginPct.toFixed(1)}% · stock actual ${r.stock} ${r.unit} · precio CUP ${fmt(r.price)}${r.cost ? ` · costo CUP ${fmt(r.cost)}` : ""}`
+            `- ${r.name}: vendidos ${r.sold} ${r.unit} · importe CUP ${fmt(r.revenue)} · ganancia CUP ${fmt(r.profit)} · margen ${r.marginPct.toFixed(1)}% · stock actual ${r.stock} ${r.unit}${r.ipvFinal !== undefined ? ` (el IPV del periodo calcula ${r.ipvFinal}: si preguntan por el stock, da el actual)` : ""} · precio CUP ${fmt(r.price)}${r.cost ? ` · costo CUP ${fmt(r.cost)}` : ""}`
         )
         .join("\n")
     : "(sin datos por producto)";

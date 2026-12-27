@@ -849,6 +849,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "En pantalla aparece un aviso rojo con los productos afectados, y su INV. FINAL sale en rojo (por ejemplo −2).",
           "En un terminal, «Diagnóstico» muestra «Ventas solo en este terminal (antes de vincular)» si tiene ventas que la caja principal no tiene: por eso su informe puede tener más ventas que el de la caja.",
           "En el PDF, el encabezado dice «[REVISAR] … vendidos sin entrada registrada» y el pie «Revisar: inventario final negativo» en lugar de «100% Cuadre».",
+          "Si después das entrada a mercancía de ese producto, el IPV hace como el almacén (que se quedó en 0, no en negativo): las unidades vendidas sin existencias cuentan como entrada no registrada, y el INV. FINAL vuelve a coincidir con «STOCK» (desde la 1.6.78).",
           "Productos creados en otro equipo (por ejemplo en la web de la caja principal): el informe parte de su existencia real de hoy y calcula hacia atrás, así que el INV. FINAL coincide con lo que hay en «STOCK». Las entradas que se hicieron en el otro equipo antes de la versión 1.6.39 no dejaron rastro en este equipo: quedan sumadas en el INV. INICIAL.",
         ],
         steps: [
@@ -882,7 +883,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
         bullets: [
           "«Exportar Excel» y «Exportar JSON»: datos del informe para Excel o auditoría.",
           "«Vista Tabla» o «Vista Fichas Móvil» según tu pantalla.",
-          "Analista con IA: preguntas sobre ventas y stock en lenguaje natural (necesita la IA configurada en Ajustes e internet).",
+          "Analista con IA: preguntas sobre ventas y stock en lenguaje natural (necesita la IA configurada en Ajustes e internet). Cuando preguntas cuánto hay de un producto, usa la existencia real de «STOCK» (desde la 1.6.78). Aun así, la IA puede equivocarse: para cifras exactas mira STOCK o el IPV.",
           "Con la respuesta del analista: «🔊 Escuchar» la lee en voz alta (pulsa «⏹ Detener» para parar), «📄 Guardar PDF» o «📤 Compartir PDF» crea un informe con la pregunta y la respuesta, y «💬 Enviar texto» o «📋 Copiar» la pasan a WhatsApp, Telegram u otra app.",
           "El panel interno de capital inmovilizado y riesgos no se incluye en el PDF oficial.",
         ],
@@ -902,7 +903,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
           "Abre la pestaña «ENVÍOS» → «Nuevo pedido».",
           "Opción rápida: «Pegar WhatsApp / Telegram», toca «📋 Pegar» (o pega el mensaje del cliente a mano) y toca «Autocompletar Formulario». Revisa siempre lo que ha leído, sobre todo la forma de pago.",
           "Revisa o escribe cliente, teléfono y dirección exacta (opcional: enlace GPS / Google Maps).",
-          "Añade los productos.",
+          "Añade los productos. Si pides más de lo que hay en stock, sale un aviso amarillo («Solo hay N en stock»): da entrada a la mercancía antes, o el almacén se queda en 0 y el IPV marcará la diferencia.",
           "Escribe tarifa de envío, propina y tiempo estimado.",
           "Elige método de pago (efectivo al entregar o Transfermóvil) y estado del pago.",
           "Guarda el pedido.",

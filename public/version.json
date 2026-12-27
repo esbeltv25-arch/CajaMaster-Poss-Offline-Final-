@@ -1,9 +1,9 @@
 {
-  "version": "1.6.77",
-  "versionCode": 1485,
-  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.77.zip",
+  "version": "1.6.78",
+  "versionCode": 1486,
+  "updateUrl": "https://raw.githubusercontent.com/esbeltv25-arch/CajaMaster-Updates/main/updates/bundle-v1.6.78.zip",
   "mandatory": false,
-  "changelog": "1.6.77: en una instalación nueva, la primera tasa de elTOQUE ya no se rechaza por estar lejos de la tasa de fábrica (350 CUP).",
-  "releaseDate": "2026-12-27",
+  "changelog": "1.6.78: el Analista con IA usa la existencia real de STOCK; el IPV vuelve a cuadrar con STOCK cuando se vendió sin existencias y luego entró mercancía; aviso de stock insuficiente en los pedidos de Envíos.",
+  "releaseDate": "2026-12-28",
   "minNativeVersionCode": 1000
 }
