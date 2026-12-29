@@ -1,0 +1,67 @@
+# Publishes the desktop/web version of the POS app (folder dist/) at https://app.cajamasterpos.com
+# (Cloudflare Worker «cajamaster-app», settings in app-site/wrangler.jsonc).
+#
+# - On every merge to main that touches the app, and with the "Run workflow" button in Actions.
+# - Needs the repository secret CLOUDFLARE_API_TOKEN (a Cloudflare API token made from the
+#   «Edit Cloudflare Workers» template). Without it the job only says so and stops, without failing.
+# - The customer website (folder web/) is NOT published here: Cloudflare Workers Builds does that.
+name: Publicar la app web (app.cajamasterpos.com)
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "index.html", "package.json", "package-lock.json", "vite.config.ts", "version.json", "app-site/**", ".github/workflows/deploy-app-web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-app-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: ¿Hay clave de Cloudflare?
+        id: key
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN: no se publica app.cajamasterpos.com."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Compilar
+        if: steps.key.outputs.ok == 'true'
+        run: npm ci && npm run build
+
+      - name: Publicar en Cloudflare
+        if: steps.key.outputs.ok == 'true'
+        run: npx --yes wrangler@4 deploy -c app-site/wrangler.jsonc
+
+      - name: Comprobar la versión publicada
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          want=$(node -p "require('./version.json').version")
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -s "https://app.cajamasterpos.com/version.json?t=$(date +%s)" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('')}})")
+            echo "Publicada: $got · esperada: $want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::app.cajamasterpos.com todavía no muestra la $want (puede tardar unos minutos)."
